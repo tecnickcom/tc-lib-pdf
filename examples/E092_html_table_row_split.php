@@ -6,8 +6,9 @@ declare(strict_types=1);
  * E092_html_table_row_split.php
  *
  * Visual inspection sheet for HTML table rows taller than a page, which continue
- * on the next pages, for cells spanning rows over a page break, and for table heads
- * and captions near the page bottom. Each case states the expected result.
+ * on the next pages, for cells spanning rows over a page break, for table heads
+ * and captions near the page bottom, and for rows holding nested tables near the
+ * page bottom. Each case states the expected result.
  *
  * @since       2026-10-10
  * @category    Library
@@ -333,6 +334,50 @@ $pdf->addHTMLCell(
     $region['RY'] + $region['RH'] - 30,
     180,
 );
+
+// ----------
+// Part 4: rows holding nested tables near the page bottom.
+// ----------
+
+/**
+ * Returns a two-column layout row made of two nested label/value tables.
+ */
+$nestedLayout = function (): string {
+    $inner = function (int $num): string {
+        $rows = '';
+        for ($idx = 1; $idx <= $num; ++$idx) {
+            $rows .= '<tr><td width="40%">label ' . $idx . '</td><td width="60%">value ' . $idx . '</td></tr>';
+        }
+
+        return '<table border="1" cellpadding="1" width="100%">' . $rows . '</table>';
+    };
+
+    return (
+        '<table width="100%"><tr><td width="48%">'
+        . $inner(8)
+        . '</td><td width="4%"></td><td width="48%">'
+        . $inner(3)
+        . '</td></tr></table>'
+    );
+};
+
+$posy = $drawTitle(
+    'A row with nested tables that fits above the page bottom',
+    'the row is about 37 mm high and starts 45 mm above the dashed line; both nested tables are drawn whole on '
+    . 'this page, above the dashed line.',
+);
+$selectFont();
+$region = $pdf->page->getRegion();
+$pdf->addHTMLCell($nestedLayout(), 15, $region['RY'] + $region['RH'] - 45, 180);
+
+$posy = $drawTitle(
+    'A row with nested tables that does not fit above the page bottom',
+    'the row is about 37 mm high and starts 30 mm above the dashed line; this page holds no part of it; the '
+    . 'next page starts with the whole row.',
+);
+$selectFont();
+$region = $pdf->page->getRegion();
+$pdf->addHTMLCell($nestedLayout(), 15, $region['RY'] + $region['RH'] - 30, 180);
 
 // =============================================================
 

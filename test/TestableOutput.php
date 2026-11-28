@@ -399,6 +399,12 @@ class TestableOutput extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /** @throws \Throwable */
+    public function exposeBuildCatalogObject(int $oid): string
+    {
+        return $this->buildCatalogObject($oid);
+    }
+
+    /** @throws \Throwable */
     public function exposeAppendDssRevision(string $pdf): string
     {
         return $this->appendDssRevision($pdf);

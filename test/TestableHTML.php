@@ -725,6 +725,18 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         return $this->estimateHTMLNobrHeight($this->testhrc, $startkey, $width);
     }
 
+    /**
+     * @phpstan-param array<int, THTMLDOMNode> $dom
+     * @throws \Throwable
+     */
+    public function exposeEstimateHTMLCellContentHeightWithDom(array $dom, int $cellkey, float $width): float
+    {
+        $this->initExposeRenderContextIfNeeded();
+        $this->setExposeDOM($dom);
+
+        return $this->estimateHTMLCellContentHeight($this->testhrc, $cellkey, $width);
+    }
+
     /** @throws \Throwable */
     public function exposeSetHTMLPrelevel(int $prelevel): void
     {
