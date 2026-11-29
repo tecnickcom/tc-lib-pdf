@@ -22145,6 +22145,28 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             $lineAdvance = $this->getHTMLLineAdvance($hrc, $currentkey);
         }
 
+        // A left-aligned fragment that wraps after taller content on the current line
+        // renders its first line here and the rest from the start of the next line.
+        $lineBoxTail = null;
+        $lineBoxSeparator = false;
+        if (
+            $lineOffset > self::WIDTH_TOLERANCE
+            && (
+                $lineascent > ($curAscent + self::WIDTH_TOLERANCE)
+                || $hrc['cellctx']['lineadvance'] > ($lineAdvance + self::WIDTH_TOLERANCE)
+            )
+            && $this->canSplitHTMLTextLineBox($hrc, $key, $text, $halign, $forcedir, $fragmentWidth, $remainingWidth)
+        ) {
+            $headSplit = $this->splitHTMLJustifyFirstLine($text, $forcedir, $remainingWidth);
+            if (
+                $headSplit !== null
+                && $this->getStringWidth($headSplit[0]) <= ($remainingWidth + self::WIDTH_TOLERANCE)
+            ) {
+                [$text, $lineBoxTail, $lineBoxSeparator] = $headSplit;
+                $fragmentWidth = $this->getStringWidth($text);
+            }
+        }
+
         $justification = $this->resolveHTMLLineJustification(
             $hrc,
             $currentkey,
@@ -22254,6 +22276,19 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             }
         }
 
+        // A left-aligned fragment whose last line is shared with taller content renders
+        // its other lines here and the last line from the start of the next line.
+        if (
+            $lineBoxTail === null
+            && !$customJustify
+            && $this->canSplitHTMLTextLineBox($hrc, $key, $text, $halign, $forcedir, $fragmentWidth, $remainingWidth)
+        ) {
+            $tailSplit = $this->splitHTMLTextLastLine($hrc, $key, $text, $forcedir, $renderWidth, $renderOffset);
+            if ($tailSplit !== null) {
+                [$text, $lineBoxTail, $lineBoxSeparator] = $tailSplit;
+            }
+        }
+
         $renderStartX = $renderPosX + $renderOffset;
         $baselineOffset = $this->getHTMLBaselineOffset($hrc, $currentkey);
         $renderStartY = $tpy + ($lineascent - $curAscent);
@@ -22310,6 +22345,9 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         $nodeTrailSeparator =
             \rtrim($sourceText) !== $sourceText && \rtrim($text) === $text
             || $this->isHTMLTextFollowedByLineBreak($hrc, $key);
+        if ($lineBoxTail !== null) {
+            $nodeTrailSeparator = $lineBoxSeparator;
+        }
         $trailSeparator = $this->htmlTrailWordSeparator ?? $nodeTrailSeparator;
         if ($this->isTaggedMode()) {
             $ordarr = [];
@@ -22455,7 +22493,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             // content (for example "(" + <em>...</em>) keeps flowing on the same
             // last line instead of being pushed to a fresh empty line.
             $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
-            $tpy = $bbox['y'] - $baselineOffset;
+            $tpy = $bbox['y'] - $baselineOffset - ($lineascent - $curAscent);
+            $hrc['cellctx']['lineascent'] = $lineascent;
             $tpx = $this->computeHTMLTextAdvanceX(
                 $bbox,
                 $trailjustifyadvance,
@@ -22474,7 +22513,18 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             }
             $hrc['cellctx']['linewrapped'] = true;
 
-            return $this->tagPdfUaArtifactContent($background) . $out . $this->tagPdfUaArtifactContent($inlineBorder);
+            return $this->renderHTMLTextLineBoxTail(
+                $hrc,
+                $key,
+                $lineBoxTail,
+                $forcedir,
+                $this->tagPdfUaArtifactContent($background) . $out . $this->tagPdfUaArtifactContent($inlineBorder),
+                $tpx,
+                $tpy,
+                $tpw,
+                $tph,
+                $appendFragment,
+            );
         }
 
         $tpx = $this->computeHTMLTextAdvanceX(
@@ -22499,7 +22549,208 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         }
         $hrc['cellctx']['linewrapped'] = false;
 
-        return $this->tagPdfUaArtifactContent($background) . $out . $this->tagPdfUaArtifactContent($inlineBorder);
+        return $this->renderHTMLTextLineBoxTail(
+            $hrc,
+            $key,
+            $lineBoxTail,
+            $forcedir,
+            $this->tagPdfUaArtifactContent($background) . $out . $this->tagPdfUaArtifactContent($inlineBorder),
+            $tpx,
+            $tpy,
+            $tpw,
+            $tph,
+            $appendFragment,
+        );
+    }
+
+    /**
+     * Returns true when a wrapping left-aligned left-to-right text fragment can be split
+     * into parts rendered on separate line boxes.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     * @param string $text Fragment text.
+     * @param string $halign Horizontal alignment.
+     * @param string $forcedir Forced text direction ('R' or '').
+     * @param float $fragmentWidth Natural width of the fragment.
+     * @param float $remainingWidth Remaining width on the current line.
+     *
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function canSplitHTMLTextLineBox(
+        array &$hrc,
+        int $key,
+        string $text,
+        string $halign,
+        string $forcedir,
+        float $fragmentWidth,
+        float $remainingWidth,
+    ): bool {
+        return (
+            $halign === 'L'
+            && $forcedir !== 'R'
+            && \trim($text) !== ''
+            && $fragmentWidth > ($remainingWidth + self::WIDTH_TOLERANCE)
+            && $this->getHTMLWhiteSpaceMode($hrc, $key) !== 'nowrap'
+            && !$this->isHTMLPreLikeWhiteSpaceMode($hrc, $key)
+            && $this->hasHTMLTextBreakOpportunity($hrc, $key, $text)
+        );
+    }
+
+    /**
+     * Splits a wrapping text fragment before its last visual line when the inline
+     * content that follows on that line is taller than the fragment font.
+     *
+     * Returns [head, tail, separator] where head holds all the lines but the last one,
+     * tail is the last line and separator is true when a word separator between them
+     * was removed, or null when no split applies.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int    $key      DOM key of the fragment.
+     * @param string $text     Fragment text.
+     * @param string $forcedir Forced text direction ('R' or '').
+     * @param float  $width    Render box width.
+     * @param float  $offset   First line offset in the render box.
+     *
+     * @return array{0: string, 1: string, 2: bool}|null
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function splitHTMLTextLastLine(
+        array &$hrc,
+        int $key,
+        string $text,
+        string $forcedir,
+        float $width,
+        float $offset,
+    ): ?array {
+        if ($width <= 0.0) {
+            return null;
+        }
+
+        // A line break or a block boundary before the next text or image ends the line.
+        $numel = \count($hrc['dom']);
+        for ($next = $key + 1; $next < $numel; ++$next) {
+            $node = $this->getHTMLDOMNode($hrc['dom'], $next);
+            if ($node === null || !$node['tag'] || $node['value'] === 'img') {
+                break;
+            }
+
+            if ($node['block'] || $node['value'] === 'br') {
+                return null;
+            }
+        }
+
+        if ($next >= $numel) {
+            return null;
+        }
+
+        $font = $this->getHTMLFontMetric($hrc, $key);
+        $curAscent = isset($font['ascent']) && \is_numeric($font['ascent'])
+            ? $this->toUnit((float) $font['ascent'])
+            : 0.0;
+        $ordarr = [];
+        $dim = $this->getHTMLDefaultTextDims();
+        $this->prepareHTMLText($text, $ordarr, $dim, $forcedir);
+        $lines = $this->splitLines($ordarr, $dim, $this->toPoints($width), $this->toPoints($offset));
+        $numlines = \count($lines);
+        if ($numlines < 2) {
+            return null;
+        }
+
+        $last = $lines[$numlines - 1] ?? null;
+        $prev = $lines[$numlines - 2] ?? null;
+        if ($last === null || $prev === null || $prev['septype'] === 'B') {
+            return null;
+        }
+
+        $lastWidth = $this->toUnit($last['totwidth']);
+        $trailAscent = $this->measureHTMLInlineRunMaxAscent($hrc, $key + 1, \max(0.0, $width - $lastWidth));
+        $this->getHTMLFontMetric($hrc, $key);
+        if ($trailAscent <= ($curAscent + self::WIDTH_TOLERANCE)) {
+            return null;
+        }
+
+        $headchars = $prev['pos'] + $prev['chars'];
+        $tailpos = $last['pos'];
+        if ($headchars <= 0 || $tailpos < $headchars || $tailpos >= \count($ordarr)) {
+            return null;
+        }
+
+        $headord = \array_slice($ordarr, 0, $headchars);
+        $tailord = \array_slice($ordarr, $tailpos);
+        $head = \implode('', $this->uniconv->ordArrToChrArr($this->removeOrdArrSoftHyphens($headord)));
+        $tail = \implode('', $this->uniconv->ordArrToChrArr($tailord));
+        if (\trim($head) === '' || \trim($tail) === '') {
+            return null;
+        }
+
+        return [$head, $tail, $tailpos > $headchars && $this->isWrapWordSeparator($ordarr[$headchars] ?? null)];
+    }
+
+    /**
+     * Renders the remaining text of a split fragment from the start of the next line
+     * and returns it appended to the PDF code of the first part.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int     $key      DOM array key.
+     * @param ?string $tail     Remaining text, or null when the fragment was not split.
+     * @param string  $forcedir Forced text direction ('R' or '').
+     * @param string  $out      PDF code of the first part.
+     * @param float   $tpx      Abscissa of upper-left corner.
+     * @param float   $tpy      Ordinate of upper-left corner.
+     * @param float   $tpw      Width.
+     * @param float   $tph      Height.
+     * @param ?callable(string):void $appendFragment Optional block-buffer flush sink.
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws PdfException
+     * @throws \Throwable
+     */
+    protected function renderHTMLTextLineBoxTail(
+        array &$hrc,
+        int $key,
+        ?string $tail,
+        string $forcedir,
+        string $out,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        ?callable $appendFragment = null,
+    ): string {
+        if ($tail === null) {
+            return $out;
+        }
+
+        $storedElm = $hrc['dom'][$key] ?? null;
+        $origElm = $this->getHTMLDOMNode($hrc['dom'], $key);
+        if ($storedElm === null || $origElm === null) {
+            return $out;
+        }
+
+        $linebottom = $hrc['cellctx']['linebottom'] > 0 ? $hrc['cellctx']['linebottom'] : 0.0;
+        $tpy = \max($tpy + $this->getCurrentHTMLLineAdvance($hrc, $key), $linebottom);
+        $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
+
+        $tailElm = $origElm;
+        $tailElm['value'] = $tail;
+        $hrc['dom'][$key] = $tailElm;
+        $prevTextBaseDir = $this->htmlTextBaseDir;
+        $this->htmlTextBaseDir = $this->getHTMLTextBaseDir($tail, $forcedir);
+        try {
+            $tailOut = $this->parseHTMLText($hrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
+        } finally {
+            $this->htmlTextBaseDir = $prevTextBaseDir;
+            $hrc['dom'][$key] = $storedElm;
+        }
+
+        return $out . $tailOut;
     }
 
     // FUNCTIONS TO PROCESS HTML OPENING TAGS

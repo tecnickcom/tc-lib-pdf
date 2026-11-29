@@ -290,9 +290,11 @@ class HTMLInlineVerticalAlignTest extends TestUtil
 
         $nodes = [];
         foreach ($dom as $node) {
-            if ($node['tag'] && $node['opening'] && $node['value'] === 'span') {
-                $nodes[] = $node;
+            if (!$node['tag'] || !$node['opening'] || $node['value'] !== 'span') {
+                continue;
             }
+
+            $nodes[] = $node;
         }
 
         $this->assertCount(2, $nodes);
