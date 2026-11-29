@@ -55,7 +55,32 @@ use Com\Tecnick\Pdf\Signature\SignatureAppearanceMode;
  * @phpstan-import-type TSignDocPrepared from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TSignTimeStamp from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TUserRights from \Com\Tecnick\Pdf\Base
+ * @phpstan-import-type TOutline from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TFileOptions from Base
+ *
+ * @phpstan-type TTOCFont array{
+ *     cw: array<int, numeric>,
+ *     dw: numeric,
+ *     idx: int,
+ *     size: numeric,
+ *     spacing: float,
+ *     stretching: float
+ * }
+ * @phpstan-type TTOCLayout array{
+ *     posx: float,
+ *     width: float,
+ *     rtl: bool,
+ *     indent: float,
+ *     numwidth: float,
+ *     txtwidth: float,
+ *     spaceT: float,
+ *     spaceB: float,
+ *     spaceH: float,
+ *     aligntext: string,
+ *     alignnum: string,
+ *     txtx: float,
+ *     numx: float
+ * }
  * @mixin \Com\Tecnick\Pdf\Base
  * @mixin \Com\Tecnick\Pdf\Text
  * @method void initClassObjects(?ObjEncrypt $objEncrypt = null, ?array $fileOptions = null, ?\Com\Tecnick\Pdf\Cache\CacheInterface $cache = null)
@@ -1296,6 +1321,37 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
         /** @var array{cw: array<int, numeric>, dw: numeric, idx: int, size: numeric, spacing: float, stretching: float} $curfont */
         $curfont = $this->font->getCurrentFont();
 
+        $layout = $this->getTOCLayout($posx, $width, $rtl, $curfont);
+
+        $tocCellStyle = ['all' => ['fillColor' => '#e8f4ff']];
+
+        $pid = $page < 0 ? (int) $this->page->getPageID() : (int) $page;
+
+        // In a tagged mode the list is a TOC structure element holding one TOCI per
+        // entry (ISO 32000-1 table 333); the cell decorations and the dot filler are
+        // artifacts.
+        $this->beginStructElem('TOC', $pid);
+
+        foreach ($this->outlines as $bmrk) {
+            $this->addTOCEntry($bmrk, $layout, $curfont, $linestyle, $tocCellStyle, $pid, $posy);
+        }
+
+        $this->endStructElem(); // TOC
+    }
+
+    /**
+     * Returns the layout of the TOC columns: the level indent, the text and page number
+     * widths, the cell spacing, the alignments and the column positions.
+     *
+     * @param float $posx Abscissa of the upper-left corner.
+     * @param float $width Width of the TOC area.
+     * @param bool $rtl True to print the TOC in RTL mode.
+     * @param TTOCFont $curfont Current font.
+     *
+     * @return TTOCLayout
+     */
+    protected function getTOCLayout(float $posx, float $width, bool $rtl, array $curfont): array
+    {
         // width to accommodate the number (max 9 digits space).
         $cwVal = (float) ($curfont['cw'][48] ?? $curfont['dw']);
         $chrw = $this->toUnit($cwVal); // 48 ASCII = '0'.
@@ -1327,147 +1383,178 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
             $num_posx = $posx;
         }
 
-        $tocCellStyle = ['all' => ['fillColor' => '#e8f4ff']];
+        return [
+            'posx' => $posx,
+            'width' => $width,
+            'rtl' => $rtl,
+            'indent' => $indent,
+            'numwidth' => $numwidth,
+            'txtwidth' => $txtwidth,
+            'spaceT' => $cellSpaceT,
+            'spaceB' => $cellSpaceB,
+            'spaceH' => $cellSpaceH,
+            'aligntext' => $aligntext,
+            'alignnum' => $alignnum,
+            'txtx' => $txt_posx,
+            'numx' => $num_posx,
+        ];
+    }
 
-        $pid = $page < 0 ? (int) $this->page->getPageID() : (int) $page;
+    /**
+     * Add a TOC entry: the bookmark text, the page number, the dot filler line between
+     * them and the link to the bookmark target, in a TOCI structure element.
+     *
+     * @param TOutline $bmrk Bookmark.
+     * @param TTOCLayout $layout TOC layout.
+     * @param TTOCFont $curfont Current font.
+     * @param StyleDataOpt $linestyle Line style for the space filler.
+     * @param array{all: array{fillColor: string}} $tocCellStyle Cell style.
+     * @param int $pid Page index, updated when the entry moves to another page.
+     * @param float $posy Ordinate of the entry, set to the next entry.
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws PdfException
+     */
+    protected function addTOCEntry(
+        array $bmrk,
+        array $layout,
+        array $curfont,
+        array $linestyle,
+        array $tocCellStyle,
+        int &$pid,
+        float &$posy,
+    ): void {
+        $bmrkStyle = $bmrk['s'];
+        $bmrkLevel = $bmrk['l'];
+        $bmrkText = $bmrk['t'];
+        $bmrkPage = $bmrk['p'];
+        $bmrkY = $bmrk['y'];
+        $bmrkColor = $bmrk['c'];
+        $bmrkLink = $bmrk['u'];
+        $fontSize = (float) $curfont['size'];
 
-        // In a tagged mode the list is a TOC structure element holding one TOCI per
-        // entry (ISO 32000-1 table 333); the cell decorations and the dot filler are
-        // artifacts.
-        $this->beginStructElem('TOC', $pid);
+        $font = $this->font->cloneFont(
+            $this->pon,
+            $curfont['idx'],
+            $bmrkStyle . ($bmrkLevel === 0 ? 'B' : ''),
+            (int) \round($fontSize - $bmrkLevel),
+            $curfont['spacing'],
+            $curfont['stretching'],
+        );
+        $fontHeight = $font['height'];
+        $fontOut = $font['out'];
 
-        $outlines = $this->outlines;
-        foreach ($outlines as $bmrk) {
-            $bmrkStyle = $bmrk['s'];
-            $bmrkLevel = $bmrk['l'];
-            $bmrkText = $bmrk['t'];
-            $bmrkPage = $bmrk['p'];
-            $bmrkY = $bmrk['y'];
-            $bmrkColor = $bmrk['c'];
-            $bmrkLink = $bmrk['u'];
-            $fontSize = (float) $curfont['size'];
+        $region = $this->page->getRegion($pid);
+        $regionHeight = $region['RH'];
 
-            $font = $this->font->cloneFont(
-                $this->pon,
-                $curfont['idx'],
-                $bmrkStyle . ($bmrkLevel === 0 ? 'B' : ''),
-                (int) \round($fontSize - $bmrkLevel),
-                $curfont['spacing'],
-                $curfont['stretching'],
-            );
-            $fontHeight = $font['height'];
-            $fontOut = $font['out'];
-
+        if (($posy + $layout['spaceT'] + $layout['spaceB'] + $fontHeight) > $regionHeight) {
+            $this->page->getNextRegion($pid);
+            $curpid = (int) $this->page->getPageId();
+            if ($curpid > $pid) {
+                $pid = $curpid;
+                $this->setPageContext($pid);
+            }
             $region = $this->page->getRegion($pid);
-            $regionHeight = $region['RH'];
-
-            if (($posy + $cellSpaceT + $cellSpaceB + $fontHeight) > $regionHeight) {
-                $this->page->getNextRegion($pid);
-                $curpid = (int) $this->page->getPageId();
-                if ($curpid > $pid) {
-                    $pid = $curpid;
-                    $this->setPageContext($pid);
-                }
-                $region = $this->page->getRegion($pid);
-                $posy = 0; // $region['RY'];
-            }
-
-            // The entry text and its page number are the reference to the target,
-            // which the TOCI names through its /Ref entry (ISO 14289-2 clause 8.2.5.8).
-            $this->beginStructElem('TOCI', $pid);
-            $this->setPdfUaStructElemRef($bmrkPage);
-            $this->beginStructElem('Reference', $pid);
-
-            $this->page->addContent($this->graph->getStartTransform(), $pid);
-            $this->page->addContent($fontOut, $pid);
-
-            if ($bmrkColor !== '') {
-                $col = $this->color->getPdfFillColor($bmrkColor);
-                $this->page->addContent($col, $pid);
-            }
-
-            if ($bmrkLink === '') {
-                $bmrkLink = $this->addInternalLink($bmrkPage, $bmrkY);
-            }
-
-            $offset = $indent * $bmrkLevel;
-            // add bookmark text
-            $prevpid = (int) $this->page->getPageID();
-            $this->addTextCell(
-                $bmrkText,
-                $pid,
-                $txt_posx,
-                $posy,
-                $txtwidth,
-                0,
-                $offset,
-                0,
-                'T',
-                $aligntext,
-                null,
-                $tocCellStyle,
-            );
-
-            $bbox = $this->getLastBBox();
-            /** @var array{w: numeric, h: numeric, y: numeric} $bbox */
-            $wtxt = (float) $bbox['w'];
-
-            $pageid = (int) $this->page->getPageID();
-            if ($pageid > $prevpid) {
-                $this->page->addContent($this->graph->getStopTransform(), $pid);
-                $regionRH = $region['RH'];
-                $lnkid = $this->setLink($posx, $posy, $width, $regionRH - $posy, $bmrkLink);
-                $this->page->addAnnotRef($lnkid, $pid);
-                $pid = $pageid;
-                $this->page->addContent($this->graph->getStartTransform(), $pid);
-                $this->page->addContent($fontOut, $pid);
-            }
-
-            $bboxY = (float) $bbox['y'];
-            $posy = $bboxY - $cellSpaceT; // align number with the last line of the text
-
-            // add page number
-            $this->addTextCell(
-                (string) ($bmrkPage + 1),
-                $pid,
-                $num_posx,
-                $posy,
-                $numwidth,
-                0,
-                0,
-                0,
-                'T',
-                $alignnum,
-                null,
-                $tocCellStyle,
-            );
-
-            $bbox = $this->getLastBBox();
-            /** @var array{w: numeric, h: numeric, y: numeric} $bbox */
-            $wnum = (float) $bbox['w'];
-
-            // add line to fill the gap between text and number
-            $fontAscent = $font['ascent'];
-            $line_posx = $cellSpaceH + $offset + $posx + ($rtl ? $wnum : $wtxt);
-            $line_posy = $bboxY + $this->toUnit($fontAscent);
-            $lineLength = $width - $wtxt - $wnum - (2 * $cellSpaceH) - $offset;
-            $line = $this->graph->getLine($line_posx, $line_posy, $line_posx + $lineLength, $line_posy, $linestyle);
-            $this->page->addContent($this->tagPdfUaArtifactContent($line), $pid);
-
-            $bboxH = (float) $bbox['h'];
-            $lnkid = $this->setLink($posx, $bboxY, $width, $bboxH, $bmrkLink);
-            $this->page->addAnnotRef($lnkid, $pid);
-
-            $this->page->addContent($this->graph->getStopTransform(), $pid);
-
-            $this->endStructElem(); // Reference
-            $this->endStructElem(); // TOCI
-
-            // Move to the next line.
-            $posy = $bboxY + $bboxH + $cellSpaceB;
+            $posy = 0; // $region['RY'];
         }
 
-        $this->endStructElem(); // TOC
+        // The entry text and its page number are the reference to the target,
+        // which the TOCI names through its /Ref entry (ISO 14289-2 clause 8.2.5.8).
+        $this->beginStructElem('TOCI', $pid);
+        $this->setPdfUaStructElemRef($bmrkPage);
+        $this->beginStructElem('Reference', $pid);
+
+        $this->page->addContent($this->graph->getStartTransform(), $pid);
+        $this->page->addContent($fontOut, $pid);
+
+        if ($bmrkColor !== '') {
+            $col = $this->color->getPdfFillColor($bmrkColor);
+            $this->page->addContent($col, $pid);
+        }
+
+        if ($bmrkLink === '') {
+            $bmrkLink = $this->addInternalLink($bmrkPage, $bmrkY);
+        }
+
+        $offset = $layout['indent'] * $bmrkLevel;
+        // add bookmark text
+        $prevpid = (int) $this->page->getPageID();
+        $this->addTextCell(
+            $bmrkText,
+            $pid,
+            $layout['txtx'],
+            $posy,
+            $layout['txtwidth'],
+            0,
+            $offset,
+            0,
+            'T',
+            $layout['aligntext'],
+            null,
+            $tocCellStyle,
+        );
+
+        $bbox = $this->getLastBBox();
+        /** @var array{w: numeric, h: numeric, y: numeric} $bbox */
+        $wtxt = (float) $bbox['w'];
+
+        $pageid = (int) $this->page->getPageID();
+        if ($pageid > $prevpid) {
+            $this->page->addContent($this->graph->getStopTransform(), $pid);
+            $regionRH = $region['RH'];
+            $lnkid = $this->setLink($layout['posx'], $posy, $layout['width'], $regionRH - $posy, $bmrkLink);
+            $this->page->addAnnotRef($lnkid, $pid);
+            $pid = $pageid;
+            $this->page->addContent($this->graph->getStartTransform(), $pid);
+            $this->page->addContent($fontOut, $pid);
+        }
+
+        $bboxY = (float) $bbox['y'];
+        $posy = $bboxY - $layout['spaceT']; // align number with the last line of the text
+
+        // add page number
+        $this->addTextCell(
+            (string) ($bmrkPage + 1),
+            $pid,
+            $layout['numx'],
+            $posy,
+            $layout['numwidth'],
+            0,
+            0,
+            0,
+            'T',
+            $layout['alignnum'],
+            null,
+            $tocCellStyle,
+        );
+
+        $bbox = $this->getLastBBox();
+        /** @var array{w: numeric, h: numeric, y: numeric} $bbox */
+        $wnum = (float) $bbox['w'];
+
+        // add line to fill the gap between text and number
+        $fontAscent = $font['ascent'];
+        $line_posx = $layout['spaceH'] + $offset + $layout['posx'] + ($layout['rtl'] ? $wnum : $wtxt);
+        $line_posy = $bboxY + $this->toUnit($fontAscent);
+        $lineLength = $layout['width'] - $wtxt - $wnum - (2 * $layout['spaceH']) - $offset;
+        $line = $this->graph->getLine($line_posx, $line_posy, $line_posx + $lineLength, $line_posy, $linestyle);
+        $this->page->addContent($this->tagPdfUaArtifactContent($line), $pid);
+
+        $bboxH = (float) $bbox['h'];
+        $lnkid = $this->setLink($layout['posx'], $bboxY, $layout['width'], $bboxH, $bmrkLink);
+        $this->page->addAnnotRef($lnkid, $pid);
+
+        $this->page->addContent($this->graph->getStopTransform(), $pid);
+
+        $this->endStructElem(); // Reference
+        $this->endStructElem(); // TOCI
+
+        // Move to the next line.
+        $posy = $bboxY + $bboxH + $layout['spaceB'];
     }
 
     // -------------------------------------------------------------------------

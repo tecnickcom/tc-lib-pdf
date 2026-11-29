@@ -201,6 +201,38 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     ];
 
     /**
+     * Field flag bit (/Ff) set by each JavaScript field property with the value 'true'.
+     *
+     * readonly, required, multiline, password, NoToggleToOff (one radio button is
+     * always selected), Radio, Pushbutton, Combo (combo box, else list box), editable
+     * (editable combo box), Sort, fileSelect, multipleSelection, doNotSpellCheck,
+     * doNotScroll, comb (one box per character, up to charLimit), radiosInUnison,
+     * richText and commitOnSelChange.
+     *
+     * @var array<string, int>
+     */
+    protected const JS_FIELD_FLAGS = [
+        'readonly' => 1,
+        'required' => 1 << 1,
+        'multiline' => 1 << 12,
+        'password' => 1 << 13,
+        'NoToggleToOff' => 1 << 14,
+        'Radio' => 1 << 15,
+        'Pushbutton' => 1 << 16,
+        'Combo' => 1 << 17,
+        'editable' => 1 << 18,
+        'Sort' => 1 << 19,
+        'fileSelect' => 1 << 20,
+        'multipleSelection' => 1 << 21,
+        'doNotSpellCheck' => 1 << 22,
+        'doNotScroll' => 1 << 23,
+        'comb' => 1 << 24,
+        'radiosInUnison' => 1 << 25,
+        'richText' => 1 << 25,
+        'commitOnSelChange' => 1 << 26,
+    ];
+
+    /**
      * Default Javascript Annotation properties.
      * Possible values are described on official Javascript for Acrobat API reference.
      * Annotation options can be directly specified using the 'aopt' entry.
@@ -441,6 +473,84 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 default => $this->rtl ? 2 : 0,
             };
         }
+        $this->setJSAnnotBorderOpt($prp, $opt);
+        $mk = $this->getJSAnnotMKOpt($prp);
+        if ($mk !== []) {
+            $opt['mk'] = $mk;
+        }
+        // charLimit:
+        // Limits the number of characters that a user can type into a text field.
+        if (isset($prp['charLimit']) && \is_numeric($prp['charLimit'])) {
+            $opt['maxlen'] = intval($prp['charLimit']);
+        }
+        $opt['ff'] = $this->getJSAnnotFieldFlags($prp);
+        // defaultValue:
+        // The default value of a field - that is, the value that the field is set to when the form is reset.
+        if (isset($prp['defaultValue'])) {
+            $opt['dv'] = $prp['defaultValue'];
+        }
+        $opt['f'] = $this->getJSAnnotFlags($prp);
+        // currentValueIndices:
+        // Reads and writes single or multiple values of a list box or combo box.
+        if (isset($prp['currentValueIndices']) && \is_array($prp['currentValueIndices'])) {
+            $opt['i'] = $prp['currentValueIndices'];
+        }
+        $this->setJSAnnotValueOpt($prp, $opt);
+        // richValue:
+        // This property specifies the text contents and formatting of a rich text field.
+        if (isset($prp['richValue'])) {
+            $opt['rv'] = $prp['richValue'];
+        }
+        // submitName:
+        // If nonempty, used during form submission instead of name.
+        // Only applicable if submitting in HTML format (that is, URL-encoded).
+        if (isset($prp['submitName'])) {
+            $opt['tm'] = (string) $prp['submitName'];
+        }
+        // name:
+        // Fully qualified field name.
+        if (isset($prp['name'])) {
+            $opt['t'] = (string) $prp['name'];
+        }
+        // userName:
+        // The user name (short description string) of the field.
+        if (isset($prp['userName'])) {
+            $opt['tu'] = (string) $prp['userName'];
+        }
+        // highlight:
+        // Defines how a button reacts when a user clicks it.
+        if (isset($prp['highlight'])) {
+            $opt['h'] = match ($prp['highlight']) {
+                'none' => 'N',
+                'highlight.n' => 'N',
+                'invert' => 'i',
+                'highlight.i' => 'i',
+                'push' => 'P',
+                'highlight.p' => 'P',
+                'outline' => 'O',
+                'highlight.o' => 'O',
+                default => 'N',
+            };
+        }
+        // Unsupported options:
+        // - calcOrderIndex: Changes the calculation order of fields in the document.
+        // - delay: Delays the redrawing of a field's appearance.
+        // - defaultStyle: This property defines the default style attributes for the form field.
+        // - style: Allows the user to set the glyph style of a check box or radio button.
+        // - textColor, textFont, textSize
+        /** @var TAnnotOpts $opt */
+        return $opt;
+    }
+
+    /**
+     * Set the border entries (/Border, /BS) of the annotation options from the
+     * lineWidth, borderStyle and border JavaScript field properties.
+     *
+     * @param array<string, mixed> $prp JavaScript field properties.
+     * @param array<string, mixed> $opt Annotation options.
+     */
+    protected function setJSAnnotBorderOpt(array $prp, array &$opt): void
+    {
         // lineWidth:
         // Specifies the thickness of the border when stroking the perimeter of a field's rectangle.
         $linewidth = isset($prp['lineWidth']) && \is_numeric($prp['lineWidth']) ? \intval($prp['lineWidth']) : 1;
@@ -477,6 +587,18 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         if (isset($prp['border']) && \is_array($prp['border'])) {
             $opt['border'] = $prp['border'];
         }
+    }
+
+    /**
+     * Returns the appearance characteristics (/MK) of a widget from the button,
+     * color and rotation JavaScript field properties.
+     *
+     * @param array<string, mixed> $prp JavaScript field properties.
+     *
+     * @return array<array-key, mixed>
+     */
+    protected function getJSAnnotMKOpt(array $prp): array
+    {
         $mkifAlign = [0.5, 0.5];
         /** @var array<array-key, mixed> $mkif */
         $mkif = [];
@@ -576,123 +698,36 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             $mk['r'] = $prp['rotation'];
         }
 
-        if ($mk !== []) {
-            $opt['mk'] = $mk;
-        }
-        // charLimit:
-        // Limits the number of characters that a user can type into a text field.
-        if (isset($prp['charLimit']) && \is_numeric($prp['charLimit'])) {
-            $opt['maxlen'] = intval($prp['charLimit']);
-        }
+        return $mk;
+    }
+
+    /**
+     * Returns the field flags (/Ff) of the JavaScript field properties (see JS_FIELD_FLAGS).
+     *
+     * @param array<string, mixed> $prp JavaScript field properties.
+     */
+    protected function getJSAnnotFieldFlags(array $prp): int
+    {
         $flg = 0;
-        // readonly:
-        // The read-only characteristic of a field.
-        // If a field is read-only, the user can see the field but cannot change it.
-        if (isset($prp['readonly']) && $prp['readonly'] === 'true') {
-            $flg += 1;
+        foreach (self::JS_FIELD_FLAGS as $name => $bit) {
+            if (!isset($prp[$name]) || $prp[$name] !== 'true') {
+                continue;
+            }
+
+            $flg += $bit;
         }
-        // required:
-        // Specifies whether a field requires a value.
-        if (isset($prp['required']) && $prp['required'] === 'true') {
-            $flg += 1 << 1;
-        }
-        // multiline:
-        // Controls how text is wrapped within the field.
-        if (isset($prp['multiline']) && $prp['multiline'] === 'true') {
-            $flg += 1 << 12;
-        }
-        // password:
-        // Specifies whether the field should display asterisks when data is entered in the field.
-        if (isset($prp['password']) && $prp['password'] === 'true') {
-            $flg += 1 << 13;
-        }
-        // NoToggleToOff:
-        // If set, exactly one radio button shall be selected at all times;
-        // selecting the currently selected button has no effect.
-        if (isset($prp['NoToggleToOff']) && $prp['NoToggleToOff'] === 'true') {
-            $flg += 1 << 14;
-        }
-        // Radio:
-        // If set, the field is a set of radio buttons.
-        if (isset($prp['Radio']) && $prp['Radio'] === 'true') {
-            $flg += 1 << 15;
-        }
-        // Pushbutton:
-        // If set, the field is a pushbutton that does not retain a permanent value.
-        if (isset($prp['Pushbutton']) && $prp['Pushbutton'] === 'true') {
-            $flg += 1 << 16;
-        }
-        // Combo:
-        // If set, the field is a combo box; if clear, the field is a list box.
-        if (isset($prp['Combo']) && $prp['Combo'] === 'true') {
-            $flg += 1 << 17;
-        }
-        // editable:
-        // Controls whether a combo box is editable.
-        if (isset($prp['editable']) && $prp['editable'] === 'true') {
-            $flg += 1 << 18;
-        }
-        // Sort:
-        // If set, the field's option items shall be sorted alphabetically.
-        if (isset($prp['Sort']) && $prp['Sort'] === 'true') {
-            $flg += 1 << 19;
-        }
-        // fileSelect:
-        // If true, sets the file-select flag in the Options tab of the text field
-        // (Field is Used for File Selection).
-        if (isset($prp['fileSelect']) && $prp['fileSelect'] === 'true') {
-            $flg += 1 << 20;
-        }
-        // multipleSelection:
-        // If true, indicates that a list box allows a multiple selection of items.
-        if (isset($prp['multipleSelection']) && $prp['multipleSelection'] === 'true') {
-            $flg += 1 << 21;
-        }
-        // doNotSpellCheck:
-        // If true, spell checking is not performed on this editable text field.
-        if (isset($prp['doNotSpellCheck']) && $prp['doNotSpellCheck'] === 'true') {
-            $flg += 1 << 22;
-        }
-        // doNotScroll:
-        // If true, the text field does not scroll and the user,
-        // therefore, is limited by the rectangular region designed for the field.
-        if (isset($prp['doNotScroll']) && $prp['doNotScroll'] === 'true') {
-            $flg += 1 << 23;
-        }
-        // comb:
-        // If set to true, the field background is drawn as series of boxes
-        // (one for each character in the value of the field) and each character
-        // of the content is drawn within those boxes.
-        // The number of boxes drawn is determined from the charLimit property.
-        // It applies only to text fields.
-        // The setter will also raise if any of the following field properties are also set multiline,
-        // password, and fileSelect.
-        // A side-effect of setting this property is that the doNotScroll property is also set.
-        if (isset($prp['comb']) && $prp['comb'] === 'true') {
-            $flg += 1 << 24;
-        }
-        // radiosInUnison:
-        // If false, even if a group of radio buttons have the same name and export value,
-        // they behave in a mutually exclusive fashion, like HTML radio buttons.
-        if (isset($prp['radiosInUnison']) && $prp['radiosInUnison'] === 'true') {
-            $flg += 1 << 25;
-        }
-        // richText:
-        // If true, the field allows rich text formatting.
-        if (isset($prp['richText']) && $prp['richText'] === 'true') {
-            $flg += 1 << 25;
-        }
-        // commitOnSelChange:
-        // Controls whether a field value is committed after a selection change.
-        if (isset($prp['commitOnSelChange']) && $prp['commitOnSelChange'] === 'true') {
-            $flg += 1 << 26;
-        }
-        $opt['ff'] = $flg;
-        // defaultValue:
-        // The default value of a field - that is, the value that the field is set to when the form is reset.
-        if (isset($prp['defaultValue'])) {
-            $opt['dv'] = $prp['defaultValue'];
-        }
+
+        return $flg;
+    }
+
+    /**
+     * Returns the annotation flags (/F) of the readonly and display JavaScript field
+     * properties.
+     *
+     * @param array<string, mixed> $prp JavaScript field properties.
+     */
+    protected function getJSAnnotFlags(array $prp): int
+    {
         $anf = 4; // default value for annotation flags
         // readonly:
         // The read-only characteristic of a field.
@@ -712,12 +747,19 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 $anf += 1 << 5;
             }
         }
-        $opt['f'] = $anf;
-        // currentValueIndices:
-        // Reads and writes single or multiple values of a list box or combo box.
-        if (isset($prp['currentValueIndices']) && \is_array($prp['currentValueIndices'])) {
-            $opt['i'] = $prp['currentValueIndices'];
-        }
+
+        return $anf;
+    }
+
+    /**
+     * Set the value (/V) of the annotation options, or the option list (/Opt) with
+     * the export values when the value JavaScript field property is a list.
+     *
+     * @param array<string, mixed> $prp JavaScript field properties.
+     * @param array<string, mixed> $opt Annotation options.
+     */
+    protected function setJSAnnotValueOpt(array $prp, array &$opt): void
+    {
         // value: The value of the field data that the user has entered.
         if (isset($prp['value'])) {
             if (\is_array($prp['value'])) {
@@ -743,50 +785,6 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 $opt['v'] = $prp['value'];
             }
         }
-        // richValue:
-        // This property specifies the text contents and formatting of a rich text field.
-        if (isset($prp['richValue'])) {
-            $opt['rv'] = $prp['richValue'];
-        }
-        // submitName:
-        // If nonempty, used during form submission instead of name.
-        // Only applicable if submitting in HTML format (that is, URL-encoded).
-        if (isset($prp['submitName'])) {
-            $opt['tm'] = (string) $prp['submitName'];
-        }
-        // name:
-        // Fully qualified field name.
-        if (isset($prp['name'])) {
-            $opt['t'] = (string) $prp['name'];
-        }
-        // userName:
-        // The user name (short description string) of the field.
-        if (isset($prp['userName'])) {
-            $opt['tu'] = (string) $prp['userName'];
-        }
-        // highlight:
-        // Defines how a button reacts when a user clicks it.
-        if (isset($prp['highlight'])) {
-            $opt['h'] = match ($prp['highlight']) {
-                'none' => 'N',
-                'highlight.n' => 'N',
-                'invert' => 'i',
-                'highlight.i' => 'i',
-                'push' => 'P',
-                'highlight.p' => 'P',
-                'outline' => 'O',
-                'highlight.o' => 'O',
-                default => 'N',
-            };
-        }
-        // Unsupported options:
-        // - calcOrderIndex: Changes the calculation order of fields in the document.
-        // - delay: Delays the redrawing of a field's appearance.
-        // - defaultStyle: This property defines the default style attributes for the form field.
-        // - style: Allows the user to set the glyph style of a check box or radio button.
-        // - textColor, textFont, textSize
-        /** @var TAnnotOpts $opt */
-        return $opt;
     }
 
     // ===| ANNOTATION |====================================================
@@ -1233,7 +1231,36 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             $height = $regionHeight;
         }
 
-        $this->xobjects[$tid] = [
+        $pheight = $this->page->setPagePHeight($this->toPoints($height));
+        $gheight = $this->graph->setPageHeight($height);
+        $this->xobjects[$tid] = $this->newXObjectEntry($tid, $oid, $width, $height, $pheight, $gheight, $transpgroup);
+
+        return $tid;
+    }
+
+    /**
+     * Return a new XObject registry entry with empty resources and no content.
+     *
+     * @param string $tid XObject ID.
+     * @param int $oid PDF object number.
+     * @param float $width Width.
+     * @param float $height Height.
+     * @param float $pheight Page height in points.
+     * @param float $gheight Graph page height.
+     * @param ?TGTransparency $transpgroup Optional group attributes.
+     *
+     * @return TXOBject
+     */
+    protected function newXObjectEntry(
+        string $tid,
+        int $oid,
+        float $width,
+        float $height,
+        float $pheight,
+        float $gheight,
+        ?array $transpgroup = null,
+    ): array {
+        return [
             'spot_colors' => [],
             'extgstate' => [],
             'gsnames' => [],
@@ -1251,11 +1278,9 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             'h' => $height,
             'outdata' => '',
             'transparency' => $transpgroup,
-            'pheight' => $this->page->setPagePHeight($this->toPoints($height)),
-            'gheight' => $this->graph->setPageHeight($height),
+            'pheight' => $pheight,
+            'gheight' => $gheight,
         ];
-
-        return $tid;
     }
 
     /**
@@ -1869,44 +1894,8 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         array $jsp = [],
     ): int {
         $jsp['Combo'] = 'true';
-        $opt = $this->mergeAnnotOptions($opt, $jsp);
-        // appearance stream
-        $opt['ap'] = [];
-        $defaultAppearance = isset($opt['da']) ? $opt['da'] : '';
-        $opt['ap']['n'] = '/Tx BMC q ' . $defaultAppearance . ' ';
-        $text = '';
-        foreach ($values as $item) {
-            if (\is_array($item)) {
-                $text .= $item[1] . "\n";
-            } else {
-                $text .= $item . "\n";
-            }
-        }
-        $tid = $this->newXObjectTemplate($width, $height);
-        $txtbox = $this->getTextCell($text, 0, 0, $width, $height, 0, 0, 'T');
-        $this->addXObjectContent($tid, $txtbox);
-        $this->exitXObjectTemplate();
-        $opt['ap']['n'] .= $this->getXObjectOutDataByID($tid);
-        $opt['ap']['n'] .= 'Q EMC';
-        $opt['subtype'] = 'Widget';
-        $opt['Subtype'] = 'Widget';
-        $opt['ft'] = 'Ch';
-        $opt['t'] = $name;
-        $opt['opt'] = $values;
-        unset(
-            $this->xobjects[$tid],
-            $opt['mk']['ca'],
-            $opt['mk']['rc'],
-            $opt['mk']['ac'],
-            $opt['mk']['i'],
-            $opt['mk']['ri'],
-            $opt['mk']['ix'],
-            $opt['mk']['if'],
-            $opt['mk']['tp'],
-        );
-        /** @var TAnnotOpts $annotOpt */
-        $annotOpt = $opt;
-        return $this->setAnnotation($posx, $posy, $width, $height, $name, $annotOpt);
+
+        return $this->addFFListBox($name, $posx, $posy, $width, $height, $values, $opt, $jsp);
     }
 
     /**

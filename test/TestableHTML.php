@@ -140,6 +140,37 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         return $this->stringifyInvokeResult($refm->invokeArgs($this, $args));
     }
 
+    /**
+     * @phpstan-param THTMLAttrib $elm
+     * @throws \Throwable
+     */
+    public function exposeDispatchHTMLTag(
+        bool $opening,
+        array $elm,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+    ): string {
+        $this->initExposeRenderContextIfNeeded();
+        $this->setExposeDOM([$elm]);
+
+        if ($opening) {
+            return $this->dispatchHTMLOpeningTag($this->testhrc, $elm['value'], 0, $tpx, $tpy, $tpw, $tph);
+        }
+
+        return $this->dispatchHTMLClosingTag($this->testhrc, $elm['value'], 0, $tpx, $tpy, $tpw, $tph);
+    }
+
+    /** @return array<int, string> */
+    public function exposeHTMLValidTagNames(): array
+    {
+        $matches = [];
+        \preg_match_all('/<([a-z0-9]+)/', self::HTML_VALID_TAGS, $matches);
+
+        return \array_values(\array_unique($matches[1] ?? []));
+    }
+
     /** @phpstan-return THTMLAttrib */
     public function exposeGetHTMLRootProperties(): array
     {
@@ -1189,31 +1220,6 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /**
-     * @phpstan-param array<int, THTMLAttrib> $dom
-     * @phpstan-param array<int, string> $properties
-     */
-    public function exposeIsLastHTMLStyleDeclarationProperty(
-        array &$dom,
-        int $key,
-        string $property,
-        array $properties,
-    ): bool {
-        $nodes = $dom;
-
-        return $this->isLastHTMLStyleDeclarationProperty($nodes, $key, $property, $properties);
-    }
-
-    /**
-     * @phpstan-param THTMLRenderContext $hrc
-     * @throws \Com\Tecnick\Pdf\Font\Exception
-     * @throws \Com\Tecnick\Unicode\Exception
-     */
-    public function exposeGetCurrentHTMLListIndentWidthWithContext(array &$hrc): float
-    {
-        return $this->getCurrentHTMLListIndentWidth($hrc);
-    }
-
-    /**
      * @param array<string, mixed> $elm
      */
     public function exposeGetPdfUaListNumbering(array $elm): string
@@ -1307,7 +1313,7 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     public function exposeParseHTMLStyleTableLayoutProperty(array &$dom, int $key, int $parentkey): void
     {
         $nodes = $dom;
-        $this->parseHTMLStyleTableLayoutProperty($nodes, $key, $parentkey);
+        $this->parseHTMLStyleKeywordProperty($nodes, $key, $parentkey, 'table-layout', ['auto', 'fixed']);
         $dom = $this->expandExposedHTMLDOM($nodes);
     }
 
@@ -1315,7 +1321,7 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     public function exposeParseHTMLStyleCaptionSideProperty(array &$dom, int $key, int $parentkey): void
     {
         $nodes = $dom;
-        $this->parseHTMLStyleCaptionSideProperty($nodes, $key, $parentkey);
+        $this->parseHTMLStyleKeywordProperty($nodes, $key, $parentkey, 'caption-side', ['top', 'bottom']);
         $dom = $this->expandExposedHTMLDOM($nodes);
     }
 
@@ -1323,7 +1329,7 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     public function exposeParseHTMLStyleEmptyCellsProperty(array &$dom, int $key, int $parentkey): void
     {
         $nodes = $dom;
-        $this->parseHTMLStyleEmptyCellsProperty($nodes, $key, $parentkey);
+        $this->parseHTMLStyleKeywordProperty($nodes, $key, $parentkey, 'empty-cells', ['show', 'hide']);
         $dom = $this->expandExposedHTMLDOM($nodes);
     }
 

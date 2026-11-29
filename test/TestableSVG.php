@@ -602,7 +602,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
 
     public function exposeParseSVGTagENDdefs(int $soid): string
     {
-        return $this->parseSVGTagENDdefs($soid);
+        return $this->setSVGDefsMode($soid, false);
     }
 
     public function exposeParseSVGTagENDclipPath(int $soid): string
@@ -652,7 +652,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
 
     public function exposeParseSVGTagSTARTdefs(int $soid): string
     {
-        return $this->parseSVGTagSTARTdefs($soid);
+        return $this->setSVGDefsMode($soid, true);
     }
 
     /**
@@ -899,7 +899,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
         array $svgstyle,
         array $prev_svgstyle,
     ): string {
-        return $this->parseSVGTagSTARTtspan($parser, $soid, $attr, $svgstyle, $prev_svgstyle);
+        return $this->parseSVGTagSTARTtext($parser, $soid, $attr, $svgstyle, $prev_svgstyle, true);
     }
 
     /**
@@ -921,7 +921,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
     /** @throws \Throwable */
     public function exposeParseSVGTagENDtextPath(int $soid): string
     {
-        return $this->parseSVGTagENDtextPath($soid);
+        return $this->parseSVGTagENDtspan($soid);
     }
 
     /**
@@ -936,27 +936,27 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
     /** @phpstan-param TSVGAttributes $attr */
     public function exposeParseSVGTagSTARTsymbol(int $soid, array $attr): string
     {
-        return $this->parseSVGTagSTARTsymbol($soid, $attr);
+        return $this->registerSVGDefsContainer($soid, 'symbol', $attr);
     }
 
     public function exposeParseSVGTagENDsymbol(int $soid): string
     {
-        return $this->parseSVGTagENDsymbol($soid);
+        return $this->setSVGDefsMode($soid, false);
     }
 
     public function exposeParseSVGTagENDmarker(int $soid): string
     {
-        return $this->parseSVGTagENDmarker($soid);
+        return $this->setSVGDefsMode($soid, false);
     }
 
     public function exposeParseSVGTagENDpattern(int $soid): string
     {
-        return $this->parseSVGTagENDpattern($soid);
+        return $this->setSVGDefsMode($soid, false);
     }
 
     public function exposeParseSVGTagENDmask(int $soid): string
     {
-        return $this->parseSVGTagENDmask($soid);
+        return $this->setSVGDefsMode($soid, false);
     }
 
     /** @phpstan-return ?TSVGAttribs */
@@ -1011,36 +1011,25 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
     /** @phpstan-param TSVGAttributes $attr */
     public function exposeParseSVGTagSTARTmarker(int $soid, array $attr): string
     {
-        return $this->parseSVGTagSTARTmarker($soid, $attr);
+        return $this->registerSVGDefsContainer($soid, 'marker', $attr);
     }
 
     /** @phpstan-param TSVGAttributes $attr */
     public function exposeParseSVGTagSTARTpattern(int $soid, array $attr): string
     {
-        return $this->parseSVGTagSTARTpattern($soid, $attr);
+        return $this->registerSVGDefsContainer($soid, 'pattern', $attr);
     }
 
     /** @phpstan-param TSVGAttributes $attr */
     public function exposeParseSVGTagSTARTmask(int $soid, array $attr): string
     {
-        return $this->parseSVGTagSTARTmask($soid, $attr);
+        return $this->registerSVGDefsContainer($soid, 'mask', $attr);
     }
 
     /** @throws \Throwable */
     public function exposeParseSVGTagENDa(int $soid): string
     {
         return $this->parseSVGTagENDa($soid);
-    }
-
-    /** @phpstan-param TSVGAttributes $attr */
-    public function exposeParseSVGTagSTARTswitch(int $soid, array $attr): string
-    {
-        return $this->parseSVGTagSTARTswitch($soid, $attr);
-    }
-
-    public function exposeParseSVGTagENDswitch(int $soid): string
-    {
-        return $this->parseSVGTagENDswitch($soid);
     }
 
     /**
@@ -1072,7 +1061,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
 
     public function exposeParseSVGTagENDfilter(int $soid): string
     {
-        return $this->parseSVGTagENDfilter($soid);
+        return $this->setSVGDefsMode($soid, false);
     }
 
     public function exposeResolveSVGPatternLength(string $raw, float $base, int $soid): float

@@ -63,6 +63,40 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
     protected array $cmykSpotColors = [];
 
     /**
+     * Cache of the color objects of color names and hexadecimal codes, by input string.
+     *
+     * @var array<string, ?\Com\Tecnick\Color\Model>
+     */
+    protected array $colorObjCache = [];
+
+    /**
+     * Get the color object from a web color definition.
+     * The objects of color names and hexadecimal codes are cached.
+     *
+     * @param string $color String containing web color definition
+     *
+     * @throws \Com\Tecnick\Color\Exception if the color is not valid
+     */
+    public function getColorObj(string $color): ?\Com\Tecnick\Color\Model
+    {
+        if (\array_key_exists($color, $this->colorObjCache)) {
+            return $this->colorObjCache[$color];
+        }
+
+        $model = parent::getColorObj($color);
+        if (
+            \strlen($color) <= 32
+            && !\str_contains($color, '(')
+            && !\str_contains($color, '[')
+            && \count($this->colorObjCache) < 512
+        ) {
+            $this->colorObjCache[$color] = $model;
+        }
+
+        return $model;
+    }
+
+    /**
      * Return true when a DeviceCMYK color operator was emitted.
      */
     public function hasEmittedDeviceCmyk(): bool

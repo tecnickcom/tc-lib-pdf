@@ -36,9 +36,9 @@ too-many-methods = { enabled = false }
 no-isset = { enabled = true, allow-array-checks = true }
 # Base is the state container for the whole document, so its property count tracks
 # the number of supported document-level settings.
-too-many-properties = { enabled = true, threshold = 76 }
-no-insecure-comparison = { enabled = true, exclude = ["src/HTML.php", "src/JavaScript.php"] }
-no-literal-password = { enabled = true, exclude = ["src/HTML.php"] }
+too-many-properties = { enabled = true, threshold = 75 }
+no-insecure-comparison = { enabled = true, exclude = ["src/HTML/PseudoContent.php", "src/HTML/StyleText.php", "src/JavaScript.php"] }
+no-literal-password = { enabled = true, exclude = ["src/HTML/TagOpen.php"] }
 
 [analyzer]
 plugins = []

@@ -299,20 +299,16 @@ class CellTest extends TestUtil
     }
 
     /** @throws \Throwable */
-    public function testCellAndTextPositionConversionsAreCallable(): void
+    public function testTextPositionConversionsAreCallable(): void
     {
         $obj = $this->getInternalTestObject();
         $this->initFontAndPage($obj);
         /** @var TCellDef $cell */
         $cell = $this->getObjectProperty($obj, 'defcell');
 
-        $cellVerticalPos = $obj->exposeCellVPosFromText(10.0, 20.0, 10.0, 'C', $cell);
-        $cellHorizontalPos = $obj->exposeCellHPosFromText(10.0, 30.0, 12.0, 'L', $cell);
         $textVerticalPos = $obj->exposeTextVPosFromCell(10.0, 20.0, 10.0, 'C', $cell);
         $textHorizontalPos = $obj->exposeTextHPosFromCell(10.0, 30.0, 12.0, 'L', $cell);
 
-        $this->assertGreaterThan(-1000000.0, $cellVerticalPos);
-        $this->assertGreaterThan(-1000000.0, $cellHorizontalPos);
         $this->assertGreaterThan(-1000000.0, $textVerticalPos);
         $this->assertGreaterThan(-1000000.0, $textHorizontalPos);
     }

@@ -35,8 +35,8 @@ excessive-nesting = { enabled = true, threshold = 10, function-like-threshold = 
 too-many-methods = { enabled = false }
 no-isset = { enabled = true, allow-array-checks = true }
 too-many-properties = { enabled = true, threshold = 70 }
-no-insecure-comparison = { enabled = true, exclude = ["src/HTML.php", "src/JavaScript.php"] }
-no-literal-password = { enabled = true, exclude = ["src/HTML.php"] }
+no-insecure-comparison = { enabled = true, exclude = ["src/HTML/PseudoContent.php", "src/HTML/StyleText.php", "src/JavaScript.php"] }
+no-literal-password = { enabled = true, exclude = ["src/HTML/TagOpen.php"] }
 
 # Examples subclass Tcpdf inline to demonstrate a hook, so the class name
 # cannot match the numbered example file name.

@@ -42,14 +42,4 @@ class TestableBase extends \Com\Tecnick\Pdf\Tcpdf
     ): float {
         return $this->getFontValuePoints($val, $ref, $defunit);
     }
-
-    public function exposeSetTmpRTL(string $mode): void
-    {
-        $this->setTmpRTL($mode);
-    }
-
-    public function exposeIsRTL(): bool
-    {
-        return $this->isRTL();
-    }
 }

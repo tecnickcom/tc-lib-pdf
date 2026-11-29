@@ -7287,7 +7287,7 @@ class HTMLTest extends TestUtil
     {
         $probe = $this->getInternalTestObject();
         $methods = $probe->exposeParseHTMLTagMethods();
-        $this->assertGreaterThanOrEqual(100, \count($methods));
+        $this->assertGreaterThanOrEqual(51, \count($methods));
 
         foreach ($methods as $method) {
             $obj = $this->getInternalTestObject();
@@ -7310,9 +7310,6 @@ class HTMLTest extends TestUtil
             if ($method === 'parseHTMLTagOPENoption') {
                 $elm['attribute'] = ['value' => 'v'];
             }
-            if ($method === 'parseHTMLTagOPENoutput') {
-                $elm['attribute'] = ['value' => 'o'];
-            }
             if ($method === 'parseHTMLTagOPENselect') {
                 $elm['attribute'] = ['opt' => 'v#!TaB!#Label#!NwL!#', 'value' => 'v'];
             }
@@ -7329,6 +7326,159 @@ class HTMLTest extends TestUtil
             $tph = 20.0;
 
             $obj->exposeInvokeParseHTMLTagMethod($method, $elm, $tpx, $tpy, $tpw, $tph);
+        }
+    }
+
+    /**
+     * @phpstan-return THTMLAttrib
+     */
+    private function getDispatchTestNode(TestableHTML $obj, string $tag): array
+    {
+        $elm = $obj->exposeGetHTMLRootProperties();
+        $elm['value'] = $tag;
+        $elm['attribute'] = match ($tag) {
+            'a' => ['href' => 'https://example.com'],
+            'img' => ['alt' => 'img'],
+            'input', 'option' => ['value' => 'v'],
+            'output' => ['value' => 'o'],
+            'select' => ['opt' => 'v#!TaB!#Label#!NwL!#', 'value' => 'v'],
+            'textarea' => ['value' => 'txt'],
+            'tcpdf' => ['method' => 'noop'],
+            default => [],
+        };
+
+        return $elm;
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testDispatchHTMLTagHandlesEveryValidTag(): void
+    {
+        $tags = $this->getInternalTestObject()->exposeHTMLValidTagNames();
+        $this->assertGreaterThanOrEqual(59, \count($tags));
+
+        $count = 0;
+        foreach ($tags as $tag) {
+            foreach ([true, false] as $opening) {
+                $obj = $this->getInternalTestObject();
+                $this->initFontAndPage($obj);
+                $elm = $this->getDispatchTestNode($obj, $tag);
+                $tpx = 0.0;
+                $tpy = 0.0;
+                $tpw = 40.0;
+                $tph = 20.0;
+                $obj->exposeDispatchHTMLTag($opening, $elm, $tpx, $tpy, $tpw, $tph);
+                ++$count;
+            }
+        }
+
+        $this->assertSame(2 * \count($tags), $count);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testDispatchHTMLNoOpTagsLeaveOutputAndCursorUnchanged(): void
+    {
+        $opening = [
+            'b',
+            'code',
+            'col',
+            'colgroup',
+            'del',
+            'em',
+            'font',
+            'i',
+            'label',
+            'marker',
+            'optgroup',
+            's',
+            'small',
+            'strike',
+            'strong',
+            'sub',
+            'sup',
+            'tfoot',
+            'tt',
+            'u',
+        ];
+        $closing = \array_merge($opening, [
+            'br',
+            'button',
+            'hr',
+            'img',
+            'input',
+            'option',
+            'output',
+            'select',
+            'span',
+            'tcpdf',
+            'textarea',
+        ]);
+        foreach ([true => $opening, false => $closing] as $isOpening => $tags) {
+            foreach ($tags as $tag) {
+                $obj = $this->getInternalTestObject();
+                $this->initFontAndPage($obj);
+                $elm = $this->getDispatchTestNode($obj, $tag);
+                $tpx = 1.0;
+                $tpy = 2.0;
+                $tpw = 40.0;
+                $tph = 20.0;
+                $out = $obj->exposeDispatchHTMLTag((bool) $isOpening, $elm, $tpx, $tpy, $tpw, $tph);
+                $this->assertSame('', $out, $tag);
+                $this->assertSame([1.0, 2.0, 40.0, 20.0], [$tpx, $tpy, $tpw, $tph], $tag);
+            }
+        }
+    }
+
+    /**
+     * @return list{string, float, float, float, float}
+     * @throws \Throwable
+     */
+    private function runDispatchAliasCase(string $tag, bool $opening, string $method, bool $viaDispatch): array
+    {
+        $obj = $this->getInternalTestObject();
+        $this->initFontAndPage($obj);
+        $elm = $this->getDispatchTestNode($obj, $tag);
+        $elm['cols'] = 2;
+        $tpx = 1.0;
+        $tpy = 2.0;
+        $tpw = 40.0;
+        $tph = 20.0;
+        $out = $viaDispatch
+            ? $obj->exposeDispatchHTMLTag($opening, $elm, $tpx, $tpy, $tpw, $tph)
+            : $obj->exposeInvokeParseHTMLTagMethod($method, $elm, $tpx, $tpy, $tpw, $tph);
+
+        return [$out, $tpx, $tpy, $tpw, $tph];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testDispatchHTMLAliasTagsMatchTheirTargetHandler(): void
+    {
+        $aliases = [
+            ['h2',        true,  'parseHTMLTagOPENh1'],
+            ['h3',        true,  'parseHTMLTagOPENh1'],
+            ['h4',        true,  'parseHTMLTagOPENh1'],
+            ['h5',        true,  'parseHTMLTagOPENh1'],
+            ['h6',        true,  'parseHTMLTagOPENh1'],
+            ['tablehead', true,  'parseHTMLTagOPENtable'],
+            ['thead',     true,  'parseHTMLTagOPENtable'],
+            ['h2',        false, 'parseHTMLTagCLOSEh1'],
+            ['h6',        false, 'parseHTMLTagCLOSEh1'],
+            ['tablehead', false, 'parseHTMLTagCLOSEtable'],
+            ['thead',     false, 'parseHTMLTagCLOSEtable'],
+            ['th',        false, 'parseHTMLTagCLOSEtd'],
+            ['output',    true,  'parseHTMLTagOPENoption'],
+        ];
+        foreach ($aliases as [$tag, $opening, $method]) {
+            $this->assertSame(
+                $this->runDispatchAliasCase($tag, $opening, $method, false),
+                $this->runDispatchAliasCase($tag, $opening, $method, true),
+                $tag,
+            );
         }
     }
 
@@ -7379,14 +7529,14 @@ class HTMLTest extends TestUtil
         $tpw = 40.0;
         $tph = 20.0;
 
-        $obj->exposeInvokeParseHTMLTagMethod('parseHTMLTagOPENthead', $elm, $tpx, $tpy, $tpw, $tph);
+        $obj->exposeDispatchHTMLTag(true, $elm, $tpx, $tpy, $tpw, $tph);
 
         $hrc = $obj->exposeGetHTMLRenderContext();
         $stack = $hrc['tablestack'];
         $this->assertIsArray($stack);
         $this->assertCount(1, $stack);
 
-        $obj->exposeInvokeParseHTMLTagMethod('parseHTMLTagCLOSEthead', $elm, $tpx, $tpy, $tpw, $tph);
+        $obj->exposeDispatchHTMLTag(false, $elm, $tpx, $tpy, $tpw, $tph);
 
         $hrc = $obj->exposeGetHTMLRenderContext();
         $stack = $hrc['tablestack'];
@@ -9055,65 +9205,7 @@ class HTMLTest extends TestUtil
     }
 
     /** @throws \Throwable */
-    public function testIsLastHtmlStyleDeclarationPropertyRespectsDeclarationOrder(): void
-    {
-        $obj = $this->getInternalTestObject();
-
-        $dom = [
-            0 => $this->makeHtmlNode([
-                'attribute' => [
-                    'style' => 'background-color: #f00; background: #00f;',
-                ],
-            ]),
-        ];
-
-        $this->assertFalse($obj->exposeIsLastHTMLStyleDeclarationProperty(
-            $dom,
-            0,
-            'background-color',
-            ['background-color', 'background'],
-        ));
-        $this->assertTrue($obj->exposeIsLastHTMLStyleDeclarationProperty(
-            $dom,
-            0,
-            'background',
-            ['background-color', 'background'],
-        ));
-
-        $domNoStyle = [0 => $this->makeHtmlNode(['attribute' => []])];
-        $this->assertTrue($obj->exposeIsLastHTMLStyleDeclarationProperty(
-            $domNoStyle,
-            0,
-            'background',
-            ['background-color', 'background'],
-        ));
-    }
-
     /** @throws \Throwable */
-    public function testCurrentHtmlListIndentWidthPrefersActiveListIndent(): void
-    {
-        $obj = $this->getInternalTestObject();
-        $this->initFontAndPage($obj);
-
-        $baseCtx = $obj->exposeGetHTMLRenderContext();
-        $baseCtx['liststack'] = [];
-        $baseCtx['dom'] = [];
-        $defaultIndent = $obj->exposeGetCurrentHTMLListIndentWidthWithContext($baseCtx);
-        $this->assertGreaterThan(0.0, $defaultIndent);
-
-        $ctxWithIndent = $baseCtx;
-        $ctxWithIndent['liststack'] = [['count' => 0, 'indent' => 9.75, 'type' => 'disc']];
-        $this->assertSame(9.75, $obj->exposeGetCurrentHTMLListIndentWidthWithContext($ctxWithIndent));
-
-        $ctxWithZeroIndent = $baseCtx;
-        $ctxWithZeroIndent['liststack'] = [['count' => 0, 'indent' => 0.0, 'type' => 'disc']];
-        $this->assertEqualsWithDelta(
-            $defaultIndent,
-            $obj->exposeGetCurrentHTMLListIndentWidthWithContext($ctxWithZeroIndent),
-            0.0001,
-        );
-    }
-
     /** @throws \Throwable */
     public function testPdfUaListNumberingMapsKnownValuesAndTagFallbacks(): void
     {

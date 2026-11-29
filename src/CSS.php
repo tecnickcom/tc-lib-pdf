@@ -431,49 +431,74 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      */
     protected function getCSSPadding(string $csspadding, float $width = 0.0, ?array $ref = null): array
     {
-        $cellpad = $this->defCSSCellPadding;
-        $padSplit = \preg_split('/[\t\n\x0B\f\r ]+/', \trim($csspadding));
-        $pad = $padSplit === false ? [] : $padSplit;
+        return $this->getCSSBoxSides($csspadding, $this->defCSSCellPadding, $width, $ref, false);
+    }
 
-        switch (\count($pad)) {
+    /**
+     * Get the internal cell padding or margin from a CSS box shorthand value.
+     *
+     * @param string $css Box shorthand value with 1 to 4 parts.
+     * @param TCellBound $default Values returned when the shorthand does not have 1 to 4 parts.
+     * @param float $width width of the containing element.
+     * @param ?TRefUnitValues $ref Reference values in internal points.
+     * @param bool $autoZero Whether 'auto' is read as 0.
+     *
+     * @return TCellBound cell paddings or margins.
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    protected function getCSSBoxSides(string $css, array $default, float $width, ?array $ref, bool $autoZero): array
+    {
+        $sides = $default;
+        $split = \preg_split('/[\t\n\x0B\f\r ]+/', \trim($css));
+        $parts = $split === false ? [] : $split;
+
+        switch (\count($parts)) {
             case 4:
-                $cellpad['T'] = $pad[0] ?? '';
-                $cellpad['R'] = $pad[1] ?? '';
-                $cellpad['B'] = $pad[2] ?? '';
-                $cellpad['L'] = $pad[3] ?? '';
+                $sides['T'] = $parts[0] ?? '';
+                $sides['R'] = $parts[1] ?? '';
+                $sides['B'] = $parts[2] ?? '';
+                $sides['L'] = $parts[3] ?? '';
                 break;
             case 3:
-                $cellpad['T'] = $pad[0] ?? '';
-                $cellpad['R'] = $pad[1] ?? '';
-                $cellpad['B'] = $pad[2] ?? '';
-                $cellpad['L'] = $pad[1] ?? '';
+                $sides['T'] = $parts[0] ?? '';
+                $sides['R'] = $parts[1] ?? '';
+                $sides['B'] = $parts[2] ?? '';
+                $sides['L'] = $parts[1] ?? '';
                 break;
             case 2:
-                $cellpad['T'] = $pad[0] ?? '';
-                $cellpad['R'] = $pad[1] ?? '';
-                $cellpad['B'] = $pad[0] ?? '';
-                $cellpad['L'] = $pad[1] ?? '';
+                $sides['T'] = $parts[0] ?? '';
+                $sides['R'] = $parts[1] ?? '';
+                $sides['B'] = $parts[0] ?? '';
+                $sides['L'] = $parts[1] ?? '';
                 break;
             case 1:
-                $cellpad['T'] = $pad[0] ?? '';
-                $cellpad['R'] = $pad[0] ?? '';
-                $cellpad['B'] = $pad[0] ?? '';
-                $cellpad['L'] = $pad[0] ?? '';
+                $sides['T'] = $parts[0] ?? '';
+                $sides['R'] = $parts[0] ?? '';
+                $sides['B'] = $parts[0] ?? '';
+                $sides['L'] = $parts[0] ?? '';
                 break;
             default:
-                return $cellpad;
+                return $sides;
         }
         if ($width <= 0) {
             $region = $this->page->getRegion();
             $width = $region['RW'];
         }
+        if ($autoZero) {
+            $sides['T'] = \str_replace('auto', '0', $sides['T']);
+            $sides['R'] = \str_replace('auto', '0', $sides['R']);
+            $sides['B'] = \str_replace('auto', '0', $sides['B']);
+            $sides['L'] = \str_replace('auto', '0', $sides['L']);
+        }
         $ref ??= self::REFUNITVAL;
         $ref['parent'] = $width;
-        $cellpad['T'] = $this->toUnit($this->getUnitValuePoints($cellpad['T'], $ref));
-        $cellpad['R'] = $this->toUnit($this->getUnitValuePoints($cellpad['R'], $ref));
-        $cellpad['B'] = $this->toUnit($this->getUnitValuePoints($cellpad['B'], $ref));
-        $cellpad['L'] = $this->toUnit($this->getUnitValuePoints($cellpad['L'], $ref));
-        return $cellpad;
+        $sides['T'] = $this->toUnit($this->getUnitValuePoints($sides['T'], $ref));
+        $sides['R'] = $this->toUnit($this->getUnitValuePoints($sides['R'], $ref));
+        $sides['B'] = $this->toUnit($this->getUnitValuePoints($sides['B'], $ref));
+        $sides['L'] = $this->toUnit($this->getUnitValuePoints($sides['L'], $ref));
+        return $sides;
     }
 
     /**
@@ -490,53 +515,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      */
     protected function getCSSMargin(string $cssmargin, float $width = 0.0, ?array $ref = null): array
     {
-        $cellmrg = $this->defCSSCellMargin;
-        $mrgSplit = \preg_split('/[\t\n\x0B\f\r ]+/', \trim($cssmargin));
-        $mrg = $mrgSplit === false ? [] : $mrgSplit;
-
-        switch (\count($mrg)) {
-            case 4:
-                $cellmrg['T'] = $mrg[0] ?? '';
-                $cellmrg['R'] = $mrg[1] ?? '';
-                $cellmrg['B'] = $mrg[2] ?? '';
-                $cellmrg['L'] = $mrg[3] ?? '';
-                break;
-            case 3:
-                $cellmrg['T'] = $mrg[0] ?? '';
-                $cellmrg['R'] = $mrg[1] ?? '';
-                $cellmrg['B'] = $mrg[2] ?? '';
-                $cellmrg['L'] = $mrg[1] ?? '';
-                break;
-            case 2:
-                $cellmrg['T'] = $mrg[0] ?? '';
-                $cellmrg['R'] = $mrg[1] ?? '';
-                $cellmrg['B'] = $mrg[0] ?? '';
-                $cellmrg['L'] = $mrg[1] ?? '';
-                break;
-            case 1:
-                $cellmrg['T'] = $mrg[0] ?? '';
-                $cellmrg['R'] = $mrg[0] ?? '';
-                $cellmrg['B'] = $mrg[0] ?? '';
-                $cellmrg['L'] = $mrg[0] ?? '';
-                break;
-            default:
-                return $cellmrg;
-        }
-        if ($width <= 0) {
-            $region = $this->page->getRegion();
-            $width = $region['RW'];
-        }
-        $cellmrg['T'] = \str_replace('auto', '0', $cellmrg['T']);
-        $cellmrg['R'] = \str_replace('auto', '0', $cellmrg['R']);
-        $cellmrg['B'] = \str_replace('auto', '0', $cellmrg['B']);
-        $cellmrg['L'] = \str_replace('auto', '0', $cellmrg['L']);
-        $ref ??= self::REFUNITVAL;
-        $ref['parent'] = $width;
-        $cellmrg['T'] = $this->toUnit($this->getUnitValuePoints($cellmrg['T'], $ref));
-        $cellmrg['R'] = $this->toUnit($this->getUnitValuePoints($cellmrg['R'], $ref));
-        $cellmrg['B'] = $this->toUnit($this->getUnitValuePoints($cellmrg['B'], $ref));
-        $cellmrg['L'] = $this->toUnit($this->getUnitValuePoints($cellmrg['L'], $ref));
-        return $cellmrg;
+        return $this->getCSSBoxSides($cssmargin, $this->defCSSCellMargin, $width, $ref, true);
     }
 
     /**
@@ -702,7 +681,28 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
     protected function splitCSSWhitespaceTokens(string $value): array
     {
         $out = [];
-        $token = '';
+        foreach ($this->splitCSSTopLevel($value, true) as $token) {
+            $trimmed = \trim($token);
+            if ($trimmed !== '') {
+                $out[] = $trimmed;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Split a CSS string on ASCII whitespace or on semicolons outside quoted strings
+     * and parenthesized expressions.
+     *
+     * @param bool $onSpace True to split on ASCII whitespace, false to split on semicolons.
+     *
+     * @return non-empty-list<string> Pieces in order; the last one is included even when empty.
+     */
+    protected function splitCSSTopLevel(string $value, bool $onSpace): array
+    {
+        $out = [];
+        $piece = '';
         $quote = '';
         $parenDepth = 0;
         $slen = \strlen($value);
@@ -711,7 +711,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
             $chr = $value[$idx];
 
             if ($quote !== '') {
-                $token .= $chr;
+                $piece .= $chr;
                 if ($chr === $quote && ($idx === 0 || $value[$idx - 1] !== '\\')) {
                     $quote = '';
                 }
@@ -721,39 +721,32 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
 
             if ($chr === '"' || $chr === "'") {
                 $quote = $chr;
-                $token .= $chr;
+                $piece .= $chr;
                 continue;
             }
 
             if ($chr === '(') {
                 ++$parenDepth;
-                $token .= $chr;
+                $piece .= $chr;
                 continue;
             }
 
             if ($chr === ')') {
                 $parenDepth = \max(0, $parenDepth - 1);
-                $token .= $chr;
+                $piece .= $chr;
                 continue;
             }
 
-            if (AsciiPattern::isSpace($chr) && $parenDepth === 0) {
-                $trimmed = \trim($token);
-                if ($trimmed !== '') {
-                    $out[] = $trimmed;
-                }
-
-                $token = '';
+            if ($parenDepth === 0 && ($onSpace ? AsciiPattern::isSpace($chr) : $chr === ';')) {
+                $out[] = $piece;
+                $piece = '';
                 continue;
             }
 
-            $token .= $chr;
+            $piece .= $chr;
         }
 
-        $trimmed = \trim($token);
-        if ($trimmed !== '') {
-            $out[] = $trimmed;
-        }
+        $out[] = $piece;
 
         return $out;
     }
@@ -766,53 +759,9 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      */
     protected function splitCSSDeclarations(string $style): array
     {
-        $out = [];
-        $decl = '';
-        $quote = '';
-        $parenDepth = 0;
-        $slen = \strlen($style);
-
-        for ($idx = 0; $idx < $slen; ++$idx) {
-            $chr = $style[$idx];
-
-            if ($quote !== '') {
-                $decl .= $chr;
-                if ($chr === $quote && ($idx === 0 || $style[$idx - 1] !== '\\')) {
-                    $quote = '';
-                }
-
-                continue;
-            }
-
-            if ($chr === '"' || $chr === "'") {
-                $quote = $chr;
-                $decl .= $chr;
-                continue;
-            }
-
-            if ($chr === '(') {
-                ++$parenDepth;
-                $decl .= $chr;
-                continue;
-            }
-
-            if ($chr === ')') {
-                $parenDepth = \max(0, $parenDepth - 1);
-                $decl .= $chr;
-                continue;
-            }
-
-            if ($chr === ';' && $parenDepth === 0) {
-                $out[] = $decl;
-                $decl = '';
-                continue;
-            }
-
-            $decl .= $chr;
-        }
-
-        if ($decl !== '') {
-            $out[] = $decl;
+        $out = $this->splitCSSTopLevel($style, false);
+        if (\end($out) === '') {
+            \array_pop($out);
         }
 
         return $out;

@@ -169,28 +169,7 @@ class BaseTest extends TestUtil
     }
 
     /** @throws \Throwable */
-    #[DataProvider('tmpRtlModeProvider')]
-    public function testSetTmpRTLWithMode(string $mode, bool $expectedRtl): void
-    {
-        $obj = $this->getInternalTestObject();
-
-        $obj->exposeSetTmpRTL($mode);
-
-        $this->assertSame($expectedRtl, $obj->exposeIsRTL());
-    }
-
     /** @throws \Throwable */
-    #[DataProvider('isRtlStateProvider')]
-    public function testIsRTLReturnsExpectedState(bool $globalRtl, bool $expected): void
-    {
-        $obj = $this->getInternalTestObject();
-        $obj->setRTL($globalRtl);
-
-        $result = $obj->exposeIsRTL();
-
-        $this->assertSame($expected, $result);
-    }
-
     /** @throws \Throwable */
     public function testIsTransparencyAllowedReturnsTrueWhenPdfxDisabled(): void
     {
@@ -402,21 +381,5 @@ class BaseTest extends TestUtil
     }
 
     /** @return array<string, array{0: string, 1: bool}> */
-    public static function tmpRtlModeProvider(): array
-    {
-        return [
-            'R_mode' => ['R', true],
-            'L_mode' => ['L', false],
-            'empty_mode' => ['', false],
-        ];
-    }
-
     /** @return array<string, array{0: bool, 1: bool}> */
-    public static function isRtlStateProvider(): array
-    {
-        return [
-            'default_false' => [false, false],
-            'global_true' => [true, true],
-        ];
-    }
 }

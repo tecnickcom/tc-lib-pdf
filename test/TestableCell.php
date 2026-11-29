@@ -82,31 +82,7 @@ class TestableCell extends \Com\Tecnick\Pdf\Tcpdf
         return $this->cellTextHAlign($pwidth, $txtpwidth, $align, $cell);
     }
 
-    /**
-     * @phpstan-param TCellDef|null $cell
-     * @throws \Throwable
-     */
-    public function exposeCellVPosFromText(
-        float $txty,
-        float $cellpheight,
-        float $txtpheight = 0,
-        string $align = 'C',
-        ?array $cell = null,
-    ): float {
-        return $this->cellVPosFromText($txty, $cellpheight, $txtpheight, $align, $cell);
-    }
-
     /** @phpstan-param TCellDef|null $cell */
-    public function exposeCellHPosFromText(
-        float $txtx,
-        float $pwidth,
-        float $txtpwidth,
-        string $align = 'L',
-        ?array $cell = null,
-    ): float {
-        return $this->cellHPosFromText($txtx, $pwidth, $txtpwidth, $align, $cell);
-    }
-
     /**
      * @phpstan-param TCellDef|null $cell
      * @throws \Throwable

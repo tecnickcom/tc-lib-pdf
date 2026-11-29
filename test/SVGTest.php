@@ -5109,34 +5109,6 @@ class SVGTest extends TestUtil
     }
 
     /**
-     * E-8 stub: <switch> start returns empty string.
-     * @throws \Throwable
-     */
-    public function testSvgSwitchTagStartReturnsEmpty(): void
-    {
-        $obj = $this->getInternalTestObject();
-        $this->initFontAndPage($obj);
-        $obj->initSvgObjForHandlers(95);
-
-        $out = $obj->exposeParseSVGTagSTARTswitch(95, []);
-        $this->assertSame('', $out);
-    }
-
-    /**
-     * E-8 stub: </switch> end returns empty string.
-     * @throws \Throwable
-     */
-    public function testSvgSwitchTagEndReturnsEmpty(): void
-    {
-        $obj = $this->getInternalTestObject();
-        $this->initFontAndPage($obj);
-        $obj->initSvgObjForHandlers(95);
-
-        $out = $obj->exposeParseSVGTagENDswitch(95);
-        $this->assertSame('', $out);
-    }
-
-    /**
      * E-8: only first direct child of switch is rendered.
      * @throws \Throwable
      */
@@ -6385,7 +6357,7 @@ class SVGTest extends TestUtil
     }
 
     /**
-     * parseSVGTagENDfilter clears defsmode.
+     * The filter end tag clears defsmode.
      * @throws \Throwable
      */
     public function testSvgFilterEndClearsDefsMode(): void
