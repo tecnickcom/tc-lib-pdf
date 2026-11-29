@@ -1632,6 +1632,7 @@ class HTMLTest extends TestUtil
             0 => $this->makeHtmlNode(),
             1 => $this->makeHtmlNode([
                 'parent' => 0,
+                'display' => 'block',
                 'attribute' => ['style' => 'position:relative;left:2mm;top:3mm;'],
             ]),
             2 => $this->makeHtmlNode([
@@ -1642,11 +1643,16 @@ class HTMLTest extends TestUtil
                 'parent' => 0,
                 'attribute' => ['style' => 'position:absolute;left:4mm;top:5mm;'],
             ]),
+            4 => $this->makeHtmlNode([
+                'parent' => 0,
+                'attribute' => ['style' => 'position:relative;left:2mm;top:3mm;'],
+            ]),
         ];
 
         $obj->parseHTMLStyleAttributes($dom, 1, 0);
         $obj->parseHTMLStyleAttributes($dom, 2, 0);
         $obj->parseHTMLStyleAttributes($dom, 3, 1);
+        $obj->parseHTMLStyleAttributes($dom, 4, 0);
 
         assert(isset($dom[1]), "\$dom[1] must be set");
         $this->assertGreaterThan(0.0, $this->getHtmlNodeMargin($this->htmlNode($dom, 1), 'L'));
@@ -1657,6 +1663,10 @@ class HTMLTest extends TestUtil
         assert(isset($dom[3]), "\$dom[3] must be set");
         $this->assertGreaterThan(0.0, $this->getHtmlNodeMargin($this->htmlNode($dom, 3), 'L'));
         $this->assertGreaterThan(0.0, $this->getHtmlNodeMargin($this->htmlNode($dom, 3), 'T'));
+        // The top offset of a relative inline element moves its baseline, not its margin.
+        assert(isset($dom[4]), "\$dom[4] must be set");
+        $this->assertGreaterThan(0.0, $this->getHtmlNodeMargin($this->htmlNode($dom, 4), 'L'));
+        $this->assertSame(0.0, $this->getHtmlNodeMargin($this->htmlNode($dom, 4), 'T'));
     }
 
     /**

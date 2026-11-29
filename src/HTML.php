@@ -154,6 +154,7 @@ use Com\Tecnick\Unicode\Data\Type as UnicodeType;
  *     'caption-side': string,
  *     'closekey'?: int,
  *     'tableclosekey'?: int,
+ *     'baselineoffset'?: float,
  *     'bgcolor': bool|float|string,
  *     'block': bool,
  *     'border-collapse': string,
@@ -814,18 +815,18 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected const HTML_TAG_PATTERN = '/(<[^>]+>)/';
 
     /**
-     * Vertical shift ratio for HTML sub tag.
+     * Baseline drop of the HTML sub tag (and vertical-align: sub), as a ratio of the parent font size.
      *
      * @var float
      */
-    protected const VERT_SHIFT_SUB = 0.1;
+    protected const VERT_SHIFT_SUB = ((0.2 / 3.0) * 72.0) / 25.4;
 
     /**
-     * Vertical shift ratio for HTML sup tag.
+     * Baseline raise of the HTML sup tag (and vertical-align: super), as a ratio of the parent font size.
      *
      * @var float
      */
-    protected const VERT_SHIFT_SUP = 0.3;
+    protected const VERT_SHIFT_SUP = (0.2 * 72.0) / 25.4;
 
     /**
      * Width wrapping tolerance in user units (mm).
@@ -4258,10 +4259,12 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             return;
         }
 
+        // The vertical offset of a relative inline element moves its baseline (see parseHTMLAttributesBaselineOffset).
+        $inlineRelative = $position === 'relative' && $node['display'] === 'inline';
         $keyMargin = $node['margin'];
         unset($node);
         $offsetL = $this->getHTMLStylePositionOffsetValue($dom, $key, $parentkey, 'left');
-        $offsetT = $this->getHTMLStylePositionOffsetValue($dom, $key, $parentkey, 'top');
+        $offsetT = $inlineRelative ? 0.0 : $this->getHTMLStylePositionOffsetValue($dom, $key, $parentkey, 'top');
 
         if ($offsetL !== 0.0) {
             $keyMargin['L'] = ($keyMargin['L'] ?? 0.0) + $offsetL;
@@ -4286,32 +4289,44 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      */
     protected function getHTMLStylePositionOffsetValue(array &$dom, int $key, int $parentkey, string $prop): float
     {
-        if (isset($dom[$key]['style'][$prop]) && $dom[$key]['style'][$prop] !== '') {
-            $raw = \strtolower(\trim($dom[$key]['style'][$prop]));
-            if ($raw === '' || $raw === 'auto') {
-                return 0.0;
-            }
+        $points = $this->getHTMLStylePositionOffsetPoints($dom, $key, $parentkey, $prop);
 
-            if ($raw === 'inherit') {
-                if (isset($dom[$parentkey]['style'][$prop]) && $dom[$parentkey]['style'][$prop] !== '') {
-                    $parentRaw = \strtolower(\trim($dom[$parentkey]['style'][$prop]));
-                    if ($parentRaw === '' || $parentRaw === 'auto' || $parentRaw === 'inherit') {
-                        return 0.0;
-                    }
+        return $points === null ? 0.0 : $this->toUnit($points);
+    }
 
-                    return $this->toUnit($this->getUnitValuePoints($parentRaw, $this->getHTMLNodeUnitRef(
-                        $dom,
-                        $parentkey,
-                    )));
-                }
-
-                return 0.0;
-            }
-
-            return $this->toUnit($this->getUnitValuePoints($raw, $this->getHTMLNodeUnitRef($dom, $key)));
+    /**
+     * Resolve a position offset style value in points, or null when it is not set, auto or invalid.
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     *
+     * @throws PdfException
+     */
+    protected function getHTMLStylePositionOffsetPoints(array $dom, int $key, int $parentkey, string $prop): ?float
+    {
+        if (!isset($dom[$key]['style'][$prop]) || $dom[$key]['style'][$prop] === '') {
+            return null;
         }
 
-        return 0.0;
+        $raw = \strtolower(\trim($dom[$key]['style'][$prop]));
+        $refkey = $key;
+        if ($raw === 'inherit') {
+            if (!isset($dom[$parentkey]['style'][$prop]) || $dom[$parentkey]['style'][$prop] === '') {
+                return null;
+            }
+
+            $raw = \strtolower(\trim($dom[$parentkey]['style'][$prop]));
+            if ($raw === 'inherit') {
+                return null;
+            }
+
+            $refkey = $parentkey;
+        }
+
+        if ($raw === '' || $raw === 'auto') {
+            return null;
+        }
+
+        return $this->getUnitValuePoints($raw, $this->getHTMLNodeUnitRef($dom, $refkey));
     }
 
     /**
@@ -7350,6 +7365,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         $this->parseHTMLAttributesFontTag($dom, $key);
         $this->parseHTMLAttributesListAlignment($dom, $key);
         $this->parseHTMLAttributesSmallSupSub($dom, $key);
+        $this->parseHTMLAttributesBaselineOffset($dom, $key);
         $this->parseHTMLAttributesEnsureFontStyle($dom, $key);
         $this->parseHTMLAttributesStrongBold($dom, $key);
         $this->parseHTMLAttributesEmItalic($dom, $key);
@@ -7517,6 +7533,104 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                 $node['fontsize'] = \floatval($node['fontsize'] ?? 0.0) * self::FONT_SMALL_RATIO;
             }
         }
+    }
+
+    /**
+     * Sets the baseline offset of an element (points, positive values move down): the parent
+     * offset plus the shift from vertical-align or the sub/sup tag, and from the top/bottom
+     * offsets of a relatively positioned inline element.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     * @param int $key Current element ID.
+     *
+     * @throws PdfException
+     */
+    protected function parseHTMLAttributesBaselineOffset(array &$dom, int $key): void
+    {
+        if (!\is_array($dom[$key] ?? null) || isset($dom[$key]['slim'])) {
+            return;
+        }
+
+        $elm = $this->getHTMLDOMNode($dom, $key);
+        if ($elm === null || !$elm['tag'] || !$elm['opening'] || $elm['parent'] === $key) {
+            return;
+        }
+
+        $parentkey = $elm['parent'];
+        $parent = $this->getHTMLDOMNode($dom, $parentkey);
+        if ($parent === null) {
+            return;
+        }
+
+        $delta = $this->getHTMLVerticalAlignShift($dom, $key, $elm, $parent);
+        if ($elm['display'] === 'inline' && $elm['position'] === 'relative') {
+            $top = $this->getHTMLStylePositionOffsetPoints($dom, $key, $parentkey, 'top');
+            $bottom = $this->getHTMLStylePositionOffsetPoints($dom, $key, $parentkey, 'bottom');
+            $delta += $top ?? -($bottom ?? 0.0);
+        }
+
+        // Only non-zero offsets are stored.
+        $offset = ($parent['baselineoffset'] ?? 0.0) + $delta;
+        $node = &$dom[$key];
+        if ($offset === 0.0) {
+            unset($node['baselineoffset']);
+            return;
+        }
+
+        $node['baselineoffset'] = $offset;
+    }
+
+    /**
+     * Returns the baseline shift in points (positive values move down) set by the vertical-align
+     * property of an inline element: super, sub, baseline, a length, a percentage of the line
+     * height, or inherit. Any other value keeps the shift of the sub/sup tag.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     * @param int $key Current element ID.
+     * @param THTMLAttrib $elm Current element.
+     * @param THTMLAttrib $parent Parent element.
+     *
+     * @throws PdfException
+     */
+    protected function getHTMLVerticalAlignShift(array $dom, int $key, array $elm, array $parent): float
+    {
+        $super = -self::VERT_SHIFT_SUP * $parent['fontsize'];
+        $sub = self::VERT_SHIFT_SUB * $parent['fontsize'];
+        $tagShift = match ($elm['value']) {
+            'sup' => $super,
+            'sub' => $sub,
+            default => 0.0,
+        };
+
+        $raw = $elm['display'] === 'inline' ? \strtolower(\trim($elm['style']['vertical-align'] ?? '')) : '';
+        if ($raw === 'inherit') {
+            $grandparent = $this->getHTMLDOMNode($dom, $parent['parent']);
+            return ($parent['baselineoffset'] ?? 0.0) - ($grandparent['baselineoffset'] ?? 0.0);
+        }
+
+        if ($raw === 'super' || $raw === 'sub' || $raw === 'baseline' || $raw === '0') {
+            return match ($raw) {
+                'super' => $super,
+                'sub' => $sub,
+                default => 0.0,
+            };
+        }
+
+        $match = [];
+        if (
+            \preg_match('/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(%|[a-z]+)$/', $raw, $match) !== 1
+            || !\in_array($match[1] ?? '', self::VALIDUNITS, true)
+        ) {
+            return $tagShift;
+        }
+
+        $lineheight = $elm['line-height-absolute'] ?? 0.0;
+        if ($lineheight <= 0.0) {
+            $lineheight = $elm['fontsize'] * ($elm['line-height'] > 0.0 ? $elm['line-height'] : 1.0);
+        }
+
+        // A positive length raises the element.
+        return -$this->getUnitValuePoints($raw, $this->getHTMLNodeUnitRef($dom, $key, $lineheight));
     }
 
     /**
@@ -13844,6 +13958,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                         'middle' => $lineTop + (($lineAdvance - $imgHeight) / 2.0),
                         default => $lineTop + $lineascent - $imgHeight,
                     };
+                    $imagey += $this->getHTMLBaselineOffset($hrc, $group['key']);
                     try {
                         $out .= $this->buildHTMLImageXObject($group['src'], $imagex, $imagey, $imgWidth, $imgHeight);
                         $cursor = $imagex;
@@ -13851,7 +13966,13 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                         // Broken image source: draw the image alt text in the reserved
                         // slot and advance the cursor by the alt's extent, or by the
                         // box width when there is no alt text.
-                        $fallback = $this->renderHTMLRtlImageAlt($hrc, $group['key'], $cursor, $lineTop, $imagex);
+                        $fallback = $this->renderHTMLRtlImageAlt(
+                            $hrc,
+                            $group['key'],
+                            $cursor,
+                            $lineTop + $this->getHTMLBaselineOffset($hrc, $group['key']),
+                            $imagex,
+                        );
                         $out .= $fallback['out'];
                         $cursor = $fallback['cursor'];
                     }
@@ -13877,6 +13998,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             }
 
             $this->getHTMLFontMetric($hrc, $key);
+            $renderY = $lineTop + ($lineascent - $group['ascent']);
+            $renderY += $this->getHTMLBaselineOffset($hrc, $key);
 
             // getTextCell drops a fragment's leading collapsible space and keeps its
             // trailing one. Reserve the leading space as an explicit cursor gap to
@@ -13908,7 +14031,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                     . $this->getTextCell(
                         $body,
                         $cursor - $boxWidth,
-                        $lineTop + ($lineascent - $group['ascent']),
+                        $renderY,
                         $boxWidth + self::WIDTH_TOLERANCE,
                         0,
                         0,
@@ -13941,7 +14064,6 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             // cursor. The box is wider than any fragment that fits on the line, so
             // getTextCell never wraps. The cursor then advances by the rendered left
             // edge taken from the bbox.
-            $renderY = $lineTop + ($lineascent - $group['ascent']);
             $style = $node['fontstyle'];
             $strokeWidth = $node['stroke'];
             $textout = $this->getTextCell(
@@ -15678,27 +15800,6 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     }
 
     /**
-     * Shift the HTML cursor vertically for sub/sup blocks.
-     *
-     * @param THTMLRenderContext $hrc HTML render context.
-     * @param int $key DOM array key.
-     */
-    protected function shiftHTMLVerticalPosition(array &$hrc, int $key, float &$tpy, float $ratio): string
-    {
-        if ($key < 0) {
-            return '';
-        }
-
-        $elm = $this->getHTMLDOMNode($hrc['dom'], $key);
-        if ($elm === null || $elm['fontsize'] <= 0) {
-            return '';
-        }
-
-        $tpy += $elm['fontsize'] * $ratio;
-        return '';
-    }
-
-    /**
      * Render raw literal text using the current HTML style context.
      *
      * @param THTMLRenderContext $hrc HTML render context.
@@ -16433,6 +16534,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             'middle' => $tpy + (($lineheight - $height) / 2.0),
             default => $baseliney - $height,
         };
+        $imagey += $this->getHTMLBaselineOffset($hrc, $key);
 
         // Horizontal alignment: inherit text-align for inline image runs.
         $lineOriginX = $hrc['cellctx']['lineoriginx'];
@@ -21741,6 +21843,33 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     }
 
     /**
+     * Returns the baseline offset of a DOM node in user units (positive values move down).
+     * A node without its own offset (text, closing tag) takes the offset of its style source.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     */
+    protected function getHTMLBaselineOffset(array &$hrc, int $key): float
+    {
+        $node = $hrc['dom'][$key] ?? null;
+        if (!\is_array($node)) {
+            return 0.0;
+        }
+
+        $offset = $node['baselineoffset'] ?? null;
+        if ($offset === null && !($node['tag'] && $node['opening'])) {
+            $srckey = $node['stylesrc'] ?? $node['parent'];
+            $offset = $srckey !== $key ? $hrc['dom'][$srckey]['baselineoffset'] ?? null : null;
+        }
+
+        if ($offset === null || $offset === 0.0) {
+            return 0.0;
+        }
+
+        return $this->toUnit($offset);
+    }
+
+    /**
      * Process HTML Text (content between tags).
      *
      * @param THTMLRenderContext $hrc HTML render context.
@@ -22126,7 +22255,9 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         }
 
         $renderStartX = $renderPosX + $renderOffset;
+        $baselineOffset = $this->getHTMLBaselineOffset($hrc, $currentkey);
         $renderStartY = $tpy + ($lineascent - $curAscent);
+        $renderStartY += $baselineOffset;
         $lineSpace = $lineAdvance > 0.0 ? $lineAdvance - $curHeight : 0.0;
 
         // When trailing collapsible space was stripped, widen the render box by the
@@ -22324,7 +22455,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             // content (for example "(" + <em>...</em>) keeps flowing on the same
             // last line instead of being pushed to a fresh empty line.
             $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
-            $tpy = $bbox['y'];
+            $tpy = $bbox['y'] - $baselineOffset;
             $tpx = $this->computeHTMLTextAdvanceX(
                 $bbox,
                 $trailjustifyadvance,
@@ -23234,6 +23365,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             ? $attrStr['name']
             : 'input_' . \count($this->tagvspaces);
         $lineheight = $this->getHTMLLineAdvance($hrc, $key);
+        $fieldy = $tpy + $this->getHTMLBaselineOffset($hrc, $key);
         $maxwidth = $tpw > 0 ? $tpw : $hrc['cellctx']['maxwidth'];
         $explicitwidth = $this->getHTMLElementExplicitWidth($elm, $maxwidth);
         $fieldwidth = $explicitwidth > 0
@@ -23251,9 +23383,9 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                 if ($fieldlabel !== '') {
                     $opt['tu'] = $fieldlabel;
                 }
-                $objid = $this->addFFCheckBox($name, $tpx, $tpy, $lineheight, $onvalue, $checked, $opt, $fieldjsp);
+                $objid = $this->addFFCheckBox($name, $tpx, $fieldy, $lineheight, $onvalue, $checked, $opt, $fieldjsp);
                 $this->page->addAnnotRef($objid, $this->page->getPageID());
-                $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $tpy + $lineheight);
+                $this->updateHTMLInlineControlMetrics($hrc, $fieldy, $lineheight, $fieldy + $lineheight);
                 $tpx += $lineheight;
                 break;
 
@@ -23264,9 +23396,18 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                 if ($fieldlabel !== '') {
                     $opt['tu'] = $fieldlabel;
                 }
-                $objid = $this->addFFRadioButton($name, $tpx, $tpy, $lineheight, $onvalue, $checked, $opt, $fieldjsp);
+                $objid = $this->addFFRadioButton(
+                    $name,
+                    $tpx,
+                    $fieldy,
+                    $lineheight,
+                    $onvalue,
+                    $checked,
+                    $opt,
+                    $fieldjsp,
+                );
                 $this->page->addAnnotRef($objid, $this->page->getPageID());
-                $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $tpy + $lineheight);
+                $this->updateHTMLInlineControlMetrics($hrc, $fieldy, $lineheight, $fieldy + $lineheight);
                 $tpx += $lineheight;
                 break;
 
@@ -23294,7 +23435,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                 $objid = $this->addFFButton(
                     $name,
                     $tpx,
-                    $tpy,
+                    $fieldy,
                     $buttonWidth,
                     $buttonHeight,
                     $caption,
@@ -23303,7 +23444,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                     $fieldjsp,
                 );
                 $this->page->addAnnotRef($objid, $this->page->getPageID());
-                $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $tpy + $buttonHeight);
+                $this->updateHTMLInlineControlMetrics($hrc, $fieldy, $lineheight, $fieldy + $buttonHeight);
                 $tpx += $buttonWidth;
                 break;
 
@@ -23314,9 +23455,9 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                     $opt['tu'] = $fieldlabel;
                 }
                 $filejsp = \array_merge($fieldjsp, ['fileSelect' => 'true']);
-                $objid = $this->addFFText($name, $tpx, $tpy, $fieldwidth, $lineheight, $opt, $filejsp);
+                $objid = $this->addFFText($name, $tpx, $fieldy, $fieldwidth, $lineheight, $opt, $filejsp);
                 $this->page->addAnnotRef($objid, $this->page->getPageID());
-                $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $tpy + $lineheight);
+                $this->updateHTMLInlineControlMetrics($hrc, $fieldy, $lineheight, $fieldy + $lineheight);
                 $tpx += $fieldwidth;
                 break;
 
@@ -23335,9 +23476,9 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
                 if ($type === 'password') {
                     $jsp['password'] = 'true';
                 }
-                $objid = $this->addFFText($name, $tpx, $tpy, $fieldwidth, $lineheight, $opt, $jsp);
+                $objid = $this->addFFText($name, $tpx, $fieldy, $fieldwidth, $lineheight, $opt, $jsp);
                 $this->page->addAnnotRef($objid, $this->page->getPageID());
-                $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $tpy + $lineheight);
+                $this->updateHTMLInlineControlMetrics($hrc, $fieldy, $lineheight, $fieldy + $lineheight);
                 $tpx += $fieldwidth;
                 break;
         }
@@ -23842,6 +23983,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             ? $attrStr['name']
             : 'select_' . \count($this->tagvspaces);
         $lineheight = $this->getHTMLLineAdvance($hrc, $key);
+        $fieldy = $tpy + $this->getHTMLBaselineOffset($hrc, $key);
         $maxwidth = $tpw > 0 ? $tpw : $hrc['cellctx']['maxwidth'];
         $explicitwidth = $this->getHTMLElementExplicitWidth($elm, $maxwidth);
         $fieldwidth = $explicitwidth > 0 ? $explicitwidth : $lineheight * 5;
@@ -23947,17 +24089,17 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
             }
 
             /** @var TAnnotOpts $opt */
-            $objid = $this->addFFListBox($name, $tpx, $tpy, $fieldwidth, $fieldheight, $values, $opt, $jsp);
+            $objid = $this->addFFListBox($name, $tpx, $fieldy, $fieldwidth, $fieldheight, $values, $opt, $jsp);
         } else {
             $opt = ['subtype' => 'Widget', 'v' => $selectedValue];
             if ($fieldlabel !== '') {
                 $opt['tu'] = $fieldlabel;
             }
-            $objid = $this->addFFComboBox($name, $tpx, $tpy, $fieldwidth, $lineheight, $values, $opt, $fieldjsp);
+            $objid = $this->addFFComboBox($name, $tpx, $fieldy, $fieldwidth, $lineheight, $values, $opt, $fieldjsp);
         }
         $this->page->addAnnotRef($objid, $this->page->getPageID());
-        $fieldbottom = $isListBox ? $tpy + $fieldheight : $tpy + $lineheight;
-        $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $fieldbottom);
+        $fieldbottom = $isListBox ? $fieldy + $fieldheight : $fieldy + $lineheight;
+        $this->updateHTMLInlineControlMetrics($hrc, $fieldy, $lineheight, $fieldbottom);
         $tpx += $fieldwidth;
 
         if ($hrc['cellctx']['maxwidth'] > 0) {
@@ -24122,8 +24264,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         float &$tpw,
         float &$tph,
     ): string {
-        unset($tpx, $tpw, $tph);
-        return $this->shiftHTMLVerticalPosition($hrc, $key, $tpy, self::VERT_SHIFT_SUB);
+        unset($hrc, $key, $tpx, $tpy, $tpw, $tph);
+        return '';
     }
 
     /**
@@ -24147,8 +24289,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         float &$tpw,
         float &$tph,
     ): string {
-        unset($tpx, $tpw, $tph);
-        return $this->shiftHTMLVerticalPosition($hrc, $key, $tpy, -self::VERT_SHIFT_SUP);
+        unset($hrc, $key, $tpx, $tpy, $tpw, $tph);
+        return '';
     }
 
     /**
@@ -25093,7 +25235,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         }
         $fieldheight = $lineheight * $rows;
 
-        $fieldy = $tpy;
+        $fieldtop = $tpy + $this->getHTMLBaselineOffset($hrc, $key);
+        $fieldy = $fieldtop;
         if ($fieldheight > ($lineheight + self::WIDTH_TOLERANCE)) {
             $font = $this->getHTMLFontMetric($hrc, $key);
             $curAscent = isset($font['ascent']) && \is_numeric($font['ascent'])
@@ -25116,8 +25259,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
 
             // Inline textarea baseline sits on the control's bottom edge in browsers.
             // Clamp to line top to avoid upward overlap in conservative PDF flow.
-            $targetY = $tpy + $lineascent - $fieldheight;
-            $fieldy = \max($tpy, $targetY);
+            $targetY = $fieldtop + $lineascent - $fieldheight;
+            $fieldy = \max($fieldtop, $targetY);
         }
 
         $opt = ['subtype' => 'Widget', 'v' => $value];
@@ -25127,7 +25270,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         $jsp = \array_merge($fieldjsp, ['multiline' => 'true']);
         $objid = $this->addFFText($name, $tpx, $fieldy, $fieldwidth, $fieldheight, $opt, $jsp);
         $this->page->addAnnotRef($objid, $this->page->getPageID());
-        $this->updateHTMLInlineControlMetrics($hrc, $tpy, $lineheight, $fieldy + $fieldheight);
+        $this->updateHTMLInlineControlMetrics($hrc, $fieldtop, $lineheight, $fieldy + $fieldheight);
         $tpx += $fieldwidth;
 
         if ($hrc['cellctx']['maxwidth'] > 0) {
@@ -26586,8 +26729,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         float &$tpw,
         float &$tph,
     ): string {
-        unset($tpx, $tpw, $tph);
-        return $this->shiftHTMLVerticalPosition($hrc, $key, $tpy, -self::VERT_SHIFT_SUB * (2.0 / 3.0));
+        unset($hrc, $key, $tpx, $tpy, $tpw, $tph);
+        return '';
     }
 
     /**
@@ -26611,8 +26754,8 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         float &$tpw,
         float &$tph,
     ): string {
-        unset($tpx, $tpw, $tph);
-        return $this->shiftHTMLVerticalPosition($hrc, $key, $tpy, self::VERT_SHIFT_SUP * (2.0 / 3.0));
+        unset($hrc, $key, $tpx, $tpy, $tpw, $tph);
+        return '';
     }
 
     /**
