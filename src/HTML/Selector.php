@@ -453,9 +453,6 @@ trait Selector
                     }
                     break;
                 case '>': // child of an element
-                    // @mago-expect analysis:possibly-undefined-int-array-index
-                    // @mago-expect analysis:possibly-null-array-access
-                    // @mago-expect analysis:possibly-null-argument
                     $ret = $this->isValidCSSSelectorForTag($dom, $dom[$key]['parent'], $selector);
                     break;
                 case '+': // immediately preceded by an element

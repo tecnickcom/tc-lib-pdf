@@ -835,6 +835,8 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
         string|ExternalSignatureEncoding $encoding = 'binary',
     ): string {
         $rangeCount = \count($byteRange);
+        // @mago-expect analysis:impossible-condition
+        // @mago-expect analysis:redundant-comparison
         if ($rangeCount !== 4) {
             throw new PdfException('Invalid ByteRange data');
         }
@@ -1731,7 +1733,7 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
             $align = 'TL';
         }
 
-        $vAlign = $align[0] ?? 'T';
+        $vAlign = $align[0];
         $hAlign = $align[1] ?? 'L';
 
         $offX = 0.0;

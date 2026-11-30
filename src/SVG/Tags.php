@@ -96,10 +96,6 @@ trait Tags
             // Skip subtree ends for non-selected <switch> siblings.
             if (isset($svgobj['switchstack']) && $svgobj['switchstack'] !== []) {
                 $switchkey = \array_key_last($svgobj['switchstack']);
-                if (!isset($svgobj['switchstack'][$switchkey])) {
-                    return;
-                }
-
                 $switchctx = $svgobj['switchstack'][$switchkey];
                 $skipDepth = (int) $switchctx['skipdepth'];
 
@@ -143,11 +139,9 @@ trait Tags
             // Pop completed switch context.
             if (isset($svgobj['switchstack']) && $svgobj['switchstack'] !== [] && $name === 'switch') {
                 $switchkey = \array_key_last($svgobj['switchstack']);
-                if (isset($svgobj['switchstack'][$switchkey])) {
-                    $switchctx = $svgobj['switchstack'][$switchkey];
-                    if ($xmldepth === (int) $switchctx['depth']) {
-                        unset($svgobj['switchstack'][$switchkey]);
-                    }
+                $switchctx = $svgobj['switchstack'][$switchkey];
+                if ($xmldepth === (int) $switchctx['depth']) {
+                    unset($svgobj['switchstack'][$switchkey]);
                 }
             }
         } finally {
@@ -509,10 +503,6 @@ trait Tags
     {
         if (isset($svgobj['switchstack']) && $svgobj['switchstack'] !== []) {
             $switchkey = \array_key_last($svgobj['switchstack']);
-            if (!isset($svgobj['switchstack'][$switchkey])) {
-                return true;
-            }
-
             $switchctx = $svgobj['switchstack'][$switchkey];
             $skipDepth = (int) $switchctx['skipdepth'];
 

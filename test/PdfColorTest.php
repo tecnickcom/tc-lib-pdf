@@ -373,4 +373,63 @@ class PdfColorTest extends TestUtil
         $this->assertStringContainsString('cs', $obj->getPdfColor('red'));
         $this->assertSame("0.000000 1.000000 1.000000 0.000000 k\n", $obj->getPdfColor('red', false, 1, false));
     }
+
+    public function testIsCacheableColorStringAcceptsNamesHexAndNumericRgb(): void
+    {
+        $obj = $this->getTestObject();
+
+        $this->assertTrue($obj->exposeIsCacheableColorString('black'));
+        $this->assertTrue($obj->exposeIsCacheableColorString('#cccccc'));
+        $this->assertTrue($obj->exposeIsCacheableColorString('rgb(0,0,0)'));
+        $this->assertTrue($obj->exposeIsCacheableColorString('rgb(10%, 20%, 30%)'));
+        $this->assertTrue($obj->exposeIsCacheableColorString('rgba(255,0,0,0.5)'));
+    }
+
+    public function testIsCacheableColorStringRejectsOtherFunctions(): void
+    {
+        $obj = $this->getTestObject();
+
+        $this->assertFalse($obj->exposeIsCacheableColorString('rgb()'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('rgb(0,0,0'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('rgb(var(--c))'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('rgb(0 0 0 / 50%)'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('spot(Gold,50%)'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('lab(50,10,10)'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('cmyk(0,0,0,100)'));
+        $this->assertFalse($obj->exposeIsCacheableColorString('[0,0,0]'));
+    }
+
+    /** @throws \Com\Tecnick\Color\Exception */
+    public function testGetColorObjCachesRgbFunction(): void
+    {
+        $obj = $this->getTestObject();
+
+        $first = $obj->getColorObj('rgb(204,204,204)');
+        $second = $obj->getColorObj('rgb(204,204,204)');
+
+        $this->assertInstanceOf(\Com\Tecnick\Color\Model\Rgb::class, $first);
+        $this->assertEquals($first, $second);
+        $this->assertSame('#ccccccff', $first->getRgbaHexColor());
+        $this->assertArrayHasKey('rgb(204,204,204)', $obj->exposeColorObjCache());
+    }
+
+    /** @throws \Com\Tecnick\Color\Exception */
+    public function testGetColorObjReturnsCopiesOfCachedObjects(): void
+    {
+        $obj = $this->getTestObject();
+
+        foreach (['rgb(10,20,30)', '#0a141e'] as $color) {
+            $first = $obj->getColorObj($color);
+            $this->assertInstanceOf(\Com\Tecnick\Color\Model::class, $first);
+            $first->invertColor();
+
+            $second = $obj->getColorObj($color);
+            $this->assertInstanceOf(\Com\Tecnick\Color\Model::class, $second);
+            $this->assertNotSame($first, $second);
+            $this->assertSame('#0a141e', $second->getRgbHexColor());
+
+            $second->invertColor();
+            $this->assertSame("0.039216 0.078431 0.117647 rg\n", $obj->getPdfColor($color, false, 1, false));
+        }
+    }
 }

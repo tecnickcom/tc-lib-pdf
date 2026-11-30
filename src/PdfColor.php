@@ -63,7 +63,7 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
     protected array $cmykSpotColors = [];
 
     /**
-     * Cache of the color objects of color names and hexadecimal codes, by input string.
+     * Cache of the color objects of the strings accepted by isCacheableColorString(), by input string.
      *
      * @var array<string, ?\Com\Tecnick\Color\Model>
      */
@@ -71,7 +71,8 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
 
     /**
      * Get the color object from a web color definition.
-     * The objects of color names and hexadecimal codes are cached.
+     * The objects of the strings accepted by isCacheableColorString() are cached
+     * and returned as copies.
      *
      * @param string $color String containing web color definition
      *
@@ -80,20 +81,42 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
     public function getColorObj(string $color): ?\Com\Tecnick\Color\Model
     {
         if (\array_key_exists($color, $this->colorObjCache)) {
-            return $this->colorObjCache[$color];
+            $cached = $this->colorObjCache[$color];
+            return $cached === null ? null : clone $cached;
         }
 
         $model = parent::getColorObj($color);
-        if (
-            \strlen($color) <= 32
-            && !\str_contains($color, '(')
-            && !\str_contains($color, '[')
-            && \count($this->colorObjCache) < 512
-        ) {
-            $this->colorObjCache[$color] = $model;
+        if (\strlen($color) <= 32 && \count($this->colorObjCache) < 512 && $this->isCacheableColorString($color)) {
+            $this->colorObjCache[$color] = $model === null ? null : clone $model;
         }
 
         return $model;
+    }
+
+    /**
+     * Return true for any string without '(' or '[', and for rgb()/rgba() functions with
+     * numeric arguments only.
+     */
+    protected function isCacheableColorString(string $color): bool
+    {
+        if (!\str_contains($color, '(') && !\str_contains($color, '[')) {
+            return true;
+        }
+
+        if (\str_starts_with($color, 'rgb(')) {
+            $start = 4;
+        } elseif (\str_starts_with($color, 'rgba(')) {
+            $start = 5;
+        } else {
+            return false;
+        }
+
+        $len = \strlen($color) - $start - 1;
+        return (
+            $len > 0
+            && $color[\strlen($color) - 1] === ')'
+            && \strspn($color, '0123456789.,% ', $start, $len) === $len
+        );
     }
 
     /**
@@ -332,12 +355,7 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
      */
     protected function isRegisteredSpotColor(string $color): bool
     {
-        $key = $this->normalizeSpotColorName($color);
-        if ($key === '') {
-            return false;
-        }
-
-        return \array_key_exists($key, $this->getSpotColors());
+        return $this->hasSpotColor($color);
     }
 
     /**

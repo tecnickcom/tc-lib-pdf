@@ -958,10 +958,8 @@ trait TextRender
 
                 $grandParentElm = $this->getHTMLDOMNode($hrc['dom'], $parentElm['parent']);
 
-                $hasInlineDecoration = false;
-                if ($parentElm['bgcolor'] !== '' && \is_string($parentElm['bgcolor'])) {
-                    $hasInlineDecoration = true;
-                }
+                $parentBgcolor = \is_string($parentElm['bgcolor']) ? $parentElm['bgcolor'] : '';
+                $hasInlineDecoration = $parentBgcolor !== '';
                 if ($parentElm['padding'] !== []) {
                     foreach (['T', 'R', 'B', 'L'] as $side) {
                         if (!(isset($parentElm['padding'][$side]) && $parentElm['padding'][$side] > 0.0)) {
@@ -1012,9 +1010,7 @@ trait TextRender
                     && $hasInlineDecoration
                     && ($hasOwnBg || $hasOwnPadding || $hasOwnBorder)
                 ) {
-                    if (\is_string($parentElm['bgcolor'])) {
-                        $decorBgcolor = $parentElm['bgcolor'];
-                    }
+                    $decorBgcolor = $parentBgcolor;
                     if ($parentElm['padding'] !== []) {
                         foreach ($parentElm['padding'] as $paddingSide => $paddingValue) {
                             if (!\in_array($paddingSide, ['T', 'R', 'B', 'L'], true)) {
@@ -1033,9 +1029,7 @@ trait TextRender
                 // keep parseHTMLText decoration only for inline inline-block containers.
                 $isInlineSpanParent = $parentElm['value'] !== '' && $parentElm['value'] === 'span';
                 if ($isInlineBlockParent && $hasInlineDecoration && $isInlineSpanParent) {
-                    if (\is_string($parentElm['bgcolor'])) {
-                        $decorBgcolor = $parentElm['bgcolor'];
-                    }
+                    $decorBgcolor = $parentBgcolor;
                     if ($parentElm['padding'] !== []) {
                         foreach ($parentElm['padding'] as $paddingSide => $paddingValue) {
                             if (!\in_array($paddingSide, ['T', 'R', 'B', 'L'], true)) {

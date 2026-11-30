@@ -107,6 +107,7 @@ class TestUtil extends TestCase
         $fontfile = (string) \realpath(__DIR__
         . '/../vendor/tecnickcom/tc-lib-pdf-font/target/fonts/core/helvetica.json');
         $font->insert($pon, 'helvetica', '', 10, null, null, $fontfile);
+        $this->setObjectProperty($obj, 'pon', $pon);
     }
 
     /**

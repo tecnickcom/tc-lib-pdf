@@ -53,4 +53,15 @@ class TestablePdfColor extends \Com\Tecnick\Pdf\PdfColor
     {
         return $this->getPdfLabProcessColor($labColor, $stroke);
     }
+
+    public function exposeIsCacheableColorString(string $color): bool
+    {
+        return $this->isCacheableColorString($color);
+    }
+
+    /** @return array<string, ?\Com\Tecnick\Color\Model> */
+    public function exposeColorObjCache(): array
+    {
+        return $this->colorObjCache;
+    }
 }

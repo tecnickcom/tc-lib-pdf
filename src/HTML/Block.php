@@ -856,7 +856,7 @@ trait Block
         }
 
         $idx = \array_key_last($hrc['blockbuf']);
-        if (!isset($hrc['blockbuf'][$idx]) || $hrc['blockbuf'][$idx]['openkey'] !== $openkey) {
+        if ($hrc['blockbuf'][$idx]['openkey'] !== $openkey) {
             return '';
         }
 

@@ -352,6 +352,7 @@ namespace Com\Tecnick\Pdf;
  *     'ancestorcache'?: array<string, array<int, int>>,
  *     'labelforcache'?: array<string, list<int>>,
  *     'inheritcache'?: array<string, array<int, string>>,
+ *     'theadheightcache'?: array<string, float>,
  * }
  *
  * @phpstan-type THTMLTextLine array{
@@ -641,12 +642,16 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     /**
      * Highest list counter value: one below the integer limit,
      * so that the next counter cannot overflow.
+     *
+     * @var int
      */
     protected const LIST_COUNTER_MAX = PHP_INT_MAX - 1;
 
     /**
      * Lowest list counter value: two above the integer limit,
      * so that the list start value cannot underflow.
+     *
+     * @var int
      */
     protected const LIST_COUNTER_MIN = PHP_INT_MIN + 2;
 

@@ -130,10 +130,7 @@ final class AsciiPattern
         }
 
         foreach ($found as $key => $group) {
-            $matches[$key] = [];
-            foreach ($group as $sub => $cap) {
-                $matches[$key][$sub] = self::originalCapture($subject, $cap);
-            }
+            $matches[$key] = \array_map(static fn(mixed $cap): string => self::originalCapture($subject, $cap), $group);
         }
 
         return $ret;

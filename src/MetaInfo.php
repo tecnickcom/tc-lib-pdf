@@ -805,7 +805,7 @@ abstract class MetaInfo extends \Com\Tecnick\Pdf\HTML
 
         $this->checkCustomXMP($key, $xmp);
 
-        $current = $this->custom_xmp[$key] ?? '';
+        $current = $this->custom_xmp[$key];
         $this->custom_xmp[$key] = $replace || $current === '' ? $xmp : $current . "\n" . $xmp;
 
         return $this;

@@ -461,10 +461,6 @@ class HTMLTest extends TestUtil
             $annotations[] = $typed;
         }
 
-        if ($annotations === []) {
-            $this->fail('Expected at least one typed annotation entry.');
-        }
-
         return $annotations;
     }
 

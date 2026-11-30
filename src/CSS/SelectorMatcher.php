@@ -132,7 +132,7 @@ class SelectorMatcher
             $combinator = '';
         }
 
-        return $combinator === '' && $parts !== [] ? $parts : null;
+        return $combinator === '' ? $parts : null;
     }
 
     /**

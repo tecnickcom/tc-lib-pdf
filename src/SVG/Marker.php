@@ -383,10 +383,7 @@ trait Marker
             return;
         }
 
-        $lastSegment = $segments[$last] ?? null;
-        if (!\is_array($lastSegment)) {
-            return;
-        }
+        $lastSegment = $segments[$last];
         $lastSegment['startAngle'] = $startAngle;
         $lastSegment['endAngle'] = $endAngle;
         $segments[$last] = $lastSegment;

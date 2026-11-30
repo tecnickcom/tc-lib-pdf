@@ -26,29 +26,29 @@ Requires:  php-pcre
 Requires:  php-xml
 Requires:  php-zlib
 Requires:  php-composer(%{c_vendor}/tc-lib-barcode) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-barcode) >= 2.17.6
-Requires:  php-composer(%{c_vendor}/tc-lib-color) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-color) >= 3.1.1
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-image) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-image) >= 3.15.5
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) >= 4.9.3
-Requires:  php-composer(%{c_vendor}/tc-lib-file) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-file) >= 3.9.13
+Requires:  php-composer(%{c_vendor}/tc-lib-barcode) >= 2.17.7
+Requires:  php-composer(%{c_vendor}/tc-lib-color) < 4.0.0
+Requires:  php-composer(%{c_vendor}/tc-lib-color) >= 3.2.1
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-image) < 4.0.0
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-image) >= 3.15.6
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) < 5.0.0
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) >= 4.10.1
+Requires:  php-composer(%{c_vendor}/tc-lib-file) < 4.0.0
+Requires:  php-composer(%{c_vendor}/tc-lib-file) >= 3.9.14
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-encrypt) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-encrypt) >= 2.12.4
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-encrypt) >= 2.12.5
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-sign) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-sign) >= 2.0.13
-Requires:  php-composer(%{c_vendor}/tc-lib-unicode-data) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-unicode-data) >= 3.1.5
-Requires:  php-composer(%{c_vendor}/tc-lib-unicode) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-unicode) >= 3.3.1
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-sign) >= 2.0.14
+Requires:  php-composer(%{c_vendor}/tc-lib-unicode-data) < 4.0.0
+Requires:  php-composer(%{c_vendor}/tc-lib-unicode-data) >= 3.1.6
+Requires:  php-composer(%{c_vendor}/tc-lib-unicode) < 4.0.0
+Requires:  php-composer(%{c_vendor}/tc-lib-unicode) >= 3.3.2
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-page) < 5.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-page) >= 4.18.3
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-page) >= 4.19.1
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-graph) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-graph) >= 2.18.9
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-graph) >= 2.18.10
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-parser) < 4.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-parser) >= 3.16.10
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-parser) >= 3.16.11
 
 Recommends: php-curl
 Recommends: php-intl

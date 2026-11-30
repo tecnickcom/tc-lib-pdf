@@ -223,14 +223,14 @@ trait Annotation
      */
     protected function getAnnotationRadioButtons(array $annot): string
     {
-        $out = '';
-        if (!isset($this->radiobuttons[$annot['txt']]['kids']) || $this->radiobuttons[$annot['txt']]['kids'] === []) {
-            return $out;
+        $radio = $this->radiobuttons[$annot['txt']] ?? null;
+        if ($radio === null || $radio['kids'] === []) {
+            return '';
         }
 
-        $oid = $this->radiobuttons[$annot['txt']]['n'];
+        $oid = $radio['n'];
         $out = $oid . ' 0 obj' . "\n" . '<< /Type /Annot /Subtype /Widget /Rect [0 0 0 0]';
-        if ($this->radiobuttons[$annot['txt']]['#readonly#']) {
+        if ($radio['#readonly#']) {
             // read only
             $out .= ' /F 68 /Ff 49153';
         } else {
@@ -244,8 +244,7 @@ trait Annotation
 
         $out .= ' /FT /Btn /Kids [';
         $defval = '';
-        $defval = '';
-        foreach ($this->radiobuttons[$annot['txt']]['kids'] as $kids) {
+        foreach ($radio['kids'] as $kids) {
             $out .= ' ' . $kids['n'] . ' 0 R';
             if ($kids['def'] !== 'Off') {
                 $defval = $kids['def'];

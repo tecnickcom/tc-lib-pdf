@@ -1390,7 +1390,7 @@ class TextTest extends TestUtil
         $this->assertGreaterThan(\count($before), \count($after));
         $lastKey = \array_key_last($after);
         $this->assertIsInt($lastKey);
-        $lastValue = $after[$lastKey] ?? null;
+        $lastValue = $after[$lastKey];
         $this->assertIsString($lastValue);
         $this->assertNotSame('', $lastValue);
     }
@@ -3087,7 +3087,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $stack */
         $stack = $this->getObjectProperty($obj, 'pdfuaStructStack');
         $topKey = \array_key_last($stack);
-        $top = \is_int($topKey) && isset($stack[$topKey]) ? $stack[$topKey] : null;
+        $top = \is_int($topKey) ? $stack[$topKey] : null;
         $this->assertIsArray($top);
         $this->assertSame([42], $top['annots'] ?? null);
         $this->assertSame('Open figure', $top['alt'] ?? null);
@@ -3099,7 +3099,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $log */
         $log = $this->getObjectProperty($obj, 'pdfuaStructLog');
         $lastKey = \array_key_last($log);
-        $last = \is_int($lastKey) && isset($log[$lastKey]) ? $log[$lastKey] : null;
+        $last = \is_int($lastKey) ? $log[$lastKey] : null;
         $this->assertIsArray($last);
         $this->assertSame('Link', $last['role'] ?? null);
         $this->assertSame([77], $last['annots'] ?? null);
@@ -3119,7 +3119,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $log */
         $log = $this->getObjectProperty($obj, 'pdfuaStructLog');
         $lastKey = \array_key_last($log);
-        $last = \is_int($lastKey) && isset($log[$lastKey]) ? $log[$lastKey] : null;
+        $last = \is_int($lastKey) ? $log[$lastKey] : null;
         $this->assertIsArray($last);
         $this->assertSame([10.0, 20.0, 30.0, 80.0], $last['bbox'] ?? null);
 
@@ -3131,7 +3131,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $stack */
         $stack = $this->getObjectProperty($obj, 'pdfuaStructStack');
         $topKey = \array_key_last($stack);
-        $top = \is_int($topKey) && isset($stack[$topKey]) ? $stack[$topKey] : null;
+        $top = \is_int($topKey) ? $stack[$topKey] : null;
         $this->assertIsArray($top);
         $this->assertSame([10.0, 5.0, 50.0, 40.0], $top['bbox'] ?? null);
 
@@ -3142,7 +3142,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $log */
         $log = $this->getObjectProperty($obj, 'pdfuaStructLog');
         $lastKey = \array_key_last($log);
-        $last = \is_int($lastKey) && isset($log[$lastKey]) ? $log[$lastKey] : null;
+        $last = \is_int($lastKey) ? $log[$lastKey] : null;
         $this->assertIsArray($last);
         $this->assertArrayNotHasKey('bbox', $last);
     }
@@ -3294,7 +3294,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $stack */
         $stack = $this->getObjectProperty($obj, 'pdfuaStructStack');
         $figureKey = \array_key_last($stack);
-        $figureTop = \is_int($figureKey) && isset($stack[$figureKey]) ? $stack[$figureKey] : null;
+        $figureTop = \is_int($figureKey) ? $stack[$figureKey] : null;
         $this->assertIsArray($figureTop);
         $this->assertSame('late alt', $figureTop['alt'] ?? null);
         $obj->endStructElem();
@@ -3304,7 +3304,7 @@ class TextTest extends TestUtil
         /** @var array<int, array<string, mixed>> $stack */
         $stack = $this->getObjectProperty($obj, 'pdfuaStructStack');
         $parentKey = \array_key_last($stack);
-        $parent = \is_int($parentKey) && isset($stack[$parentKey]) ? $stack[$parentKey] : null;
+        $parent = \is_int($parentKey) ? $stack[$parentKey] : null;
         $this->assertIsArray($parent);
         /** @var array<int, mixed> $kids */
         $kids = \is_array($parent['kids'] ?? null) ? $parent['kids'] : [];

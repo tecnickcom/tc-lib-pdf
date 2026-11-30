@@ -138,6 +138,51 @@ trait Estimate
 
         $callerfont = $this->captureHTMLCallerFontState();
         $this->selectHTMLTableFont($hrc, $tablekey);
+
+        // The result depends on the font selected for the table, the base font and
+        // the direction, which are all part of the key.
+        $curfont = $this->font->getCurrentFont();
+        $cachekey =
+            $curfont['key']
+            . '|'
+            . $curfont['fakestyle']
+            . '|'
+            . $curfont['size']
+            . '|'
+            . $curfont['stretching']
+            . '|'
+            . $curfont['spacing']
+            . '|'
+            . $hrc['cellctx']['basefont']
+            . '|'
+            . (int) $this->rtl
+            . '|'
+            . $thead;
+        if (isset($hrc['theadheightcache'][$cachekey])) {
+            $height = $hrc['theadheightcache'][$cachekey];
+        } else {
+            $height = $this->measureHTMLTableHeadHeight($hrc, $thead);
+            $hrc['theadheightcache'][$cachekey] = $height;
+        }
+
+        $this->restoreHTMLCallerFontState($callerfont);
+
+        return $height;
+    }
+
+    /**
+     * Measure the total rendered height for rows inside a table-header fragment,
+     * with the active font.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws PdfException
+     * @throws \Throwable
+     */
+    protected function measureHTMLTableHeadHeight(array &$hrc, string $thead): float
+    {
         $dom = $this->getHTMLDOM($thead);
         $height = 0.0;
         $rowheight = 0.0;
@@ -242,7 +287,6 @@ trait Estimate
         if ($savedLabelForCache !== null) {
             $hrc['labelforcache'] = $savedLabelForCache;
         }
-        $this->restoreHTMLCallerFontState($callerfont);
 
         return $height;
     }

@@ -89,7 +89,12 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     private function setExposeDOM(array $dom): void
     {
         $this->testhrc['dom'] = $dom;
-        unset($this->testhrc['ancestorcache'], $this->testhrc['labelforcache'], $this->testhrc['inheritcache']);
+        unset(
+            $this->testhrc['ancestorcache'],
+            $this->testhrc['labelforcache'],
+            $this->testhrc['inheritcache'],
+            $this->testhrc['theadheightcache'],
+        );
     }
 
     /** @phpstan-return THTMLRenderContext */
@@ -682,11 +687,11 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /** @throws \Throwable */
-    public function exposeEstimateHTMLTableHeadHeight(string $thead): float
+    public function exposeEstimateHTMLTableHeadHeight(string $thead, int $tablekey = -1): float
     {
         $this->initExposeRenderContextIfNeeded();
 
-        return $this->estimateHTMLTableHeadHeight($this->testhrc, $thead);
+        return $this->estimateHTMLTableHeadHeight($this->testhrc, $thead, $tablekey);
     }
 
     /**

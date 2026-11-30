@@ -666,7 +666,8 @@ class OutputTest extends TestUtil
 
         $out = $obj->exposeGetOutDestinations();
 
-        $this->assertStringStartsWith("1 0 obj\n<< ", $out);
+        // object 1 is the font inserted by initFontAndPage()
+        $this->assertStringStartsWith("2 0 obj\n<< ", $out);
         $this->assertStringContainsString(' /Section#20One [3 0 R /XYZ 28.346457 785.197087 null]', $out);
         $this->assertStringEndsWith(" >>\nendobj\n", $out);
         $this->assertSame('#Section#20One', $dest);

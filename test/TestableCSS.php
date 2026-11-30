@@ -92,7 +92,7 @@ class TestableCSS extends \Com\Tecnick\Pdf\Tcpdf
         $normalized = [];
         foreach ($css as $index => $style) {
             $key = (string) $index;
-            $normalized[$key] = [
+            $normalized['#' . $key] = [
                 'k' => $key,
                 'c' => $style['c'],
                 's' => $key,

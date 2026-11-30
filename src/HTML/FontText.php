@@ -127,7 +127,7 @@ trait FontText
         }
 
         $hrefkey = \array_key_last($hrc['linkstack']);
-        return $hrc['linkstack'][$hrefkey] ?? '';
+        return $hrc['linkstack'][$hrefkey];
     }
 
     /**
@@ -391,7 +391,7 @@ trait FontText
             $cursize = $curfont['size'];
             $curstretch = $curfont['stretching'];
             $curspacing = $curfont['spacing'];
-            $curkey = $this->font->getCurrentFontKey();
+            $curkey = $curfont['key'];
             $cachefontkey = '';
             if (isset($hrc['fontcache'][$cachekey]['key']) && \is_string($hrc['fontcache'][$cachekey]['key'])) {
                 $cachefontkey = $hrc['fontcache'][$cachekey]['key'];

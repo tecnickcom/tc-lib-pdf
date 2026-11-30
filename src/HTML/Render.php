@@ -56,11 +56,7 @@ trait Render
         }
 
         $blockidx = \array_key_last($hrc['blockbuf']);
-        $blockbuf = $hrc['blockbuf'][$blockidx] ?? null;
-        if ($blockbuf === null) {
-            return false;
-        }
-
+        $blockbuf = $hrc['blockbuf'][$blockidx];
         $blockbuf['buffer'] .= $fragment;
         $hrc['blockbuf'][$blockidx] = $blockbuf;
 
@@ -88,7 +84,7 @@ trait Render
 
         if ($hrc['blockbuf'] !== []) {
             $blockidx = \array_key_last($hrc['blockbuf']);
-            $celldepth = $hrc['blockbuf'][$blockidx]['celldepth'] ?? 0;
+            $celldepth = $hrc['blockbuf'][$blockidx]['celldepth'];
             if ($celldepth >= \count($hrc['bcellctx'])) {
                 return $this->appendHTMLTopBlockBuffer($hrc, $fragment);
             }

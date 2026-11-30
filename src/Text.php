@@ -1364,6 +1364,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
         }
 
         $topIndex = \array_key_last($this->pdfuaStructStack);
+        // @mago-expect analysis:impossible-condition
         if (!isset($this->pdfuaStructStack[$topIndex])) {
             return;
         }
@@ -1382,7 +1383,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             $this->pdfuaStructLog[] = $top;
 
             $parentTop = \array_key_last($this->pdfuaStructStack);
-            if ($parentTop !== null && isset($this->pdfuaStructStack[$parentTop])) {
+            if ($parentTop !== null) {
                 $parentEntry = $this->pdfuaStructStack[$parentTop];
                 /** @var TPdfUaStructKid $kid */
                 $kid = [
@@ -2214,9 +2215,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
 
         $mcid = $this->pdfuapagemcid[$pid] ?? 0;
         $stackTop = \array_key_last($this->pdfuaStructStack);
-        $role = $stackTop !== null && isset($this->pdfuaStructStack[$stackTop])
-            ? $this->pdfuaStructStack[$stackTop]['role']
-            : 'P';
+        $role = $stackTop !== null ? $this->pdfuaStructStack[$stackTop]['role'] : 'P';
         $atEntry = '';
         if ($actualText !== '') {
             $atEntry =
@@ -2280,7 +2279,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
 
         // Register this MCID together with the page it was emitted on, so an element
         // whose text wraps across a page break maps each MCID to its real page.
-        if ($stackTop !== null && isset($this->pdfuaStructStack[$stackTop])) {
+        if ($stackTop !== null) {
             // Assign to the top open struct elem.
             $stackEntry = $this->pdfuaStructStack[$stackTop];
             $stackEntry['mcids'][] = $mcid;
@@ -2320,7 +2319,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
         }
 
         $stackTop = \array_key_last($this->pdfuaStructStack);
-        if ($stackTop !== null && isset($this->pdfuaStructStack[$stackTop])) {
+        if ($stackTop !== null) {
             $stackEntry = $this->pdfuaStructStack[$stackTop];
             if (!isset($stackEntry['annots']) || $stackEntry['annots'] === []) {
                 $stackEntry['annots'] = [];
@@ -2394,11 +2393,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
         $this->pdfuapagemcid[$pid] = $mcid + 1;
 
         $stackTop = \array_key_last($this->pdfuaStructStack);
-        if (
-            $stackTop !== null
-            && isset($this->pdfuaStructStack[$stackTop])
-            && $this->pdfuaStructStack[$stackTop]['role'] === 'Figure'
-        ) {
+        if ($stackTop !== null && $this->pdfuaStructStack[$stackTop]['role'] === 'Figure') {
             // Already inside an open Figure bracket (e.g. from a <figure> HTML tag).
             // Assign the MCID directly to that bracket so we don't produce Figure > Figure.
             $stackEntry = $this->pdfuaStructStack[$stackTop];
@@ -2472,7 +2467,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
         }
 
         $stackTop = \array_key_last($this->pdfuaStructStack);
-        if ($stackTop !== null && isset($this->pdfuaStructStack[$stackTop])) {
+        if ($stackTop !== null) {
             $entry = $this->pdfuaStructStack[$stackTop];
             $entry['refpid'] = $pid;
             $this->pdfuaStructStack[$stackTop] = $entry;
@@ -2496,11 +2491,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
         }
 
         $stackTop = \array_key_last($this->pdfuaStructStack);
-        if (
-            $stackTop !== null
-            && isset($this->pdfuaStructStack[$stackTop])
-            && ($role === '' || $this->pdfuaStructStack[$stackTop]['role'] === $role)
-        ) {
+        if ($stackTop !== null && ($role === '' || $this->pdfuaStructStack[$stackTop]['role'] === $role)) {
             $entry = $this->pdfuaStructStack[$stackTop];
             $merged = $this->mergePdfUaStructBBox($entry['bbox'] ?? [], $bbox);
             if ($merged !== []) {
@@ -4121,7 +4112,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             return self::BBOX_DEFAULT;
         }
 
-        return $this->bbox[$idx] ?? self::BBOX_DEFAULT;
+        return $this->bbox[$idx];
     }
 
     /**
@@ -4136,7 +4127,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             return self::BBOX_DEFAULT;
         }
 
-        return $this->textbbox[$idx] ?? self::BBOX_DEFAULT;
+        return $this->textbbox[$idx];
     }
 
     /**
@@ -4151,7 +4142,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             return self::BBOX_DEFAULT;
         }
 
-        return $this->cellbbox[$idx] ?? self::BBOX_DEFAULT;
+        return $this->cellbbox[$idx];
     }
 
     /**
@@ -4960,6 +4951,8 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      */
     protected function getOutTextPosMatrix(string $raw, array $matrix = [1, 0, 0, 1, 0, 0]): string
     {
+        // @mago-expect analysis:impossible-condition
+        // @mago-expect analysis:redundant-comparison
         if (\count($matrix) !== 6) {
             return '';
         }
@@ -5106,7 +5099,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $keeplast = false;
         $lastidx = \array_key_last($ordarr);
-        if ($lastidx !== null && isset($ordarr[$lastidx])) {
+        if ($lastidx !== null) {
             $keeplast = $ordarr[$lastidx] === UnicodeConstant::SOFT_HYPHEN;
         }
         $retarr = \array_values(\array_filter($ordarr, static fn($ord) => !isset(self::INVISIBLE_ORD[$ord])));

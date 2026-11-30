@@ -970,6 +970,9 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     protected function setAnnotationSubtype(array $opt, string $subtype): array
     {
         foreach (\array_keys($opt) as $key) {
+            // @mago-expect analysis:redundant-condition
+            // @mago-expect analysis:redundant-comparison
+            // @mago-expect analysis:redundant-logical-operation
             if ($key === 'subtype' || \strtolower($key) !== 'subtype') {
                 continue;
             }
@@ -1164,7 +1167,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     ): void {
         $lastOutline = null;
         $lastOutlineKey = \array_key_last($this->outlines);
-        if ($lastOutlineKey !== null && isset($this->outlines[$lastOutlineKey])) {
+        if ($lastOutlineKey !== null) {
             $lastOutline = $this->outlines[$lastOutlineKey];
         }
 
