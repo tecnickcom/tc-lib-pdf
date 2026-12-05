@@ -146,7 +146,11 @@ class EncryptedImportTest extends TestCase
 
         $decrypt = new Decrypt($encrypt->getEncryptionData());
         $this->assertTrue($decrypt->authenticate(''));
-        $this->assertSame(self::SOURCE_CONTENT, \rtrim($decrypt->decryptString($stream, $objNum), "\n"));
+        // The content is compressed first and encrypted last.
+        $this->assertSame(self::SOURCE_CONTENT, \rtrim(
+            (string) \gzuncompress($decrypt->decryptString($stream, $objNum)),
+            "\n",
+        ));
     }
 
     /** @throws \Throwable */
@@ -176,7 +180,7 @@ class EncryptedImportTest extends TestCase
         $out = $this->importInto(null);
         [, $stream] = $this->findFormXObject($out);
 
-        $this->assertSame(self::SOURCE_CONTENT, \rtrim($stream, "\n"));
+        $this->assertSame(self::SOURCE_CONTENT, \rtrim((string) \gzuncompress($stream), "\n"));
         $this->assertStringContainsString('(Adobe)', $out);
     }
 

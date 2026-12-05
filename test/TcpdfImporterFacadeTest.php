@@ -897,8 +897,18 @@ class TcpdfImporterFacadeTest extends TestCase
         $this->assertCount(1, $tpls);
 
         $raw = $pdf->getOutPDFString();
-        $this->assertStringContainsString('(A) Tj ET', $raw);
-        $this->assertStringContainsString('(B) Tj ET', $raw);
+        $matches = [];
+        $found = \preg_match(
+            '/<< \/Type \/XObject \/Subtype \/Form.*?\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/s',
+            $raw,
+            $matches,
+            PREG_OFFSET_CAPTURE,
+        );
+        $this->assertSame(1, $found);
+        $start = (int) ($matches[0][1] ?? 0) + \strlen($matches[0][0] ?? '');
+        $content = (string) \gzuncompress(\substr($raw, $start, (int) ($matches[1][0] ?? 0)));
+        $this->assertStringContainsString("(A) Tj ET\n\nBT", $content);
+        $this->assertStringContainsString('(B) Tj ET', $content);
     }
 
     /**

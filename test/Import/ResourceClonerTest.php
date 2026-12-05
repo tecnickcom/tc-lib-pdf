@@ -193,7 +193,7 @@ class ResourceClonerTest extends TestCase
 
         $result = $cloner->getContentStream(['Contents' => '3_0'], $src);
 
-        $this->assertSame('alpha beta', $result['bytes']);
+        $this->assertSame("alpha\nbeta", $result['bytes']);
         $this->assertSame('', $result['filter']);
         $this->assertSame(10, $result['length']);
         $this->assertTrue($result['found']);
@@ -475,8 +475,10 @@ class ResourceClonerTest extends TestCase
         $combined = $cloner->getContentStream(['Contents' => ['1_0', 99, '2_0']], $src);
 
         $this->assertSame('/FlateDecode', $single['filter']);
-        $this->assertSame('alpha beta', $combined['bytes']);
+        // The first stream declares FlateDecode but is not compressed: it is left out.
+        $this->assertSame('beta', $combined['bytes']);
         $this->assertSame('', $combined['filter']);
+        $this->assertSame(1, $combined['dropped']);
     }
 
     /**
@@ -523,7 +525,7 @@ class ResourceClonerTest extends TestCase
 
         $combined = $cloner->getContentStream(['Contents' => ['1_0', '2_0', '3_0']], $src);
 
-        $this->assertSame('alpha beta gamma', $combined['bytes']);
+        $this->assertSame("alpha\nbeta\ngamma", $combined['bytes']);
         $this->assertSame('', $combined['filter']);
     }
 

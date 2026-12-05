@@ -1595,6 +1595,7 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
                 $this->pdfa,
                 $this->encrypt,
                 $this->requiresEmbeddedFonts(),
+                $this->compress,
             );
         }
 

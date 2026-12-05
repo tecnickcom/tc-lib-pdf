@@ -134,6 +134,11 @@ class Importer implements ImporterInterface
     private bool $requireEmbeddedFonts;
 
     /**
+     * True when plain imported content streams are compressed with FlateDecode.
+     */
+    private bool $compress;
+
+    /**
      * Conformance warnings raised while pages were imported.
      *
      * @var array<int, string>
@@ -151,6 +156,7 @@ class Importer implements ImporterInterface
      *                                       one is used when null.
      * @param bool                 $requireEmbeddedFonts True when the destination document requires
      *                                       every font to be embedded.
+     * @param bool                 $compress True to compress plain imported content streams.
      *
      * @throws \Com\Tecnick\Pdf\Encrypt\Exception
      */
@@ -161,6 +167,7 @@ class Importer implements ImporterInterface
         int $pdfa = 0,
         ?ObjEncrypt $encrypt = null,
         bool $requireEmbeddedFonts = false,
+        bool $compress = false,
     ) {
         // Bind by reference so importPage() writes directly into $pdf->xobjects.
 
@@ -170,6 +177,7 @@ class Importer implements ImporterInterface
         $this->pdfa = $pdfa;
         $this->encrypt = $encrypt ?? new ObjEncrypt();
         $this->requireEmbeddedFonts = $requireEmbeddedFonts;
+        $this->compress = $compress;
     }
 
     /**
@@ -226,18 +234,29 @@ class Importer implements ImporterInterface
     }
 
     /**
-     * Record a warning when a page declares /Contents but no content stream could be located.
+     * Record a warning when a page declares /Contents but no content stream could be located,
+     * or when some of its content streams could not be decoded and were left out.
      *
      * A stream that is present but empty is legal and is not reported. The page
-     * is imported as an empty Form XObject either way, so the condition is
-     * reported instead of thrown.
+     * is imported either way, so the condition is reported instead of thrown.
      *
      * @param array<string, mixed> $pageDict Effective page dictionary.
      * @param bool                 $found    True when at least one content stream was located.
+     * @param int                  $dropped  Number of content streams left out.
      * @param int                  $pageNum  1-based page number of the imported page.
      */
-    private function checkImportedContent(array $pageDict, bool $found, int $pageNum): void
+    private function checkImportedContent(array $pageDict, bool $found, int $dropped, int $pageNum): void
     {
+        if ($dropped > 0) {
+            $this->addWarning(
+                'The imported page '
+                . $pageNum
+                . ' has '
+                . $dropped
+                . ' content stream(s) that cannot be decoded: they are left out',
+            );
+        }
+
         if ($found || !isset($pageDict['Contents'])) {
             return;
         }
@@ -259,6 +278,29 @@ class Importer implements ImporterInterface
         }
 
         $this->warnings[] = $message;
+    }
+
+    /**
+     * Return the bytes and the /Filter value of the Form XObject content stream.
+     * Plain content is compressed with FlateDecode when compression is enabled.
+     *
+     * @param string $bytes  Content stream bytes.
+     * @param string $filter Serialized /Filter value, empty for plain content.
+     *
+     * @return array{string, string} Bytes and /Filter value.
+     */
+    private function getFormContentStream(string $bytes, string $filter): array
+    {
+        if (!$this->compress || $filter !== '' || $bytes === '') {
+            return [$bytes, $filter];
+        }
+
+        $compressed = \gzcompress($bytes);
+        if ($compressed === false) {
+            return [$bytes, $filter];
+        }
+
+        return [$compressed, '/FlateDecode'];
     }
 
     /**
@@ -429,7 +471,7 @@ class Importer implements ImporterInterface
         // Extract content stream.
         $contentStream = $cloner->getContentStream($resolved['dict'], $src);
         $this->pon = $cloner->getPon();
-        $this->checkImportedContent($resolved['dict'], $contentStream['found'], $pageNum);
+        $this->checkImportedContent($resolved['dict'], $contentStream['found'], $contentStream['dropped'], $pageNum);
 
         // Flush cloned auxiliary objects.
         $rawAuxObjects = $map->flush();
@@ -453,8 +495,9 @@ class Importer implements ImporterInterface
         $matrixStr = \implode(' ', $matrix);
 
         // Serialize the Form XObject: the content is filtered first and encrypted last.
-        $streamBytes = $this->encrypt->encryptString($contentStream['bytes'], $xobjNum);
-        $filterEntry = $contentStream['filter'] !== '' ? ' /Filter ' . $contentStream['filter'] : '';
+        [$streamBytes, $streamFilter] = $this->getFormContentStream($contentStream['bytes'], $contentStream['filter']);
+        $streamBytes = $this->encrypt->encryptString($streamBytes, $xobjNum);
+        $filterEntry = $streamFilter !== '' ? ' /Filter ' . $streamFilter : '';
         $groupEntry = $useGroup ? ' /Group << /Type /Group /S /Transparency >>' : '';
 
         $xobjOut = \sprintf(

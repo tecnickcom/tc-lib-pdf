@@ -39,6 +39,21 @@ use Com\Tecnick\Pdf\Filter\FilterType;
  *
  * @phpstan-import-type RawObjectArray from \Com\Tecnick\Pdf\Parser\Process\RawObject
  * @phpstan-import-type ResolvedPage from PageResolver
+ *
+ * @phpstan-type TContentStream array{
+ *     bytes: string,
+ *     filter: string,
+ *     length: int,
+ *     found: bool,
+ *     dropped: int,
+ * }
+ *
+ * @phpstan-type TRawContentStream array{
+ *     bytes: string,
+ *     filter: string,
+ *     parms: array<array-key, mixed>|null,
+ *     found: bool,
+ * }
  */
 class ResourceCloner
 {
@@ -113,13 +128,15 @@ class ResourceCloner
      *
      * Handles a single /Contents reference, an array of references, and a
      * reference to an array of references. Multiple streams are decoded and
-     * concatenated into one stream.
+     * concatenated into one plain stream. A single stream keeps its source
+     * filter, unless it has /DecodeParms: it is then decoded to plain bytes.
      *
      * @param array<string, mixed> $pageDict Effective page dictionary.
      * @param SourceDocument       $src      Source document.
      *
-     * @return array{bytes: string, filter: string, length: int, found: bool} The 'found' flag is false when
-     *         no content stream object could be located, which is distinct from an empty but valid stream.
+     * @return TContentStream The 'found' flag is false when no content stream object could be located,
+     *         which is distinct from an empty but valid stream. The 'dropped' count is the number of
+     *         streams left out because they could not be decoded.
      *
      * @throws ImportCorruptedSourceException If the content stream cannot be extracted.
      * @throws ImportUnsupportedFeatureException If a filter forbidden by the destination mode survives.
@@ -128,7 +145,7 @@ class ResourceCloner
     {
         if (!isset($pageDict['Contents'])) {
             // Page has no content: return an empty stream.
-            return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => false];
+            return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => false, 'dropped' => 0];
         }
 
         // Single reference (string like "5 0 R" or "5_0").
@@ -136,7 +153,7 @@ class ResourceCloner
             $key = SourceDocument::refToKey($pageDict['Contents']);
             // The reference can point to an array of stream references instead of a stream.
             $refs = $this->resolveContentsArray($key, $src);
-            return $refs === null ? $this->extractSingleStream($key, $src) : $this->extractStreamList($refs, $src);
+            return $refs === null ? $this->getSingleContentStream($key, $src) : $this->extractStreamList($refs, $src);
         }
 
         if (\is_array($pageDict['Contents'])) {
@@ -167,8 +184,8 @@ class ResourceCloner
      * @param array<int, mixed> $entries Array elements, each an object reference.
      * @param SourceDocument    $src     Source document.
      *
-     * @return array{bytes: string, filter: string, length: int, found: bool} An empty array is a legal
-     *         empty content, so the 'found' flag is true and nothing is reported as missing.
+     * @return TContentStream An empty array is a legal empty content, so the 'found' flag is true and
+     *         nothing is reported as missing.
      *
      * @throws ImportCorruptedSourceException If the only element is not a reference string, or if any
      *         element is a malformed reference.
@@ -178,7 +195,7 @@ class ResourceCloner
     {
         $contents = \array_values($entries);
         if ($contents === []) {
-            return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => true];
+            return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => true, 'dropped' => 0];
         }
 
         if (\count($contents) === 1) {
@@ -186,7 +203,7 @@ class ResourceCloner
                 throw new ImportCorruptedSourceException('Invalid /Contents reference type.');
             }
 
-            return $this->extractSingleStream(SourceDocument::refToKey($contents[0]), $src);
+            return $this->getSingleContentStream(SourceDocument::refToKey($contents[0]), $src);
         }
 
         // Multiple streams: decode and concatenate.
@@ -877,24 +894,20 @@ class ResourceCloner
     }
 
     /**
-     * Extract a single stream object's raw bytes plus filter metadata.
+     * Read a content stream object: raw bytes, /Filter and /DecodeParms.
      *
      * @param string         $objRef Object reference key.
      * @param SourceDocument $src    Source document.
      *
-     * @return array{bytes: string, filter: string, length: int, found: bool} The 'found' flag is false when the
-     *         object holds no stream.
+     * @return TRawContentStream The 'found' flag is false when the object holds no stream.
      *
      * @throws ImportCorruptedSourceException
-     * @throws ImportUnsupportedFeatureException If a filter forbidden by the destination mode survives.
      */
-    private function extractSingleStream(string $objRef, SourceDocument $src): array
+    private function readContentStream(string $objRef, SourceDocument $src): array
     {
         $objData = $src->getObject($objRef);
-        // First pass: find the filter and the decode parameters from the stream dict.
         $filter = '';
-        $hasDecodeParms = false;
-        $earlyChange = 1;
+        $parms = null;
         foreach ($objData as $element) {
             if ($element[0] !== '<<' || !\is_array($element[1])) {
                 continue;
@@ -915,39 +928,149 @@ class ResourceCloner
                     continue;
                 }
 
-                $vArr = \is_array($valEl) ? $valEl : [];
-
                 $key = $keyEl[1];
                 if ($key === 'Filter') {
-                    $filter = $this->extractFilterToken($vArr);
+                    $filter = $this->extractFilterToken(\is_array($valEl) ? $valEl : []);
                     continue;
                 }
 
                 if ($key === 'DecodeParms' || $key === 'DP') {
-                    $hasDecodeParms = true;
-                    $earlyChange = $this->extractEarlyChange($vArr);
+                    $parms = $this->extractDecodeParms($valEl, $src);
                 }
             }
         }
-        // Second pass: find the stream bytes.
+
         foreach ($objData as $element) {
             if ($element[0] !== 'stream') {
                 continue;
             }
 
-            $rawVal = $element[1];
-            $raw = \is_string($rawVal) ? $rawVal : '';
-            $normalized = $this->normalizeStreamFilter($raw, $filter, $hasDecodeParms, $earlyChange);
+            return [
+                'bytes' => \is_string($element[1]) ? $element[1] : '',
+                'filter' => $filter,
+                'parms' => $parms,
+                'found' => true,
+            ];
+        }
 
+        return ['bytes' => '', 'filter' => '', 'parms' => null, 'found' => false];
+    }
+
+    /**
+     * Extract a single content stream.
+     *
+     * A stream without /DecodeParms keeps its raw bytes and /Filter (LZWDecode is
+     * re-encoded when the destination mode requires it). A stream with /DecodeParms
+     * is decoded to plain bytes, as the Form XObject dictionary does not carry them;
+     * when it cannot be decoded, it is dropped and counted.
+     *
+     * @param string         $objRef Object reference key.
+     * @param SourceDocument $src    Source document.
+     *
+     * @return TContentStream The 'found' flag is false when the object holds no stream.
+     *
+     * @throws ImportCorruptedSourceException
+     * @throws ImportUnsupportedFeatureException If a filter forbidden by the destination mode survives.
+     */
+    private function getSingleContentStream(string $objRef, SourceDocument $src): array
+    {
+        $raw = $this->readContentStream($objRef, $src);
+        if (!$raw['found']) {
+            return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => false, 'dropped' => 0];
+        }
+
+        if ($raw['parms'] === null) {
+            $normalized = $this->normalizeStreamFilter($raw['bytes'], $raw['filter']);
             return [
                 'bytes' => $normalized['bytes'],
                 'filter' => $normalized['filter'],
                 'length' => \strlen($normalized['bytes']),
                 'found' => true,
+                'dropped' => 0,
             ];
         }
 
-        return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => false];
+        $bytes = $this->decodeContentStream($raw);
+        if ($bytes === null) {
+            return ['bytes' => '', 'filter' => '', 'length' => 0, 'found' => true, 'dropped' => 1];
+        }
+
+        return ['bytes' => $bytes, 'filter' => '', 'length' => \strlen($bytes), 'found' => true, 'dropped' => 0];
+    }
+
+    /**
+     * Decode a content stream through its filter chain and decode parameters.
+     *
+     * @param TRawContentStream $raw Content stream read by readContentStream().
+     *
+     * @return string|null Plain bytes, or null when a filter of the chain cannot be applied.
+     */
+    private function decodeContentStream(array $raw): ?string
+    {
+        return $this->decodeFilterChain($raw['bytes'], $this->resolveFilterChain($raw['filter']), $raw['parms'] ?? []);
+    }
+
+    /**
+     * Convert a raw /DecodeParms token to the parameters of ObjFilter::decodeAll():
+     * one dictionary, or a list with one dictionary (or null) per filter.
+     *
+     * @param mixed          $token Raw parser token.
+     * @param SourceDocument $src   Source document.
+     *
+     * @return array<string, int>|list<array<string, int>|null>
+     */
+    private function extractDecodeParms(#[\SensitiveParameter] mixed $token, SourceDocument $src): array
+    {
+        return $this->getDecodeParmsValue($this->dict->parseValue($token), $src);
+    }
+
+    /**
+     * Convert a parsed /DecodeParms value: a dictionary, an array of them, or a reference to either.
+     *
+     * @param mixed          $value Parsed value.
+     * @param SourceDocument $src   Source document.
+     *
+     * @return array<string, int>|list<array<string, int>|null>
+     */
+    private function getDecodeParmsValue(mixed $value, SourceDocument $src): array
+    {
+        if (\is_string($value) && $value !== '') {
+            $items = $this->dict->resolveArray($value, $src);
+            if ($items !== []) {
+                $value = $items;
+            }
+        }
+
+        if (!\is_array($value) || $value === [] || !\array_is_list($value)) {
+            return $this->getNumericDecodeParms($value, $src);
+        }
+
+        return \array_map(fn(mixed $item): ?array => $item === null || $item === 'null'
+            ? null
+            : $this->getNumericDecodeParms($item, $src), $value);
+    }
+
+    /**
+     * Return the numeric entries of a /DecodeParms dictionary as integers,
+     * resolving an indirect reference.
+     *
+     * @param mixed          $value Parsed dictionary or reference string.
+     * @param SourceDocument $src   Source document.
+     *
+     * @return array<string, int>
+     */
+    private function getNumericDecodeParms(mixed $value, SourceDocument $src): array
+    {
+        try {
+            $dict = $this->dict->resolveDict($value, $src);
+        } catch (ImportCorruptedSourceException) {
+            return [];
+        }
+
+        return \array_map(
+            \intval(...),
+            \array_filter($dict, static fn(mixed $val): bool => \is_int($val) || \is_float($val) || \is_numeric($val)),
+        );
     }
 
     /**
@@ -1004,52 +1127,47 @@ class ResourceCloner
     }
 
     /**
-     * Decode and concatenate multiple content streams. An element that is not a reference
-     * string is skipped, as the other elements still carry content.
+     * Decode and concatenate multiple content streams, separated by a line feed.
+     * An element that is not a reference string is skipped, as the other elements
+     * still carry content. A stream that cannot be decoded is dropped and counted.
      *
      * @param array<int, mixed> $refs Array of reference values.
      * @param SourceDocument    $src  Source document.
      *
-     * @return array{bytes: string, filter: string, length: int, found: bool} The 'found' flag is true when at
-     *         least one element holds a stream.
+     * @return TContentStream The 'found' flag is true when at least one element holds a stream.
      *
      * @throws ImportCorruptedSourceException
-     * @throws ImportUnsupportedFeatureException If a filter forbidden by the destination mode survives.
      */
     private function concatenateStreams(array $refs, SourceDocument $src): array
     {
-        $combined = '';
+        $parts = [];
         $found = false;
-        $values = \array_values($refs);
-        $count = \count($values);
-        for ($idx = 0; $idx < $count; ++$idx) {
-            $refSlice = \array_slice($values, $idx, 1);
-            if (\count($refSlice) !== 1 || !\is_string($refSlice[0])) {
-                // Not a reference string: the other elements still carry content.
+        $dropped = 0;
+        // An element that is not a reference string is skipped: the other elements still carry content.
+        foreach (\array_filter($refs, \is_string(...)) as $ref) {
+            $raw = $this->readContentStream(SourceDocument::refToKey($ref), $src);
+            if (!$raw['found']) {
                 continue;
             }
 
-            $stream = $this->extractSingleStream(SourceDocument::refToKey($refSlice[0]), $src);
-            $found = $found || $stream['found'];
-            // When /Contents is an array, each stream can carry its own filter.
-            // Concatenate decoded bytes so the resulting Form stream is valid plain content.
-            $combined .= $this->decodeMultiContentStream($stream['bytes'], $stream['filter']) . ' ';
+            $found = true;
+            $bytes = $this->decodeContentStream($raw);
+            if ($bytes === null) {
+                ++$dropped;
+                continue;
+            }
+
+            $parts[] = $bytes;
         }
 
-        $bytes = \rtrim($combined);
-        return ['bytes' => $bytes, 'filter' => '', 'length' => \strlen($bytes), 'found' => $found];
-    }
-
-    /**
-     * Decode one content stream for multi-stream concatenation.
-     *
-     * Single-stream imports keep the original bytes and /Filter metadata. An
-     * array /Contents needs plain bytes, so decodable filters are applied; the
-     * original bytes are kept when decoding fails.
-     */
-    private function decodeMultiContentStream(string $bytes, string $filter): string
-    {
-        return $this->decodeFilterChain($bytes, $this->resolveFilterChain($filter), 1) ?? $bytes;
+        $bytes = \implode("\n", $parts);
+        return [
+            'bytes' => $bytes,
+            'filter' => '',
+            'length' => \strlen($bytes),
+            'found' => $found,
+            'dropped' => $dropped,
+        ];
     }
 
     /**
@@ -1090,9 +1208,9 @@ class ResourceCloner
             return ['bytes' => $bytes, 'filter' => $filter];
         }
 
-        $decoded = \count($chain) === 1 || !$hasDecodeParms
-            ? $this->decodeFilterChain($bytes, $chain, $earlyChange)
-            : null;
+        $decoded = \count($chain) === 1 || !$hasDecodeParms ? $this->decodeFilterChain($bytes, $chain, [
+                'EarlyChange' => $earlyChange,
+            ]) : null;
 
         if ($decoded !== null) {
             $flate = \gzcompress($decoded);
@@ -1114,15 +1232,14 @@ class ResourceCloner
     /**
      * Decode a stream through an ordered filter chain.
      *
-     * The /DecodeParms predictor stage is deliberately left out: the caller keeps
-     * the original /DecodeParms entry, which is applied when the stream is read back.
+     * The predictor stage is applied only when $parms declares one.
      *
-     * @param array<int, ?FilterType> $chain       Ordered filters, null for an unknown name.
-     * @param int                     $earlyChange LZWDecode /EarlyChange parameter.
+     * @param array<int, ?FilterType>  $chain Ordered filters, null for an unknown name.
+     * @param array<array-key, mixed>  $parms Decode parameters, as accepted by ObjFilter::decodeAll().
      *
      * @return string|null Decoded bytes, or null when a filter of the chain cannot be applied.
      */
-    private function decodeFilterChain(string $bytes, array $chain, int $earlyChange): ?string
+    private function decodeFilterChain(string $bytes, array $chain, array $parms): ?string
     {
         foreach ($chain as $type) {
             if (!\in_array($type, self::DECODABLE_FILTERS, true)) {
@@ -1132,43 +1249,10 @@ class ResourceCloner
 
         try {
             /** @var array<int, FilterType> $chain */
-            return (new ObjFilter())->decodeAll($chain, $bytes, ['EarlyChange' => $earlyChange]);
+            return (new ObjFilter())->decodeAll($chain, $bytes, $parms);
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    /**
-     * Read the /EarlyChange value from a parsed /DecodeParms token.
-     *
-     * @param mixed $token Raw parser token.
-     *
-     * @return int The declared value, or 1 (the PDF default) when absent.
-     */
-    private function extractEarlyChange(#[\SensitiveParameter] mixed $token): int
-    {
-        if (!\is_array($token) || ($token[0] ?? '') !== '<<' || !\is_array($token[1] ?? null)) {
-            return 1;
-        }
-
-        $pairs = \array_values($token[1]);
-        $cnt = \count($pairs);
-        for ($idx = 0; $idx < ($cnt - 1); $idx += 2) {
-            $pair = \array_values(\array_slice($pairs, $idx, 2));
-            if (\count($pair) !== 2 || !\is_array($pair[0]) || !\is_array($pair[1])) {
-                continue;
-            }
-
-            if (($pair[0][0] ?? '') !== '/' || ($pair[0][1] ?? '') !== 'EarlyChange') {
-                continue;
-            }
-
-            if (\is_numeric($pair[1][1] ?? null)) {
-                return (int) $pair[1][1];
-            }
-        }
-
-        return 1;
     }
 
     /**
