@@ -7,7 +7,6 @@ declare(strict_types=1);
  *
  * PDF/X-5 conformance example.
  *
- * @since       2026-04-25
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

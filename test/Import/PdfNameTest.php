@@ -3,7 +3,6 @@
 /**
  * PdfNameTest.php
  *
- * @since       2026-09-26
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

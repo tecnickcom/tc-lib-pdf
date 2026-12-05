@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * PageTemplateInterface.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ namespace Com\Tecnick\Pdf\Import;
  * Contract for an immutable value object representing a page imported as a
  * Form XObject.
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Document.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -32,7 +31,6 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  * PDF file structure: header, body, cross-reference table, trailer, incremental
  * revisions and output.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

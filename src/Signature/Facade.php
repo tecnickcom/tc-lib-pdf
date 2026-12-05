@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Facade.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -32,7 +31,6 @@ use Com\Tecnick\Pdf\Tcpdf;
  * @phpstan-import-type TSignTimeStamp from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TUserRights from \Com\Tecnick\Pdf\Base
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

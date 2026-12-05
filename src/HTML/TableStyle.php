@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * TableStyle.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Com\Tecnick\Pdf\HTML;
  *
  * HTML table cell borders, fill styles and transparency.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * CSS.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -28,7 +27,6 @@ use Com\Tecnick\Pdf\CSS\Specificity;
  *
  * CSS PDF class
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

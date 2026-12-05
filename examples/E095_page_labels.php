@@ -9,7 +9,6 @@ declare(strict_types=1);
  * numbered from 3, a roman numbered front matter, a prefix-only cover label and a
  * prefixed appendix. Each page states the label a viewer shows for it.
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

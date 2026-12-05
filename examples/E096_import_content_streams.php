@@ -12,7 +12,6 @@ declare(strict_types=1);
  * cannot be decoded. Each imported page is a single Form XObject content stream,
  * compressed with FlateDecode.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

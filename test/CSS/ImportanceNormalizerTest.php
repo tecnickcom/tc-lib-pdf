@@ -3,7 +3,6 @@
 /**
  * ImportanceNormalizerTest.php
  *
- * @since       2026-05-08
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

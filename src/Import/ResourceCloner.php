@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ResourceCloner.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -29,7 +28,6 @@ use Com\Tecnick\Pdf\Filter\FilterType;
  * using an ObjectMap for reference remapping. Returns serialized PDF object bytes.
  * Streams and strings are encrypted with the key of the destination document.
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

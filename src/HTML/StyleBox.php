@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * StyleBox.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * CSS style attribute parsing: background, size, alignment, box, border, table and
  * page break properties.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

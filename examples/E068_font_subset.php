@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E068_font_subset.php
  *
- * @since       2026-05-04
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

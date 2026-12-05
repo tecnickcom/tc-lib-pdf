@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * HybridProfile.php
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -30,7 +29,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * Each case supplies the payload file name, the XMP namespace URI, prefix,
  * extension schema name, version and document type required by that standard.
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

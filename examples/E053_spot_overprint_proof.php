@@ -19,7 +19,6 @@ declare(strict_types=1);
  *   knocking it out.
  * - Companion lib: tc-lib-color (spot/Lab color model), tc-lib-pdf-graph (rects, ExtGState).
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

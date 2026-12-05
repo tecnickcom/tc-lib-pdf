@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Selector.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Pdf\AsciiPattern;
  *
  * CSS selector matching against the HTML DOM.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -453,7 +451,10 @@ trait Selector
                     }
                     break;
                 case '>': // child of an element
-                    $ret = $this->isValidCSSSelectorForTag($dom, $dom[$key]['parent'], $selector);
+                    $parent = $dom[$key]['parent'] ?? null;
+                    if ($parent !== null) {
+                        $ret = $this->isValidCSSSelectorForTag($dom, $parent, $selector);
+                    }
                     break;
                 case '+': // immediately preceded by an element
                     $sibling = $this->getHTMLPreviousOpeningSibling($dom, $key);

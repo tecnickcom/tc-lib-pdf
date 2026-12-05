@@ -3,7 +3,6 @@
 /**
  * TestableHTMLLineProbe.php
  *
- * @since     2026-10-10
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -19,7 +18,6 @@ namespace Test;
 /**
  * Records the position and the width of every text line written.
  *
- * @since     2026-10-10
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

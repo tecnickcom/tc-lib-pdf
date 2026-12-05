@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E028_text_hyphenation.php
  *
- * @since       2026-04-26
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * SVG.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use TSVGStyle;
  *
  * SVG PDF class
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

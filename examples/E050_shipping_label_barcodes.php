@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Demonstrates a production-style shipping label with 1D and 2D barcodes,
  * quiet-zone padding, and human-readable tracking details.
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

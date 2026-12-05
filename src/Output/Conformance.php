@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Conformance.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -30,7 +29,6 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  * PDF/A, PDF/X and PDF/UA conformance checks, transparency detection and output
  * intents.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

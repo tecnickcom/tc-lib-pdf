@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * AFRelationship.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * Backed enum for the PDF/A-3 embedded file /AFRelationship value, as validated
  * by JavaScript::addEmbeddedFile().
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

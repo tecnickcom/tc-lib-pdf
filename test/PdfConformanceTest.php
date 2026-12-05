@@ -3,7 +3,6 @@
 /**
  * PdfConformanceTest.php
  *
- * @since       2026-07-17
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\PdfConformance;
 /**
  * PdfConformance enum test
  *
- * @since       2026-07-17
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

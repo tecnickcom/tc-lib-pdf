@@ -3,7 +3,6 @@
 /**
  * SignatureAppearanceModeTest.php
  *
- * @since       2026-07-17
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Signature\SignatureAppearanceMode;
 /**
  * SignatureAppearanceMode enum test
  *
- * @since       2026-07-17
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

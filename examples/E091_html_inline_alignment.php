@@ -9,7 +9,6 @@ declare(strict_types=1);
  * HTML lines made of several inline fragments, left-to-right and right-to-left. Each
  * case states the expected result.
  *
- * @since       2026-10-10
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

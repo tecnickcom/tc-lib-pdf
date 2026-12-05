@@ -3,7 +3,6 @@
 /**
  * HTMLNestedTableHeightTest.php
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Height estimates of table rows and keep-together blocks that contain nested tables.
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E009_signature_ltv.php
  *
- * @since       2026-04-21
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

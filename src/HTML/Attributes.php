@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Attributes.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  *
  * Presentational HTML attributes and default element styles.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -655,7 +653,7 @@ trait Attributes
             } else {
                 $parent = $node['parent'];
                 while (
-                    // @mago-expect analysis:redundant-isset-check
+                    // @mago-expect analysis:redundant-condition-given-docblock-type
                     isset($dom[$parent]['value'])
                     && !\in_array($dom[$parent]['value'], ['table', 'tablehead'], true)
                     && isset($dom[$parent]['parent'])
@@ -746,7 +744,7 @@ trait Attributes
             ) {
                 $tableParent = $parent;
                 while (
-                    // @mago-expect analysis:redundant-isset-check
+                    // @mago-expect analysis:redundant-condition-given-docblock-type
                     isset($dom[$tableParent]['value'])
                     && !\in_array($dom[$tableParent]['value'], ['table', 'tablehead'], true)
                     && isset($dom[$tableParent]['parent'])

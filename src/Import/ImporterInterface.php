@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ImporterInterface.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ namespace Com\Tecnick\Pdf\Import;
  * import implementation, so the Import\ classes can be extracted into a separate
  * tc-lib-pdf-import package without breaking the public API.
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

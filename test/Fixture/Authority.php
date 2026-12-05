@@ -3,7 +3,6 @@
 /**
  * Authority.php
  *
- * @since       2026-08-25
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

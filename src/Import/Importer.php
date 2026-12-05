@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Importer.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -28,7 +27,6 @@ use Com\Tecnick\Pdf\Encrypt\Encrypt as ObjEncrypt;
  * Orchestrates PDF import: loads source documents, resolves pages, clones resources,
  * builds Form XObjects, and registers them for deferred output via getOutImportedObjects().
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

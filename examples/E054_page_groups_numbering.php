@@ -17,7 +17,6 @@ declare(strict_types=1);
  * - Logical vs physical page numbering: inject visible Roman/Arabic labels
  *   via page header content while the PDF page object index remains 0-based.
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

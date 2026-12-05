@@ -10,7 +10,6 @@ declare(strict_types=1);
  * with a font resource. Each imported page is a Form XObject with a valid
  * /Resources dictionary.
  *
- * @since       2026-10-09
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

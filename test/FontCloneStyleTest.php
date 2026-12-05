@@ -3,7 +3,6 @@
 /**
  * FontCloneStyleTest.php
  *
- * @since       2026-07-12
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Test;
  * rather than reusing the one of the source font, so a style that is not already loaded is
  * rendered with its own glyphs and metrics.
  *
- * @since       2026-07-12
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E066_import_document_append.php
  *
- * @since       2026-05-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

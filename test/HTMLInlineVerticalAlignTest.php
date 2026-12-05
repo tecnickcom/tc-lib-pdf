@@ -3,7 +3,6 @@
 /**
  * HTMLInlineVerticalAlignTest.php
  *
- * @since       2026-11-29
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * the same in both, so every fragment is at the same position, except the shifted
  * content, which is moved by the expected offset.
  *
- * @since       2026-11-29
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

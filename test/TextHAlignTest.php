@@ -3,7 +3,6 @@
 /**
  * TextHAlignTest.php
  *
- * @since       2026-07-17
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\TextHAlign;
 /**
  * TextHAlign enum test
  *
- * @since       2026-07-17
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

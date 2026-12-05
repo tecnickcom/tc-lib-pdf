@@ -3,7 +3,6 @@
 /**
  * TcpdfTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Tcpdf Pdf class test
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

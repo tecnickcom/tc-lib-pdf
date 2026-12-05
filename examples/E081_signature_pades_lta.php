@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E081_signature_pades_lta.php
  *
- * @since       2026-07-15
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

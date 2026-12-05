@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * RtlInline.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Unicode\Data\Constant as UnicodeConstant;
  *
  * Right-to-left HTML inline run layout.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

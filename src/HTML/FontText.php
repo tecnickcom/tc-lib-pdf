@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * FontText.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Unicode\Data\Type as UnicodeType;
  *
  * HTML links, font selection and metrics, and text normalization.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

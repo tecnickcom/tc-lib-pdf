@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Text.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -33,7 +32,6 @@ use Com\Tecnick\Unicode\TextDirection;
  *
  * Text PDF data
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -2293,7 +2291,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
 
         // Register this MCID together with the page it was emitted on, so an element
         // whose text wraps across a page break maps each MCID to its real page.
-        if ($stackTop !== null) {
+        if ($stackTop !== null && isset($this->pdfuaStructStack[$stackTop])) {
             // Assign to the top open struct elem.
             $stackEntry = $this->pdfuaStructStack[$stackTop];
             $stackEntry['mcids'][] = $mcid;
@@ -3136,8 +3134,8 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
 
         $out = '';
 
-        // @mago-expect analysis:redundant-comparison
-        // @mago-expect analysis:redundant-logical-operation
+        // @mago-expect analysis:redundant-condition-given-docblock-type
+        // @mago-expect analysis:redundant-condition-given-docblock-type
         if ($shadow !== null && $shadow !== []) {
             if ($shadow['xoffset'] < 0) {
                 $posx += $shadow['xoffset'];
@@ -4978,8 +4976,8 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      */
     protected function getOutTextPosMatrix(string $raw, array $matrix = [1, 0, 0, 1, 0, 0]): string
     {
-        // @mago-expect analysis:impossible-condition
-        // @mago-expect analysis:redundant-comparison
+        // @mago-expect analysis:redundant-condition-given-docblock-type
+        // @mago-expect analysis:docblock-type-contradiction
         if (\count($matrix) !== 6) {
             return '';
         }

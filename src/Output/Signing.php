@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Signing.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -32,7 +31,6 @@ use OpenSSLAsymmetricKey;
  *
  * Digital signature fields, CMS signing, certificates and signature appearance.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

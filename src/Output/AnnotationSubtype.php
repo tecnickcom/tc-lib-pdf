@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * AnnotationSubtype.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  *
  * Annotation subtype entries, including form field widgets.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -239,8 +237,8 @@ trait AnnotationSubtype
             $out .= ' /IT /' . $annot['opt']['it'];
         }
 
-        // @mago-expect analysis:redundant-comparison
-        // @mago-expect analysis:redundant-logical-operation
+        // @mago-expect analysis:redundant-condition-given-docblock-type
+        // @mago-expect analysis:redundant-condition-given-docblock-type
         if (isset($annot['opt']['rd']) && \count($annot['opt']['rd']) === 4) {
             $l = $this->toPoints($annot['opt']['rd'][0]);
             $r = $this->toPoints($annot['opt']['rd'][1]);
@@ -628,8 +626,8 @@ trait AnnotationSubtype
                 $movie .= ' /F ' . $this->encrypt->escapeDataString($movieOpt['f'], $annot['n']);
             }
 
-            // @mago-expect analysis:redundant-comparison
-            // @mago-expect analysis:redundant-logical-operation
+            // @mago-expect analysis:redundant-condition-given-docblock-type
+            // @mago-expect analysis:redundant-condition-given-docblock-type
             if (\is_array($movieOpt['aspect'] ?? null) && \count($movieOpt['aspect']) === 2) {
                 $movie .= \sprintf(' /Aspect [%F %F]', $movieOpt['aspect'][0], $movieOpt['aspect'][1]);
             }
@@ -670,8 +668,8 @@ trait AnnotationSubtype
                 } elseif (\is_string($actionStart)) {
                     $action .= ' /Start ' . $this->encrypt->escapeDataString($actionStart, $annot['n']);
 
-                    // @mago-expect analysis:redundant-comparison
-                    // @mago-expect analysis:redundant-condition
+                    // @mago-expect analysis:redundant-condition-given-docblock-type
+                    // @mago-expect analysis:redundant-condition-given-docblock-type
                 } elseif (\count($actionStart) === 2) {
                     $action .= ' /Start [';
                     if (\is_numeric($actionStart[0])) {
@@ -691,8 +689,8 @@ trait AnnotationSubtype
                 } elseif (\is_string($actionDuration)) {
                     $action .= ' /Duration ' . $this->encrypt->escapeDataString($actionDuration, $annot['n']);
 
-                    // @mago-expect analysis:redundant-comparison
-                    // @mago-expect analysis:redundant-condition
+                    // @mago-expect analysis:redundant-condition-given-docblock-type
+                    // @mago-expect analysis:redundant-condition-given-docblock-type
                 } elseif (\count($actionDuration) === 2) {
                     $action .= ' /Duration [';
                     if (\is_numeric($actionDuration[0])) {
@@ -732,15 +730,15 @@ trait AnnotationSubtype
             }
 
             $fwscale = $actionOpt['fwscale'] ?? null;
-            // @mago-expect analysis:redundant-comparison
-            // @mago-expect analysis:redundant-logical-operation
+            // @mago-expect analysis:redundant-condition-given-docblock-type
+            // @mago-expect analysis:redundant-condition-given-docblock-type
             if (\is_array($fwscale) && \count($fwscale) === 2) {
                 $action .= ' /FWScale [' . (int) $fwscale[0] . ' ' . (int) $fwscale[1] . ']';
             }
 
             $fwposition = $actionOpt['fwposition'] ?? null;
-            // @mago-expect analysis:redundant-comparison
-            // @mago-expect analysis:redundant-logical-operation
+            // @mago-expect analysis:redundant-condition-given-docblock-type
+            // @mago-expect analysis:redundant-condition-given-docblock-type
             if (\is_array($fwposition) && \count($fwposition) === 2) {
                 $action .= \sprintf(' /FWPosition [%F %F]', $fwposition[0], $fwposition[1]);
             }
@@ -1244,8 +1242,8 @@ trait AnnotationSubtype
         }
 
         $matrix = $fixedPrint['matrix'] ?? null;
-        // @mago-expect analysis:redundant-comparison
-        // @mago-expect analysis:redundant-logical-operation
+        // @mago-expect analysis:redundant-condition-given-docblock-type
+        // @mago-expect analysis:redundant-condition-given-docblock-type
         if (\is_array($matrix) && \count($matrix) === 6) {
             $out .= \sprintf(
                 ' /Matrix [%F %F %F %F %F %F]',

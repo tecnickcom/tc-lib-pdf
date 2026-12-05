@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * TableLayout.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  *
  * HTML table buffers, grid, column widths and cell rendering.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

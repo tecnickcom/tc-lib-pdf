@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * StyleText.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * CSS style attribute parsing: display, position, font, list, text and spacing
  * properties.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

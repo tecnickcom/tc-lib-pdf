@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * InlineMetrics.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Com\Tecnick\Pdf\HTML;
  *
  * HTML inline line width, ascent and wrap measurements.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

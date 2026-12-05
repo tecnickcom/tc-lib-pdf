@@ -3,7 +3,6 @@
 /**
  * HTMLAttributeValueTest.php
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 /**
  * Character references in HTML attribute values.
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

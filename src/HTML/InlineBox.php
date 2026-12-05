@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * InlineBox.php
  *
- * @since     2026-12-05
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ namespace Com\Tecnick\Pdf\HTML;
  * Box model of decorated inline elements: the element that decorates a text
  * fragment, the start and end edges of its box, and the slices painted per line.
  *
- * @since     2026-12-05
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

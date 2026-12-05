@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E067_import_page_region_nup.php
  *
- * @since       2026-05-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

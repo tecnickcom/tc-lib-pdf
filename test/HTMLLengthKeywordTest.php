@@ -3,7 +3,6 @@
 /**
  * HTMLLengthKeywordTest.php
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -22,7 +21,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * CSS-wide keywords and keyword or invalid values of the HTML length properties and
  * attributes.
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

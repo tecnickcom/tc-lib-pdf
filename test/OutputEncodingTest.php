@@ -3,7 +3,6 @@
 /**
  * OutputEncodingTest.php
  *
- * @since     2026-11-21
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -19,7 +18,6 @@ namespace Test;
 /**
  * Encoding of link targets and form state names taken from HTML, SVG and the API.
  *
- * @since     2026-11-21
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * StructTree.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  *
  * PDF/UA logical structure tree.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -6,7 +6,6 @@
  * Sets LC_CTYPE to the test locale built by "make locale-fixture".
  * Used as auto_prepend_file by "make test-locale".
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

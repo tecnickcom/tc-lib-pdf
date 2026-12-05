@@ -3,7 +3,6 @@
 /**
  * PageLabelOutputTest.php
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * The /PageLabels entry of the document catalog.
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

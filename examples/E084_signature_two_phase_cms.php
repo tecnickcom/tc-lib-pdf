@@ -11,7 +11,6 @@ declare(strict_types=1);
  * request crosses the boundary as an array, so the two phases can run in separate
  * processes or requests.
  *
- * @since       2026-08-25
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E057_multisignature_incremental.php
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E026_text_rendering_modes.php
  *
- * @since       2026-04-26
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

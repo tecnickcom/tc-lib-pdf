@@ -24,7 +24,6 @@ declare(strict_types=1);
  * Text extraction is independent of the glyph names, so copying from the
  * rendered page returns the correct characters even when a glyph is missing.
  *
- * @since       2026-08-21
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -9,7 +9,6 @@ declare(strict_types=1);
  * chunks, each one continuing below the previous one with getLastHTMLCellEnd(). The
  * last page lists the row and page counts and the peak memory of each method.
  *
- * @since       2026-10-10
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

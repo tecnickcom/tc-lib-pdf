@@ -3,7 +3,6 @@
 /**
  * PdfaCoreFontGlyphNameTest.php
  *
- * @since       2026-08-21
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Unicode\Data\Encoding;
  * by name. A code whose declared encoding names a glyph the embedded program does not define is
  * drawn as .notdef, while its width and its ToUnicode mapping stay correct.
  *
- * @since       2026-08-21
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

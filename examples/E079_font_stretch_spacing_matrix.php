@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E079_font_stretch_spacing_matrix.php
  *
- * @since       2026-06-15
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

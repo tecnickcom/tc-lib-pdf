@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * TextHAlign.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ namespace Com\Tecnick\Pdf;
  * Backed enum for the horizontal alignment of text inside a cell: L (left),
  * C (center), R (right) or J (justify).
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

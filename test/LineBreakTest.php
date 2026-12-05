@@ -3,7 +3,6 @@
 /**
  * LineBreakTest.php
  *
- * @since     2026-10-10
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Line breaks after hyphens and inside words wider than the line.
  *
- * @since     2026-10-10
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

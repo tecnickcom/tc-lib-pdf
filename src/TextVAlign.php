@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * TextVAlign.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ namespace Com\Tecnick\Pdf;
  * C (center), B (bottom), A (center on font ascent), L (center on font
  * baseline) or D (center on font descent).
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

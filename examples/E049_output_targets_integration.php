@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Demonstrates routing one generated PDF to multiple output targets:
  * render, download, save, and MIME attachment payload.
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

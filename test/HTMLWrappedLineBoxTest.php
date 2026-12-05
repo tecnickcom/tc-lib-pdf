@@ -3,7 +3,6 @@
 /**
  * HTMLWrappedLineBoxTest.php
  *
- * @since       2026-11-29
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -20,7 +19,6 @@ namespace Test;
  * Line boxes of HTML text fragments that wrap over several lines next to text with
  * a different font size.
  *
- * @since       2026-11-29
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Tcpdf.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -38,7 +37,6 @@ use Com\Tecnick\Pdf\Signature\SignatureAppearanceMode;
  *
  * Tcpdf PDF class
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -835,8 +833,8 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
         string|ExternalSignatureEncoding $encoding = 'binary',
     ): string {
         $rangeCount = \count($byteRange);
-        // @mago-expect analysis:impossible-condition
-        // @mago-expect analysis:redundant-comparison
+        // @mago-expect analysis:redundant-condition-given-docblock-type
+        // @mago-expect analysis:docblock-type-contradiction
         if ($rangeCount !== 4) {
             throw new PdfException('Invalid ByteRange data');
         }

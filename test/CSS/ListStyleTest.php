@@ -3,7 +3,6 @@
 /**
  * ListStyleTest.php
  *
- * @since       2026-08-24
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

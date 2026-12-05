@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ImportCorruptedSourceException.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Com\Tecnick\Pdf\Import;
  *
  * Thrown when a source PDF appears malformed or cannot be parsed.
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

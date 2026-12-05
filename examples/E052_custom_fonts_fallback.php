@@ -19,7 +19,6 @@ declare(strict_types=1);
  *
  * Companion libraries: tc-lib-pdf-font, tc-lib-unicode, tc-lib-unicode-data.
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

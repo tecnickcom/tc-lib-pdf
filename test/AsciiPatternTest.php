@@ -3,7 +3,6 @@
 /**
  * AsciiPatternTest.php
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -22,7 +21,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * ASCII character sets and case-insensitive matching helpers.
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -3,7 +3,6 @@
 /**
  * CellBBoxHookTest.php
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -19,7 +18,6 @@ namespace Test;
 /**
  * The cell bounding box hook.
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -3,7 +3,6 @@
 /**
  * HTMLCSSBuildTest.php
  *
- * @since     2026-10-11
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -17,7 +16,6 @@ namespace Test;
 /**
  * Selector matching while the HTML DOM is built with a stylesheet.
  *
- * @since     2026-10-11
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

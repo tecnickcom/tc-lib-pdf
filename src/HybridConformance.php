@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * HybridConformance.php
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -30,7 +29,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * Not every level is defined by every profile: MINIMUM, BASIC WL and XRECHNUNG
  * belong to Factur-X and ZUGFeRD 2, while COMFORT belongs to ZUGFeRD 1.
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

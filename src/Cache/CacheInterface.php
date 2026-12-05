@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * CacheInterface.php
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -45,7 +44,6 @@ namespace Com\Tecnick\Pdf\Cache;
  * and when an implementation deserializes data it MUST disable object
  * restoration (e.g. unserialize($s, ['allowed_classes' => false])).
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

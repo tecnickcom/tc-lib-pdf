@@ -3,7 +3,6 @@
 /**
  * HTMLSubSupBaselineTest.php
  *
- * @since       2026-11-29
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * every fragment is at the same position, except the sub/sup content, which is moved
  * by the expected offset.
  *
- * @since       2026-11-29
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

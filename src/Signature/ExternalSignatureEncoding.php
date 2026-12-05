@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ExternalSignatureEncoding.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * Backed enum for the encoding of an externally-produced signature value passed
  * to Tcpdf::applyExternalSignature(): binary, base64 or hex.
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

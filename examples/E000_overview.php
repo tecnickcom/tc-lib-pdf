@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E000_overview.php
  *
- * @since       2017-05-08
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

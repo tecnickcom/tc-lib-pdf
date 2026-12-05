@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E056_encryption_cert_recipients.php
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

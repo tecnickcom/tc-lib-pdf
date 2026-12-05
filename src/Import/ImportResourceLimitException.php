@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ImportResourceLimitException.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Com\Tecnick\Pdf\Import;
  *
  * Thrown when a parsing limit of the source document prevents an object from being resolved.
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

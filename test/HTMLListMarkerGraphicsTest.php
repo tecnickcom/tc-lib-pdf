@@ -3,7 +3,6 @@
 /**
  * HTMLListMarkerGraphicsTest.php
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Graphics state of the vector list markers.
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

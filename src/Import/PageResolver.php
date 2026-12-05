@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * PageResolver.php
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ namespace Com\Tecnick\Pdf\Import;
  * with all inherited attributes (MediaBox, CropBox, Rotate, Resources …)
  * resolved for a 1-based page number.
  *
- * @since     2026-05-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

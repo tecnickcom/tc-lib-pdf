@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Appearance.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Pdf\Tcpdf;
  * Tcpdf::signature()->appearance(). It forwards to the existing appearance
  * methods on Tcpdf while returning $this for chaining.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -16,7 +16,6 @@ declare(strict_types=1);
  * - setLink() + page->addAnnotRef(): clickable rectangle annotations.
  * - setBookmark(): outline entries that drive the bookmark panel.
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -11,7 +11,6 @@ declare(strict_types=1);
  * a device colour space only when the output intent defines the same space, so
  * the operators follow the printing condition passed to setOutputIntent().
  *
- * @since       2026-04-25
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

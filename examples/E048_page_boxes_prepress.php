@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Demonstrates Media/Crop/Bleed/Trim/Art page boxes for print-oriented
  * workflows, plus visible guides for quick prepress validation.
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -12,7 +12,6 @@ declare(strict_types=1);
  * setGlobalCSS() and injected into every HTML rendering call, rounded
  * corners (border-radius) and the padding and border of inline boxes.
  *
- * @since       2026-05-08
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

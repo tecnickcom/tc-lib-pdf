@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * SignatureAppearanceMode.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * Backed enum for the signature widget appearance stream slot: N (normal),
  * R (rollover) or D (down), as validated by Tcpdf::setSignatureAppearanceStream().
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

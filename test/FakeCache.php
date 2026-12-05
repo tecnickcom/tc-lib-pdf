@@ -3,7 +3,6 @@
 /**
  * FakeCache.php
  *
- * @since       2026-06-16
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

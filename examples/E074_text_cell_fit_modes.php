@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Demonstrates getTextCell/addTextCell fit modes:
  * T, S, F and disabled behavior.
  *
- * @since       2026-05-19
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

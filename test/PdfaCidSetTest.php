@@ -3,7 +3,6 @@
 /**
  * PdfaCidSetTest.php
  *
- * @since       2026-11-02
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

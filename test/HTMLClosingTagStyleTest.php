@@ -3,7 +3,6 @@
 /**
  * HTMLClosingTagStyleTest.php
  *
- * @since     2026-10-11
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -18,7 +17,6 @@ namespace Test;
  * Style of HTML closing-tag nodes, the last line of a closing element and the font
  * of the fragments replayed for a table (caption and header rows).
  *
- * @since     2026-10-11
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

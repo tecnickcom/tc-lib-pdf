@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * HTML.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Com\Tecnick\Pdf;
  *
  * HTML PDF class
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -53,7 +51,12 @@ namespace Com\Tecnick\Pdf;
  *     BR: THTMLRadiusCorner,
  *     BL: THTMLRadiusCorner
  * }
- * @phpstan-type THTMLRadii array<string, array{0: float, 1: float}>
+ * @phpstan-type THTMLRadii array{
+ *     TL?: array{0: float, 1: float},
+ *     TR?: array{0: float, 1: float},
+ *     BR?: array{0: float, 1: float},
+ *     BL?: array{0: float, 1: float}
+ * }
  * @phpstan-type THTMLCornerMask array{TL: bool, TR: bool, BR: bool, BL: bool}
  * @phpstan-type THTMLTableCell array{
  *     cellx: float,

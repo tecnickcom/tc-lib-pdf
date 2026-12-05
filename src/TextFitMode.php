@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * TextFitMode.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ namespace Com\Tecnick\Pdf;
  * Backed enum for the text-cell auto-fit mode: '' disables auto-fit, otherwise
  * T, S or F select a fit strategy (see Text::normalizeTextCellFitMode()).
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

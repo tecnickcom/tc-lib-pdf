@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * FontSubsetCacheAdapter.php
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Pdf\Font\FontSubsetCacheInterface;
  * FontSubsetCacheInterface, so a single shared cache backend can also store
  * font subset programs.
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

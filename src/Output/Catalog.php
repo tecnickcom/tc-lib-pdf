@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Catalog.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -33,7 +32,6 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  * Document catalog, page labels, optional content, destinations, embedded files,
  * JavaScript and bookmarks.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

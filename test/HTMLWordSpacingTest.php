@@ -3,7 +3,6 @@
 /**
  * HTMLWordSpacingTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ use Com\Tecnick\Pdf\Tcpdf;
  * The text is written inside links: a link rectangle covers the drawn text of a
  * line, word spacing included.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

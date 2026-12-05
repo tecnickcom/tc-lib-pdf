@@ -3,7 +3,6 @@
 /**
  * HTMLBorderRadiusTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Tcpdf;
 /**
  * CSS border-radius: parsing, corner radii and rounded boxes of blocks and tables.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

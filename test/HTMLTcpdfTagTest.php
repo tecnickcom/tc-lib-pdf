@@ -3,7 +3,6 @@
 /**
  * HTMLTcpdfTagTest.php
  *
- * @since     2026-11-07
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -19,7 +18,6 @@ namespace Test;
 /**
  * TCPDF tags: signed payloads, objects laid out as image boxes and calls.
  *
- * @since     2026-11-07
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

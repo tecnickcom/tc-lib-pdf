@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * DisplayZoom.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ namespace Com\Tecnick\Pdf;
  * Backed enum for the named document zoom modes accepted by
  * Tcpdf::setDisplayMode() (in addition to a numeric zoom factor).
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

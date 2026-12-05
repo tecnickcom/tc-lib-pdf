@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ImageCacheAdapter.php
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ use Com\Tecnick\Pdf\Image\ImageCacheInterface;
  * ImageCacheInterface, so a single shared cache backend can also store
  * processed image data.
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

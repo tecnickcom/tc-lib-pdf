@@ -3,7 +3,6 @@
 /**
  * PdfUaStructParentsTest.php
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Tcpdf;
 /**
  * Page objects of tagged documents carry exactly one StructParents entry.
  *
- * @since       2026-11-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

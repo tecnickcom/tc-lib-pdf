@@ -3,7 +3,6 @@
 /**
  * HTMLGraphicsStateTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Tcpdf;
 /**
  * HTML cells leave the graphics state of the caller unchanged.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

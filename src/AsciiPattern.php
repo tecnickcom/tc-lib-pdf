@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * AsciiPattern.php
  *
- * @since     2026-11-20
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ namespace Com\Tecnick\Pdf;
  *
  * @internal
  *
- * @since     2026-11-20
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

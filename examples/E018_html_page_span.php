@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E018_html_page_span.php
  *
- * @since       2026-04-25
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

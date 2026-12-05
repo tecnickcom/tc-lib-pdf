@@ -3,7 +3,6 @@
 /**
  * TestableHTMLDOMProbe.php
  *
- * @since       2026-10-10
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

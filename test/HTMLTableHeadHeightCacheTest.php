@@ -3,7 +3,6 @@
 /**
  * HTMLTableHeadHeightCacheTest.php
  *
- * @since       2026-11-30
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -19,7 +18,6 @@ namespace Test;
 /**
  * Cached height estimates of repeated table heads.
  *
- * @since       2026-11-30
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

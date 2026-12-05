@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Demonstrates a remote/external signing workflow using a signature placeholder,
  * ByteRange hash export, and later CMS/PKCS#7 injection.
  *
- * @since       2026-05-28
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

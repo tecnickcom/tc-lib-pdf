@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E058_embedded_files_portfolio.php
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -10,7 +10,6 @@ declare(strict_types=1);
  * same input always produces the same bytes. The last page lists the time of
  * every page next to the expected one.
  *
- * @since       2026-10-09
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

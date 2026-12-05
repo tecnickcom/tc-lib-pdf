@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * SelectiveCacheInterface.php
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -29,7 +28,6 @@ namespace Com\Tecnick\Pdf\Cache;
  * when supports() returns true for its type; unsupported types are disabled
  * and the cache is never queried nor written for them.
  *
- * @since     2026-06-16
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -10,7 +10,6 @@ declare(strict_types=1);
  * (soft hyphen, zero width space and <wbr>). Each case is drawn in a frame and
  * states the expected result.
  *
- * @since       2026-10-09
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

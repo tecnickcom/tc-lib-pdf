@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * PdfName.php
  *
- * @since     2026-09-26
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ namespace Com\Tecnick\Pdf\Import;
  *
  * Serializes decoded PDF name objects (PDF 32000-1 7.3.5).
  *
- * @since     2026-09-26
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

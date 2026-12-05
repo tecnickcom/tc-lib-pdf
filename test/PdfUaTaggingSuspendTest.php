@@ -3,7 +3,6 @@
 /**
  * PdfUaTaggingSuspendTest.php
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Suspending PDF/UA tagging stops structure tagging and keeps the conformance rules.
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

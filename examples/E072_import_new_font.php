@@ -10,7 +10,6 @@ declare(strict_types=1);
  * 2. Convert it with tc-lib-pdf-font.
  * 3. Start a PDF page and render text using that imported font.
  *
- * @since       2026-05-06
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

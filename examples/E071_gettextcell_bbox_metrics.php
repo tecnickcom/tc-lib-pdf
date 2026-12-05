@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E071_gettextcell_bbox_metrics.php
  *
- * @since       2026-05-06
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

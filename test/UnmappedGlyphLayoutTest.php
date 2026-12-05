@@ -3,7 +3,6 @@
 /**
  * UnmappedGlyphLayoutTest.php
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Characters dropped for a missing glyph take no space in the text layout.
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

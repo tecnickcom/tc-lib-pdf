@@ -3,7 +3,6 @@
 /**
  * HTMLWrappedLinkAnnotationTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Tcpdf;
 /**
  * Every line of an HTML link that wraps gets its own link annotation.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

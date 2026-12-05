@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * LongTermValidation.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -34,7 +33,6 @@ use Com\Tecnick\Pdf\Sign\Timestamp\Config as TimestampConfig;
  *
  * Signature timestamps, document security store and validation data requests.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

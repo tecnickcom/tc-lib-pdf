@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * CacheType.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * Backed enum for the cacheable subsystem type. The backing value of each case
  * matches a CacheInterface::TYPE_* constant.
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

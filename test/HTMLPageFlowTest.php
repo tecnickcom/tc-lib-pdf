@@ -3,7 +3,6 @@
 /**
  * HTMLPageFlowTest.php
  *
- * @since     2026-10-10
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -20,7 +19,6 @@ namespace Test;
  * HTML content flowing over pages, table painting order and the state kept
  * between HTML calls.
  *
- * @since     2026-10-10
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -24,7 +24,6 @@ declare(strict_types=1);
  *   table       → Table     (tr → TR, th → TH, td → TD, caption → Caption)
  *   a           → Link
  *
- * @since       2026-04-25
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -11,7 +11,6 @@ declare(strict_types=1);
  * link has its own link annotation, so every line is clickable. Each case states
  * the expected result.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

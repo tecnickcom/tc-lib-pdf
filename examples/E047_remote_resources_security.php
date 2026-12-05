@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Demonstrates fileOptions host allowlisting and remote fetch controls while
  * keeping the default run deterministic (no network dependency required).
  *
- * @since       2026-05-01
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E078_htmlcell_page_margins.php
  *
- * @since       2026-06-14
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

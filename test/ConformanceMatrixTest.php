@@ -3,7 +3,6 @@
 /**
  * ConformanceMatrixTest.php
  *
- * @since       2026-08-31
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -28,7 +27,6 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
  * emitter, which is the only level at which requirements such as font embedding
  * or the presence of a structure tree are observable.
  *
- * @since       2026-08-31
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

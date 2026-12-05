@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * SelectorMatcher.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -32,7 +31,6 @@ namespace Com\Tecnick\Pdf\CSS;
  * ':only-child', ':nth-last-child()', ':empty') or that uses anything else is
  * rejected by compile(), so it applies to nothing rather than applying wrongly.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

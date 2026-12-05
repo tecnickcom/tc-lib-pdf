@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ListStyle.php
  *
- * @since     2026-08-24
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ namespace Com\Tecnick\Pdf\CSS;
  * equivalent CSS list-style-type keyword; CSS keywords are case-insensitive.
  * Counters outside the range of their counter style fall back to the decimal counter.
  *
- * @since     2026-08-24
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

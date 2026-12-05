@@ -3,7 +3,6 @@
 /**
  * RenderabilityScriptsTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @author      Nicola Asuni <info@tecnick.com>
  * @copyright   2002-2026 Nicola Asuni - Tecnick.com LTD

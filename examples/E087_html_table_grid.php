@@ -9,7 +9,6 @@ declare(strict_types=1);
  * different cell counts, row height estimates of spanning cells near the page
  * bottom, and explicit cell heights. Each case states the expected result.
  *
- * @since       2026-10-09
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

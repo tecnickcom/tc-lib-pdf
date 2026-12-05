@@ -9,7 +9,6 @@ declare(strict_types=1);
  * wraps over several lines: RTL runs in LTR paragraphs, LTR runs in RTL
  * paragraphs, truncation, page regions and HTML page splits.
  *
- * @since       2026-10-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * DictParser.php
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ namespace Com\Tecnick\Pdf\Import;
  * associative arrays. Indirect references are left as their raw string values
  * for lazy resolution by the caller.
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

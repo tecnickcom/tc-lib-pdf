@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * FontInspector.php
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -27,7 +26,6 @@ namespace Com\Tecnick\Pdf\Import;
  * embedded fonts accepts (ISO 19005-1 clause 6.3.4, ISO 19005-2 and
  * ISO 19005-3 clause 6.2.11.4.1).
  *
- * @since     2026-08-31
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

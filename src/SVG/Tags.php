@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Tags.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Pdf\AsciiPattern;
  *
  * SVG tag dispatch and the svg, g, a and filter elements.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

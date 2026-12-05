@@ -3,7 +3,6 @@
 /**
  * HTMLInlineBoxTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -22,7 +21,6 @@ use Com\Tecnick\Pdf\Tcpdf;
  * Box model of decorated inline elements: background of nested elements, padding
  * and border edges in the line, per-line slices of wrapped elements and rounded corners.
  *
- * @since       2026-12-05
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -3,7 +3,6 @@
 /**
  * HTMLLinearTimeTest.php
  *
- * @since     2026-11-07
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -23,7 +22,6 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 /**
  * HTML and CSS scanners: results and running time on large inputs.
  *
- * @since     2026-11-07
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

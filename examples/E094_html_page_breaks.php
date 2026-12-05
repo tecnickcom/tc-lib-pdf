@@ -9,7 +9,6 @@ declare(strict_types=1);
  * page-break-before inside a styled table, and the tcpdf pageBreak tag. Each case
  * states the expected result.
  *
- * @since       2026-10-10
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

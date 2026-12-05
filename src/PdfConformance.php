@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * PdfConformance.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ namespace Com\Tecnick\Pdf;
  * the empty string (no special conformance), a PDF/A level, a PDF/X profile or
  * a PDF/UA profile. The backing value is the lowercase mode identifier.
  *
- * @since     2026-07-17
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

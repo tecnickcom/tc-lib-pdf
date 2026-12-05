@@ -24,7 +24,6 @@ declare(strict_types=1);
  * The band height must be at least one text line tall; with a 12pt font (~4.9mm line height) a
  * 5mm band fits exactly one line, giving the finest (per-line) staircase.
  *
- * @since       2026-06-16
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

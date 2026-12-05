@@ -3,7 +3,6 @@
 /**
  * LocaleIndependenceTest.php
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
  *
  * The test locale classifies Latin-1 letters as alpha, U+00A0 as space, and maps i/I as in Turkish.
  *
- * @since       2026-11-20
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

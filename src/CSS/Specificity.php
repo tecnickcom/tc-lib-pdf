@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Specificity.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -26,7 +25,6 @@ namespace Com\Tecnick\Pdf\CSS;
  * - b = number of class selectors, attribute selectors, and pseudo-classes
  * - c = number of type selectors and pseudo-elements
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * BoxRadius.php
  *
- * @since     2026-12-05
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -24,7 +23,6 @@ namespace Com\Tecnick\Pdf\HTML;
  * CSS border-radius rules for HTML boxes: corner radii resolution and box drawing
  * through the rounded rectangle methods of the graph library.
  *
- * @since     2026-12-05
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

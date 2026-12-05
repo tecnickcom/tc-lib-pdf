@@ -7,7 +7,6 @@ declare(strict_types=1);
  *
  * Autoloader for Tecnick.com libraries
  *
- * @since       2015-03-04
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

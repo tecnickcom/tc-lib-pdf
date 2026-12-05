@@ -3,7 +3,6 @@
 /**
  * HybridProfileTest.php
  *
- * @since       2026-08-31
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\HybridProfile;
 /**
  * HybridProfile enum test
  *
- * @since       2026-08-31
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

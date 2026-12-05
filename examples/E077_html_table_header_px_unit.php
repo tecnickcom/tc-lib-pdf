@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E077_html_table_header_px_unit.php
  *
- * @since       2026-06-12
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

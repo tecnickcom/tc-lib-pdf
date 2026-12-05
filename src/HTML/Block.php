@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * Block.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Pdf\CSS\ListStyle;
  *
  * HTML block boxes, vertical spacing and PDF/UA structure elements.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

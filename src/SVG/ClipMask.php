@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * ClipMask.php
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ use Com\Tecnick\Pdf\AsciiPattern;
  *
  * SVG clip paths, clip functions and masks.
  *
- * @since     2002-08-03
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

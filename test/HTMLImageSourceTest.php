@@ -3,7 +3,6 @@
 /**
  * HTMLImageSourceTest.php
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -22,7 +21,6 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 /**
  * Data URI and SVG image sources of HTML images and list markers.
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

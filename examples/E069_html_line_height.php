@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E069_html_line_height.php
  *
- * @since       2026-04-27
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

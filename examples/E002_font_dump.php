@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E002_font_dump.php
  *
- * @since       2026-04-19
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -9,7 +9,6 @@ declare(strict_types=1);
  * addTextCell/getTextCell: first line offset, break opportunities
  * and text direction.
  *
- * @since       2026-08-21
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -3,7 +3,6 @@
 /**
  * HTMLLinkDescriptionTest.php
  *
- * @since       2002-08-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Tcpdf;
 /**
  * The /Contents of a link annotation is the accessible name of the link.
  *
- * @since       2026-12-03
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

@@ -3,7 +3,6 @@
 /**
  * TextVariationSequenceTest.php
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>
@@ -25,7 +24,6 @@ namespace Test;
  * A+FE01 and B+FE01 (A.vs1), A+FE02 (A.vs2), U+908A+E0100 (default) and
  * U+908A+E0101 (U+908A.vs1).
  *
- * @since     2026-11-02
  * @category  Library
  * @package   Pdf
  * @author    Nicola Asuni <info@tecnick.com>

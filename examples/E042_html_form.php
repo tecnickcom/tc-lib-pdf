@@ -5,7 +5,6 @@ declare(strict_types=1);
 /**
  * E042_html_form.php
  *
- * @since       2017-05-08
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

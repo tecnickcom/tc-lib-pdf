@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Visual inspection sheet for the subsetting mode of fonts used through the
  * text, HTML and SVG renderers in a document that does not subset by default.
  *
- * @since       2026-10-09
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>

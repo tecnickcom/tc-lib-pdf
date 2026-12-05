@@ -3,7 +3,6 @@
 /**
  * PageTransparencyGroupTest.php
  *
- * @since       2026-06-19
  * @category    Library
  * @package     Pdf
  * @author      Nicola Asuni <info@tecnick.com>
