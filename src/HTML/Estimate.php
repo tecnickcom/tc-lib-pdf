@@ -225,11 +225,12 @@ trait Estimate
         $savedDom = $hrc['dom'];
         $savedAncestorCache = $hrc['ancestorcache'] ?? [];
         $savedLabelForCache = $hrc['labelforcache'] ?? null;
+        $savedIdCache = $hrc['idcache'] ?? null;
         $hrc['dom'] = $dom;
         $hrc['ancestorcache'] = [];
         $savedInheritCache = $hrc['inheritcache'] ?? [];
         $hrc['inheritcache'] = [];
-        unset($hrc['labelforcache']);
+        unset($hrc['labelforcache'], $hrc['idcache']);
 
         foreach (\array_keys($dom) as $key) {
             $elm = $this->getHTMLDOMNode($dom, $key);
@@ -283,9 +284,12 @@ trait Estimate
         $hrc['dom'] = $savedDom;
         $hrc['ancestorcache'] = $savedAncestorCache;
         $hrc['inheritcache'] = $savedInheritCache;
-        unset($hrc['labelforcache']);
+        unset($hrc['labelforcache'], $hrc['idcache']);
         if ($savedLabelForCache !== null) {
             $hrc['labelforcache'] = $savedLabelForCache;
+        }
+        if ($savedIdCache !== null) {
+            $hrc['idcache'] = $savedIdCache;
         }
 
         return $height;
@@ -584,11 +588,12 @@ trait Estimate
         $savedDom = $hrc['dom'];
         $savedAncestorCache = $hrc['ancestorcache'] ?? [];
         $savedLabelForCache = $hrc['labelforcache'] ?? null;
+        $savedIdCache = $hrc['idcache'] ?? null;
         $hrc['dom'] = $dom;
         $hrc['ancestorcache'] = [];
         $savedInheritCache = $hrc['inheritcache'] ?? [];
         $hrc['inheritcache'] = [];
-        unset($hrc['labelforcache']);
+        unset($hrc['labelforcache'], $hrc['idcache']);
 
         $height = 0.0;
         foreach (\array_keys($dom) as $key) {
@@ -618,9 +623,12 @@ trait Estimate
         $hrc['dom'] = $savedDom;
         $hrc['ancestorcache'] = $savedAncestorCache;
         $hrc['inheritcache'] = $savedInheritCache;
-        unset($hrc['labelforcache']);
+        unset($hrc['labelforcache'], $hrc['idcache']);
         if ($savedLabelForCache !== null) {
             $hrc['labelforcache'] = $savedLabelForCache;
+        }
+        if ($savedIdCache !== null) {
+            $hrc['idcache'] = $savedIdCache;
         }
         $this->restoreHTMLCallerFontState($callerfont);
 

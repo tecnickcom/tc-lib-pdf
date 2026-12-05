@@ -403,12 +403,6 @@ trait TableStyle
                 return '';
             }
 
-            if ($alpha < 1.0) {
-                // A translucent state is now active: flag it so the enclosing
-                // cell can restore an opaque alpha before it ends.
-                $this->htmlTranslucentAlphaEmitted = true;
-            }
-
             return $this->graph->getAlpha($alpha, 'Normal', $alpha);
         } catch (\Throwable) {
             return '';

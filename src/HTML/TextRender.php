@@ -39,6 +39,7 @@ use Com\Tecnick\Unicode\Data\Constant as UnicodeConstant;
  * @phpstan-import-type THTMLAttrib from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type TextLinePos from \Com\Tecnick\Pdf\Text
+ * @phpstan-import-type TBBox from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type THTMLTextLine from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLTextRender from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
@@ -1364,38 +1365,195 @@ trait TextRender
             return null;
         }
 
+        return $this->renderHTMLTextSplitLine(
+            $hrc,
+            $key,
+            $justifySplit,
+            $lineWordSpacing,
+            $text,
+            $forcedir,
+            $breakoutPrefix,
+            $tpx,
+            $tpy,
+            $tpw,
+            $tph,
+            $appendFragment,
+        );
+    }
+
+    /**
+     * Split a non-justified text fragment with CSS word spacing that overflows the
+     * current line, word spacing included, and render each part on its own line,
+     * so that every line keeps the word spacing. Returns the produced PDF code, or
+     * null when no split applies.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param-out THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     * @param string $text Normalized fragment text.
+     * @param string $halign Horizontal alignment.
+     * @param bool $customJustify Whether the line uses custom word-spacing justification.
+     * @param float $remainingWidth Remaining width on the current line.
+     * @param string $forcedir Forced text direction ('R' or '').
+     * @param string $breakoutPrefix PDF code emitted by an earlier page break.
+     * @param float $tpx Abscissa of upper-left corner.
+     * @param float $tpy Ordinate of upper-left corner.
+     * @param float $tpw Width.
+     * @param float $tph Height.
+     * @param ?callable(string):void $appendFragment Optional block-buffer flush sink.
+     *
+     * @return ?string PDF code when handled, or null to continue normal flow.
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws PdfException
+     * @throws \Throwable
+     */
+    protected function splitHTMLTextWordSpacingOverflow(
+        array &$hrc,
+        int $key,
+        string $text,
+        string $halign,
+        bool $customJustify,
+        float $remainingWidth,
+        string $forcedir,
+        string $breakoutPrefix,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        ?callable $appendFragment = null,
+    ): ?string {
+        $wordSpacing = $this->getHTMLWordSpacing($hrc, $key);
+        if (
+            $halign === 'J'
+            || $customJustify
+            || $wordSpacing <= 0.0
+            || \trim($text) === ''
+            || $this->getHTMLWhiteSpaceMode($hrc, $key) === 'nowrap'
+            || $this->isHTMLPreLikeWhiteSpaceMode($hrc, $key)
+            || !$this->hasHTMLTextBreakOpportunity($hrc, $key, $text)
+        ) {
+            return null;
+        }
+
+        $split = $this->splitHTMLSpacedFirstLine($text, $forcedir, $remainingWidth, $wordSpacing);
+        if ($split === null) {
+            return null;
+        }
+
         $storedElm = $hrc['dom'][$key] ?? null;
         $origElm = $this->getHTMLDOMNode($hrc['dom'], $key);
         if ($storedElm === null || $origElm === null) {
             return '';
         }
 
-        $headElm = $origElm;
-        $headElm['value'] = $justifySplit[0];
-        $hrc['dom'][$key] = $headElm;
-        // The head is a complete justified line of this single node; its temporary
-        // one-line value would make the forward run scan misread the next sibling as
-        // sharing this line. Measure the head's ascent from its own font only.
-        $prevNoLookahead = $hrc['cellctx']['lineascentnolookahead'];
-        $hrc['cellctx']['lineascentnolookahead'] = true;
-        $prevHeadWordSpacing = $this->htmlJustifyHeadWordSpacing;
-        $this->htmlJustifyHeadWordSpacing = $lineWordSpacing;
-        $prevTrailWordSeparator = $this->htmlTrailWordSeparator;
-        $this->htmlTrailWordSeparator = $justifySplit[2];
+        // Each line is found from a bounded prefix of the remaining text and rendered
+        // on its own; the last part follows the normal flow.
+        $out = $breakoutPrefix;
+        $rest = $text;
+        $prevTextBaseDir = $this->htmlTextBaseDir;
         try {
-            $headOut = $this->parseHTMLText($hrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
+            while ($split !== null) {
+                $out .= $this->renderHTMLTextSplitHead(
+                    $hrc,
+                    $key,
+                    $origElm,
+                    $split[0],
+                    $split[2],
+                    null,
+                    $tpx,
+                    $tpy,
+                    $tpw,
+                    $tph,
+                    $appendFragment,
+                );
+                $rest = $split[1];
+                $this->htmlTextBaseDir = $this->getHTMLTextBaseDir($text, $forcedir);
+                $lineStart = $this->resolveHTMLTextLineStart($hrc, $origElm, $tpx, $tpw);
+                $split = $this->splitHTMLSpacedFirstLine($rest, $forcedir, $lineStart['remaining'], $wordSpacing);
+            }
+
+            $tailElm = $origElm;
+            $tailElm['value'] = $rest;
+            $hrc['dom'][$key] = $tailElm;
+            $out .= $this->parseHTMLText($hrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
         } finally {
-            $this->htmlJustifyHeadWordSpacing = $prevHeadWordSpacing;
-            $this->htmlTrailWordSeparator = $prevTrailWordSeparator;
-            $hrc['cellctx']['lineascentnolookahead'] = $prevNoLookahead;
+            $this->htmlTextBaseDir = $prevTextBaseDir;
+            $hrc['dom'][$key] = $storedElm;
         }
 
-        $linebottom = $hrc['cellctx']['linebottom'] > 0 ? $hrc['cellctx']['linebottom'] : 0.0;
-        $tpy = \max($tpy + $this->getCurrentHTMLLineAdvance($hrc, $key), $linebottom);
-        $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
+        return $out;
+    }
+
+    /**
+     * Render the first line of a split text fragment on the current line and the
+     * rest from the start of the next line.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param-out THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     * @param array{0: string, 1: string, 2: bool} $split Head, tail, and true when a
+     *        word separator ends the head.
+     * @param float $headWordSpacing Word spacing that justifies the head.
+     * @param string $text Fragment text.
+     * @param string $forcedir Forced text direction ('R' or '').
+     * @param string $breakoutPrefix PDF code emitted by an earlier page break.
+     * @param float $tpx Abscissa of upper-left corner.
+     * @param float $tpy Ordinate of upper-left corner.
+     * @param float $tpw Width.
+     * @param float $tph Height.
+     * @param ?callable(string):void $appendFragment Optional block-buffer flush sink.
+     *
+     * @return string PDF code.
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws PdfException
+     * @throws \Throwable
+     */
+    protected function renderHTMLTextSplitLine(
+        array &$hrc,
+        int $key,
+        array $split,
+        float $headWordSpacing,
+        string $text,
+        string $forcedir,
+        string $breakoutPrefix,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        ?callable $appendFragment,
+    ): string {
+        $storedElm = $hrc['dom'][$key] ?? null;
+        $origElm = $this->getHTMLDOMNode($hrc['dom'], $key);
+        if ($storedElm === null || $origElm === null) {
+            return '';
+        }
+
+        $headOut = $this->renderHTMLTextSplitHead(
+            $hrc,
+            $key,
+            $origElm,
+            $split[0],
+            $split[2],
+            $headWordSpacing,
+            $tpx,
+            $tpy,
+            $tpw,
+            $tph,
+            $appendFragment,
+        );
 
         $tailElm = $origElm;
-        $tailElm['value'] = $justifySplit[1];
+        $tailElm['value'] = $split[1];
         $hrc['dom'][$key] = $tailElm;
         $prevTextBaseDir = $this->htmlTextBaseDir;
         $this->htmlTextBaseDir = $this->getHTMLTextBaseDir($text, $forcedir);
@@ -1408,6 +1566,73 @@ trait TextRender
         $hrc['dom'][$key] = $storedElm;
 
         return $breakoutPrefix . $headOut . $tailOut;
+    }
+
+    /**
+     * Render one line of a split text fragment as the value of its node, then move
+     * the cursor to the start of the next line. The node value is left set to the line.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param-out THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     * @param THTMLAttrib $origElm Text node.
+     * @param string $head Line text.
+     * @param bool $separator True when a word separator ends the line.
+     * @param ?float $headWordSpacing Word spacing that justifies the line, or null.
+     * @param float $tpx Abscissa of upper-left corner.
+     * @param float $tpy Ordinate of upper-left corner.
+     * @param float $tpw Width.
+     * @param float $tph Height.
+     * @param ?callable(string):void $appendFragment Optional block-buffer flush sink.
+     *
+     * @return string PDF code.
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws PdfException
+     * @throws \Throwable
+     */
+    protected function renderHTMLTextSplitHead(
+        array &$hrc,
+        int $key,
+        array $origElm,
+        string $head,
+        bool $separator,
+        ?float $headWordSpacing,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        ?callable $appendFragment,
+    ): string {
+        $headElm = $origElm;
+        $headElm['value'] = $head;
+        $hrc['dom'][$key] = $headElm;
+        // The head is a complete line of this single node; its temporary one-line
+        // value would make the forward run scan misread the next sibling as sharing
+        // this line. Measure the head's ascent from its own font only.
+        $prevNoLookahead = $hrc['cellctx']['lineascentnolookahead'];
+        $hrc['cellctx']['lineascentnolookahead'] = true;
+        $prevHeadWordSpacing = $this->htmlJustifyHeadWordSpacing;
+        $this->htmlJustifyHeadWordSpacing = $headWordSpacing;
+        $prevTrailWordSeparator = $this->htmlTrailWordSeparator;
+        $this->htmlTrailWordSeparator = $separator;
+        try {
+            $headOut = $this->parseHTMLText($hrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
+        } finally {
+            $this->htmlJustifyHeadWordSpacing = $prevHeadWordSpacing;
+            $this->htmlTrailWordSeparator = $prevTrailWordSeparator;
+            $hrc['cellctx']['lineascentnolookahead'] = $prevNoLookahead;
+        }
+
+        $linebottom = $hrc['cellctx']['linebottom'] > 0 ? $hrc['cellctx']['linebottom'] : 0.0;
+        $tpy = \max($tpy + $this->getCurrentHTMLLineAdvance($hrc, $key), $linebottom);
+        $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
+
+        return $headOut;
     }
 
     /**
@@ -1737,7 +1962,13 @@ trait TextRender
         }
 
         $lastWidth = $this->toUnit($last['totwidth']);
-        $trail = $this->measureHTMLInlineLineMetrics($hrc, $key + 1, \max(0.0, $width - $lastWidth))['width'];
+        $trail = $this->measureHTMLInlineLineMetrics(
+            $hrc,
+            $key + 1,
+            \max(0.0, $width - $lastWidth),
+            0.0,
+            true,
+        )['width'];
 
         return $this->toPoints($trail);
     }
@@ -1800,7 +2031,7 @@ trait TextRender
                 // while preserving center/right alignment on wrapped continuation lines.
                 $renderAlign = $halign === 'R' ? 'r' : 'c';
             } elseif ($fragmentWidth <= ($remainingWidth + self::WIDTH_TOLERANCE)) {
-                $lineMetrics = $this->measureHTMLInlineLineMetrics($hrc, $currentkey, $availableWidth);
+                $lineMetrics = $this->measureHTMLInlineLineMetrics($hrc, $currentkey, $availableWidth, 0.0, true);
                 $lineWidth = $lineMetrics['width'];
                 $runWidth = $this->measureHTMLInlineRunWidth($hrc, $currentkey, $lineOffset);
                 $hasFollowingInline = $runWidth > ($fragmentWidth + self::WIDTH_TOLERANCE);
@@ -2069,6 +2300,27 @@ trait TextRender
         );
         if ($justifyOut !== null) {
             return $justifyOut;
+        }
+
+        // A run with CSS word spacing that wraps is rendered one line at a time, so
+        // that every line keeps the word spacing.
+        $spacingOut = $this->splitHTMLTextWordSpacingOverflow(
+            $hrc,
+            $key,
+            $text,
+            $halign,
+            $justification['custom'],
+            $line['remaining'],
+            $forcedir,
+            $breakoutPrefix,
+            $tpx,
+            $tpy,
+            $tpw,
+            $tph,
+            $appendFragment,
+        );
+        if ($spacingOut !== null) {
+            return $spacingOut;
         }
 
         $render = $this->layoutHTMLTextFragment(
@@ -2743,7 +2995,9 @@ trait TextRender
             $isInlineBlockParent,
         );
 
-        $this->addHTMLLinkAnnotation($hrc, $bbox['x'], $bbox['y'], $bbox['w'], $bbox['h']);
+        foreach ($this->getHTMLTextLinkBoxes($bbox, $wrapped) as $linkBox) {
+            $this->addHTMLLinkAnnotation($hrc, $linkBox['x'], $linkBox['y'], $linkBox['w'], $linkBox['h']);
+        }
 
         if ($wrapped) {
             // Re-anchor the line cursor to the last visual line produced by the
@@ -2789,6 +3043,31 @@ trait TextRender
             $tph,
             $appendFragment,
         );
+    }
+
+    /**
+     * Return the link areas of the last rendered text fragment: one per line for a
+     * wrapped fragment, otherwise the fragment box widened to the drawn width of its
+     * line, word spacing included.
+     *
+     * @param TBBox $bbox Bounding box of the fragment.
+     * @param bool $wrapped True when the fragment wrapped.
+     *
+     * @return list<TBBox>
+     */
+    protected function getHTMLTextLinkBoxes(array $bbox, bool $wrapped): array
+    {
+        $lines = $this->htmlTextLineBBoxes;
+        if ($wrapped && \count($lines) > 1) {
+            return $lines;
+        }
+
+        if (\count($lines) === 1) {
+            $line = $lines[0];
+            $bbox['w'] = \max($bbox['w'], $line['x'] + $line['w'] - $bbox['x']);
+        }
+
+        return [$bbox];
     }
 
     /**
@@ -2861,6 +3140,8 @@ trait TextRender
         // A fragment that starts mid-line follows the text already placed at its left.
         $this->textOffsetFromLeft = $midLine;
         $glyphLines = $this->textGlyphLines;
+        $prevLineBBoxes = $this->textLineBBoxes;
+        $this->textLineBBoxes = [];
         try {
             $textout = $this->getTextCell(
                 $text,
@@ -2889,6 +3170,8 @@ trait TextRender
                 $forcedir,
             );
         } finally {
+            $this->htmlTextLineBBoxes = $this->textLineBBoxes;
+            $this->textLineBBoxes = $prevLineBBoxes;
             $this->htmlRenderSoftHyphen = $prevSoftHyphen;
             $this->textLeadSeparator = $prevLeadSeparator;
             $this->textTrailSeparator = $prevTrailSeparator;

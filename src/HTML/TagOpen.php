@@ -165,18 +165,21 @@ trait TagOpen
                 ? $elm['attribute']['href']
                 : '';
 
+        $desc = '';
         if ($this->isTaggedMode() && $href !== '') {
+            // aria-labelledby and aria-label replace the link content, so they are also the /Alt.
+            [$desc, $explicit] = $this->getHTMLLinkName($hrc, $key);
             $this->beginStructElem(
                 'Link',
                 $this->page->getPageId(),
-                null,
+                $explicit ? $desc : null,
                 [],
                 false,
                 $this->getHTMLStructLang($hrc['dom'], $key),
             );
         }
 
-        $this->pushHTMLLink($hrc, $href);
+        $this->pushHTMLLink($hrc, $href, $desc);
 
         return '';
     }

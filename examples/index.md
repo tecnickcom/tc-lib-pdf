@@ -32,7 +32,7 @@ Index of the runnable examples bundled with tc-lib-pdf.
 - [E027_annotations.php](E027_annotations.php): Matrix of the supported annotation subtypes.
 - [E028_text_hyphenation.php](E028_text_hyphenation.php): Hyphenation behavior in justified HTML text.
 - [E029_xobject_template.php](E029_xobject_template.php): Reusable Form XObject template example with clipping and transparency.
-- [E030_svg.php](E030_svg.php): SVG rendering showcase using bundled SVG samples, including the regression sheets for paths and text, for the style cascade, opacity, units and clipping, and for stylesheets, group opacity, dashes and the use element.
+- [E030_svg.php](E030_svg.php): SVG rendering showcase using bundled SVG samples, including the regression sheets for paths and text, for the style cascade, opacity, units and clipping, and for stylesheets, group opacity, dashes and the use element, and for the origin of the root viewBox.
 - [E031_html_features.php](E031_html_features.php): HTML and CSS parsing and layout feature showcase.
 - [E032_html_lists.php](E032_html_lists.php): Supported HTML list-style and list-item CSS variations.
 - [E033_geometric_transformations.php](E033_geometric_transformations.php): Geometric transforms including scaling, translation, rotation, skewing, mirroring, and reflection.
@@ -98,3 +98,5 @@ Index of the runnable examples bundled with tc-lib-pdf.
 - [E093_html_large_table.php](E093_html_large_table.php): A large HTML table written in one `addHTMLCell()` call and in chunks continued with `getLastHTMLCellEnd()`, with the page count and the peak memory of each method.
 - [E094_html_page_breaks.php](E094_html_page_breaks.php): Page breaks requested by the HTML content: `page-break-before` on a row of a styled table and on a paragraph, and the tcpdf `pageBreak` tag, with the expected result of each case.
 - [E095_page_labels.php](E095_page_labels.php): Page labels shown by PDF viewers in place of the physical page numbers: a prefix-only cover label, roman numbered front matter, a body numbered from 3 and a prefixed appendix, each page stating its expected label.
+- [E096_import_content_streams.php](E096_import_content_streams.php): Import of pages whose content is stored as an array of FlateDecode streams, with a PNG predictor, with abbreviated, per-filter and indirect decode parameters, and with a stream that cannot be decoded, from a source PDF built inline; each imported page is one compressed Form XObject stream.
+- [E097_html_wrapped_links.php](E097_html_wrapped_links.php): HTML links that wrap over several lines (one text run, justified, centered, starting and ending mid-line, with inline markup, right-to-left), with one link annotation per line, each case stating its expected result.

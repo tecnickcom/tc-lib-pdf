@@ -41,6 +41,7 @@ namespace Com\Tecnick\Pdf;
  * @phpstan-import-type TCellBound from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TTextDims from \Com\Tecnick\Pdf\Font\Stack
  * @phpstan-import-type TFontMetric from \Com\Tecnick\Pdf\Font\Stack
+ * @phpstan-import-type TBBox from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TBidiLevels from \Com\Tecnick\Pdf\Text
  * @phpstan-import-type TAnnotOpts from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TRefUnitValues from \Com\Tecnick\Pdf\Base
@@ -341,7 +342,7 @@ namespace Com\Tecnick\Pdf;
  *     'bcellctx': array<int, THTMLTableCellContext>,
  *     'blockbuf': array<int, THTMLBlockBuf>,
  *     'pageout'?: array<int, array{pid: int, out: string}>,
- *     'linkstack': array<int, string>,
+ *     'linkstack': array<int, array{href: string, desc: string}>,
  *     'listack': array<int, array{
  *         originx: float,
  *         maxwidth: float
@@ -351,6 +352,7 @@ namespace Com\Tecnick\Pdf;
  *     'dom': array<int, THTMLDOMNode>,
  *     'ancestorcache'?: array<string, array<int, int>>,
  *     'labelforcache'?: array<string, list<int>>,
+ *     'idcache'?: array<string, int>,
  *     'inheritcache'?: array<string, array<int, string>>,
  *     'theadheightcache'?: array<string, float>,
  * }
@@ -462,6 +464,14 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected bool $htmlRenderSoftHyphen = false;
 
     /**
+     * Bounding boxes of the lines with glyphs of the last text fragment written by
+     * renderHTMLTextCell().
+     *
+     * @var list<TBBox>
+     */
+    protected array $htmlTextLineBBoxes = [];
+
+    /**
      * DOM keys of the elements of the current HTML rendering that opened a structure
      * element to carry their language.
      *
@@ -516,14 +526,6 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * complete line, so it keeps the word spacing measured on the whole fragment.
      */
     protected ?float $htmlJustifyHeadWordSpacing = null;
-
-    /**
-     * Set to true while rendering an HTML cell once a translucent (alpha < 1)
-     * graphics state has been emitted. It lets addHTMLCell() restore an opaque
-     * alpha at the end of the cell so the transparency does not leak into later
-     * operations (e.g. raw graph primitives that do not manage alpha themselves).
-     */
-    protected bool $htmlTranslucentAlphaEmitted = false;
 
     /**
      * Index of the font stack entry pushed by the last HTML font switch, or -1.
@@ -810,6 +812,11 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * Number of slim node views kept by getHTMLDOMNode().
      */
     protected const HTML_DOM_VIEW_CACHE_SIZE = 16;
+
+    /**
+     * Initial length in bytes of the text prefix measured to split a line with word spacing.
+     */
+    protected const HTML_SPACED_SPLIT_PREFIX = 128;
 
     /**
      * Tokens of the suffix of a compound selector: classes, ids, attribute selectors

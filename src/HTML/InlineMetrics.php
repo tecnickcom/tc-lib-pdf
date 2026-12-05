@@ -125,6 +125,10 @@ trait InlineMetrics
      * Measure width and spacing metadata for the next visual inline line.
      *
      * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $startkey First DOM array key of the line.
+     * @param float $maxwidth Width available for the line.
+     * @param float $wordspacing Word spacing added to every space of the line.
+     * @param bool $nodeSpacing True to add the CSS word spacing of each text node.
      *
      * @return array{width: float, spaces: int, wrapped: bool}
      *
@@ -136,6 +140,7 @@ trait InlineMetrics
         int $startkey,
         float $maxwidth,
         float $wordspacing = 0.0,
+        bool $nodeSpacing = false,
     ): array {
         if ($maxwidth <= 0.0) {
             return ['width' => 0.0, 'spaces' => 0, 'wrapped' => false];
@@ -218,7 +223,13 @@ trait InlineMetrics
                     break;
                 }
             }
-            $chunk = $this->splitHTMLInlineFirstLine($text, $node['dir'] === 'rtl' ? 'R' : '', $remaining);
+            $nodews = $nodeSpacing ? $this->getHTMLWordSpacing($hrc, $key) : 0.0;
+            $chunk = $this->splitHTMLInlineSpacedFirstLine(
+                $text,
+                $node['dir'] === 'rtl' ? 'R' : '',
+                $remaining,
+                $nodews,
+            );
             if ($chunk === null) {
                 continue;
             }
@@ -230,7 +241,7 @@ trait InlineMetrics
             }
 
             $firstLineTotalWidth = $firstline['totwidth'];
-            $chunkwidth = $this->toUnit($firstLineTotalWidth);
+            $chunkwidth = $this->toUnit($firstLineTotalWidth) + ((int) $firstline['spaces'] * $nodews);
             $nextspaces = $spaces + (int) $firstline['spaces'];
             $lineOverflows =
                 $linewidth > 0.0
@@ -523,6 +534,110 @@ trait InlineMetrics
         }
 
         return [$head, $tail, $tailpos > $headchars && $this->isWrapWordSeparator($ordarr[$headchars] ?? null)];
+    }
+
+    /**
+     * Split the first line off a text fragment written with word spacing, with the
+     * word spacing included in the line width. Only a prefix of the text that ends at
+     * a space and extends past the first line is measured. Returns the same parts as
+     * splitHTMLJustifyFirstLine(), or null when the text fits or no head fits.
+     *
+     * @param string $text        Text fragment.
+     * @param string $forcedir    Forced text direction ('R' or '').
+     * @param float  $maxwidth    Width available for the first line.
+     * @param float  $wordspacing Word spacing added to each space.
+     *
+     * @return ?array{0: string, 1: string, 2: bool}
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function splitHTMLSpacedFirstLine(
+        string $text,
+        string $forcedir,
+        float $maxwidth,
+        float $wordspacing,
+    ): ?array {
+        $textlen = \strlen($text);
+        $len = self::HTML_SPACED_SPLIT_PREFIX;
+        while ($len < $textlen) {
+            $cut = \strrpos(\substr($text, 0, $len), ' ');
+            if ($cut !== false && $cut > 0) {
+                $split = $this->splitHTMLSpacedTextFirstLine(
+                    \substr($text, 0, $cut),
+                    $forcedir,
+                    $maxwidth,
+                    $wordspacing,
+                );
+                if ($split !== null) {
+                    return [$split[0], $split[1] . \substr($text, $cut), $split[2]];
+                }
+            }
+
+            $len *= 2;
+        }
+
+        return $this->splitHTMLSpacedTextFirstLine($text, $forcedir, $maxwidth, $wordspacing);
+    }
+
+    /**
+     * Split the first line off a whole text fragment written with word spacing (see
+     * splitHTMLSpacedFirstLine()).
+     *
+     * @param string $text        Text fragment.
+     * @param string $forcedir    Forced text direction ('R' or '').
+     * @param float  $maxwidth    Width available for the first line.
+     * @param float  $wordspacing Word spacing added to each space.
+     *
+     * @return ?array{0: string, 1: string, 2: bool}
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function splitHTMLSpacedTextFirstLine(
+        string $text,
+        string $forcedir,
+        float $maxwidth,
+        float $wordspacing,
+    ): ?array {
+        $prevSpacing = $this->textSplitWordSpacing;
+        $this->textSplitWordSpacing = $this->toPoints($wordspacing);
+        try {
+            return $this->splitHTMLJustifyFirstLine($text, $forcedir, $maxwidth);
+        } finally {
+            $this->textSplitWordSpacing = $prevSpacing;
+        }
+    }
+
+    /**
+     * Split a text fragment at the remaining line width as splitHTMLInlineFirstLine(),
+     * with the word spacing included in the line width.
+     *
+     * @param string $text Text fragment.
+     * @param string $forcedir 'R' to force right-to-left text, or ''.
+     * @param float $remaining Remaining line width.
+     * @param float $wordspacing Word spacing added to each space.
+     *
+     * @return ?array{0: ?TextLinePos, 1: string, 2: int}
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function splitHTMLInlineSpacedFirstLine(
+        string $text,
+        string $forcedir,
+        float $remaining,
+        float $wordspacing,
+    ): ?array {
+        $prevSpacing = $this->textSplitWordSpacing;
+        $this->textSplitWordSpacing = $this->toPoints($wordspacing);
+        try {
+            $chunk = $this->splitHTMLInlineFirstLine($text, $forcedir, $remaining);
+        } finally {
+            $this->textSplitWordSpacing = $prevSpacing;
+        }
+
+        return $chunk;
     }
 
     /**

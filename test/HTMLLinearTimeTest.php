@@ -330,6 +330,53 @@ class HTMLLinearTimeTest extends TestUtil
     }
 
     /**
+     * The ids of aria-labelledby are resolved through a map built once per DOM, kept
+     * over a table head measurement and rebuilt for another DOM.
+     *
+     * @throws \Throwable
+     */
+    public function testLinkLabelledByName(): void
+    {
+        $obj = new TestableHTML();
+        $dom = $obj->exposeGetHTMLDOM(
+            '<span id="l1">First</span> <a href="#top" aria-labelledby="l1">x</a>'
+            . ' <span id="l2">Second</span> <a href="#top" aria-labelledby="l2 nope l1">y</a>'
+            . ' <span id="l1">Duplicate</span>',
+        );
+        $names = [];
+        foreach ($dom as $key => $node) {
+            if ($node['value'] !== 'a' || !$node['opening']) {
+                continue;
+            }
+
+            $names[] = $obj->exposeGetHTMLLinkNameWithDom($dom, $key);
+        }
+
+        $this->assertSame(
+            [
+                ['First',        true],
+                ['Second First', true],
+            ],
+            $names,
+        );
+        $idcache = $obj->exposeGetHTMLRenderContext()['idcache'] ?? [];
+        $this->assertSame(['l1', 'l2'], \array_keys($idcache));
+
+        $this->initFontAndPage($obj);
+        $obj->exposeEstimateHTMLTableHeadHeight('<table><tr><th id="l1">Head</th></tr></table>');
+        $this->assertSame($idcache, $obj->exposeGetHTMLRenderContext()['idcache'] ?? []);
+
+        $other = $obj->exposeGetHTMLDOM('<span id="l1">Other</span> <a href="#top" aria-labelledby="l1">x</a>');
+        foreach ($other as $key => $node) {
+            if ($node['value'] !== 'a' || !$node['opening']) {
+                continue;
+            }
+
+            $this->assertSame(['Other', true], $obj->exposeGetHTMLLinkNameWithDom($other, $key));
+        }
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testInheritedTextProperty(): void

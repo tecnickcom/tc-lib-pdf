@@ -470,6 +470,20 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     protected int $textGlyphLines = 0;
 
     /**
+     * Bounding boxes of the lines with glyphs written by outTextLines(), in writing
+     * order; the width includes the word spacing. Recorded only when the list is not null.
+     *
+     * @var ?list<TBBox>
+     */
+    protected ?array $textLineBBoxes = null;
+
+    /**
+     * Word spacing in internal points that splitLines() adds to each space of a line
+     * when it fits the words on the line.
+     */
+    protected float $textSplitWordSpacing = 0.0;
+
+    /**
      * Horizontal alignment of the text line being written, used to place the width
      * difference between a page number alias and its value:
      * L = none (the line gets shorter), C = half before the line, R = all before the line,
@@ -2653,7 +2667,19 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
                 $i === $lastline && $jlast,
             );
 
-            $align_pwidth = $line_dim['totwidth'];
+            [$jwidth, $line_ws, $wordSpacingWidth] = $this->getTextLineJustification(
+                $data,
+                $halign,
+                $wordspacing,
+                $cell_width,
+                $i,
+                $i < $lastline || !$jlast,
+            );
+
+            // The line is aligned with its drawn width, word spacing included.
+            $align_pwidth = $wordSpacingWidth
+                ? $this->toPoints($jwidth)
+                : $line_dim['totwidth'] + $this->toPoints($data['spaces'] * $line_ws);
             if ($i === $lastline && $i > 0 && ($line_halign === 'C' || $line_halign === 'R')) {
                 $align_pwidth += $this->textLastLineTrail;
             }
@@ -2665,15 +2691,6 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
                 $line_halign,
                 static::ZEROCELL,
             ));
-
-            [$jwidth, $line_ws, $wordSpacingWidth] = $this->getTextLineJustification(
-                $data,
-                $halign,
-                $wordspacing,
-                $cell_width,
-                $i,
-                $i < $lastline || !$jlast,
-            );
 
             // The separators of an RTL line are written in visual order, as its glyphs:
             // the trailing one at the left and the leading one at the right.
@@ -2728,6 +2745,14 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             $line_posx = $posx;
             $bbox = $this->getTextLineBBox($txt_posx, $line_posy, $line_txt !== '');
             $this->addTextLinesBBox($tbox, $bbox, $line_txt !== '');
+            if ($this->textLineBBoxes !== null && $line_txt !== '') {
+                $this->textLineBBoxes[] = [
+                    'x' => $bbox['x'],
+                    'y' => $bbox['y'],
+                    'w' => $jwidth > 0 ? $jwidth : $bbox['w'] + ($data['spaces'] * $line_ws),
+                    'h' => $bbox['h'],
+                ];
+            }
             $line_posy = $bbox['y'] + $bbox['h'] + $fontascent + $linespace;
         }
 
@@ -3591,7 +3616,8 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
                 $curwidth += $soft_hyphen_width;
             }
 
-            $overline = $curwidth > ($line_width + self::LINE_FIT_EPSILON);
+            $lineSpacing = ($data['spaces'] - $prev_spaces) * $this->textSplitWordSpacing;
+            $overline = ($curwidth + $lineSpacing) > ($line_width + self::LINE_FIT_EPSILON);
 
             // The previous word can end the current line only when it is on it,
             // otherwise moving back would not advance the line start.
@@ -3721,7 +3747,8 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             break;
         }
 
-        if (!$hasExplicitLineBreak && $dimTotWidth <= ($line_width + self::LINE_FIT_EPSILON)) {
+        $dimWidth = $dimTotWidth + ($dimSpaces * $this->textSplitWordSpacing);
+        if (!$hasExplicitLineBreak && $dimWidth <= ($line_width + self::LINE_FIT_EPSILON)) {
             return [
                 'pos' => 0,
                 'chars' => $dimChars,

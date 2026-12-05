@@ -92,6 +92,7 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         unset(
             $this->testhrc['ancestorcache'],
             $this->testhrc['labelforcache'],
+            $this->testhrc['idcache'],
             $this->testhrc['inheritcache'],
             $this->testhrc['theadheightcache'],
         );
@@ -972,6 +973,23 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         $this->setExposeDOM($dom);
 
         return $this->getHTMLLabelTextForControl($this->testhrc, $key);
+    }
+
+    /**
+     * @phpstan-param array<int, THTMLDOMNode> $dom
+     *
+     * @return array{string, bool}
+     *
+     * @throws \Throwable
+     */
+    public function exposeGetHTMLLinkNameWithDom(array $dom, int $key): array
+    {
+        $this->initExposeRenderContextIfNeeded();
+        if ($this->testhrc['dom'] !== $dom) {
+            $this->setExposeDOM($dom);
+        }
+
+        return $this->getHTMLLinkName($this->testhrc, $key);
     }
 
     /**
