@@ -64,6 +64,12 @@ class ImportanceNormalizer
             'border-bottom-color',
             'border-left-color',
         ],
+        'border-radius' => [
+            'border-top-left-radius',
+            'border-top-right-radius',
+            'border-bottom-right-radius',
+            'border-bottom-left-radius',
+        ],
         'margin' => [
             'margin-top',
             'margin-right',

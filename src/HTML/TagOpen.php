@@ -1929,6 +1929,11 @@ trait TagOpen
             'valign' => \strtolower(\trim($elm['valign'])),
             'buffer' => '',
         ];
+        $radius = $elm['border-radius'] ?? null;
+        if ($radius !== null && !$table['collapse']) {
+            $bcellctx[\array_key_last($bcellctx)]['radius'] = $radius;
+        }
+
         if (($table['frag'] ?? null) !== null) {
             // A cell of a row split over the pages keeps one buffer per part of the row.
             $lastcell = \array_key_last($bcellctx);

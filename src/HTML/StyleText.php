@@ -132,6 +132,7 @@ trait StyleText
 
         // Borders and table border model.
         $this->parseHTMLStyleBorderProperties($dom, $key, $parentkey);
+        $this->parseHTMLStyleBorderRadiusProperties($dom, $key, $parentkey);
         $this->parseHTMLStyleKeywordProperty($dom, $key, $parentkey, 'caption-side', ['top', 'bottom']);
         $this->parseHTMLStyleKeywordProperty($dom, $key, $parentkey, 'table-layout', ['auto', 'fixed']);
         $this->parseHTMLStyleKeywordProperty($dom, $key, $parentkey, 'empty-cells', ['show', 'hide']);

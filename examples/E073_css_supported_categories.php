@@ -8,8 +8,9 @@ declare(strict_types=1);
  * Demonstrates the major CSS feature categories supported by tc-lib-pdf,
  * including table/float/clear interaction, CSS shorthand inherit propagation,
  * fieldset and inline-block element styling, overflow-wrap, complex
- * CSS selector combinators, and a global base stylesheet registered once via
- * setGlobalCSS() and injected into every HTML rendering call.
+ * CSS selector combinators, a global base stylesheet registered once via
+ * setGlobalCSS() and injected into every HTML rendering call, rounded
+ * corners (border-radius) and the padding and border of inline boxes.
  *
  * @since       2026-05-08
  * @category    Library
@@ -1335,6 +1336,72 @@ $html = <<<HTML
       document; the override line is green, confirming document rules win over the global base
       on equal specificity.
     </p>
+
+    <div class="page-break"></div>
+    <h2>27) Rounded corners and inline boxes</h2>
+    <p><code>border-radius</code> (one to four values, <code>/</code> for elliptical corners, and the four
+    longhands) rounds the background and border of blocks, table cells and inline elements. Inline elements
+    also reserve their horizontal padding and border widths in the line.</p>
+    <style>
+    .rc-goal { font-size: 8pt; color: #666; margin: 1pt 0 4pt 0; }
+    .rc-chip { padding: 0.3mm 1.8mm; border-radius: 1.6mm; font-size: 9pt; }
+    .rc-ok { background-color: rgba(30, 150, 70, 0.22); color: #145a2a; }
+    .rc-wait { background-color: #fde9b8; color: #7a5200; }
+    .rc-stop { background-color: #c8323c; color: #ffffff; }
+    .rc-tag { background-color: #e4ecf7; border: 0.2mm solid #4a6c9b; padding: 0.3mm 1.5mm; border-radius: 1.2mm; }
+    .rc-narrow { width: 80mm; }
+    .rc-mark { background-color: #fff1d6; border: 0.25mm solid #c98a1b; padding: 0 1mm; border-radius: 1.5mm; }
+    .rc-rtl { font-family: dejavusans; background-color: #e9e3f6; color: #3b2a66; padding: 0.3mm 2mm; border-radius: 2mm; }
+    .rc-note { border: 0.3mm solid #5a7d9a; background-color: #f2f7fb; padding: 3mm; border-radius: 3mm; margin: 2mm 0; }
+    .rc-bubble { background-color: #dff3ea; padding: 3mm; border-radius: 4mm 4mm 4mm 0; margin: 2mm 0; width: 90mm; }
+    .rc-banner { background-color: #26415f; color: #ffffff; padding: 2mm 6mm; border-radius: 8mm / 3mm; margin: 2mm 0; text-align: center; }
+    .rc-dot { width: 20mm; height: 20mm; background-color: #e07a2e; border-radius: 50%; margin: 2mm 0; }
+    .rc-split { border-style: solid; border-width: 0.8mm; border-color: #c0392b #2471a3 #1e8449 #b7950b; border-radius: 4mm; padding: 3mm; margin: 2mm 0; }
+    table.rc-sep { border-collapse: separate; border-spacing: 1.5mm; }
+    table.rc-col { border-collapse: collapse; }
+    table.rc-sep td, table.rc-col td { background-color: #eef2f7; border: 0.3mm solid #7b8da3; border-radius: 2mm; padding: 1.5mm; }
+    </style>
+
+    <h3>Status chips</h3>
+    <p>Pipeline summary: <span class="rc-chip rc-ok">build passing</span>, then
+    <span class="rc-chip rc-wait">awaiting review</span> on the merge request.<br />
+    The release job reports <span class="rc-chip rc-stop">deploy blocked</span> until the checks are green.</p>
+    <p class="rc-goal">Visual goal: rounded chips with side padding; the words after each chip start after its padding.</p>
+
+    <h3>Nested markup</h3>
+    <p>Latest tag: <span class="rc-tag">release <b>v3.2</b> <i>tagged</i></span> on the main branch.</p>
+    <p class="rc-goal">Visual goal: one continuous rounded box behind the plain, bold and italic words.</p>
+
+    <h3>Wrapped inline box</h3>
+    <div class="rc-narrow">
+      <p>The changelog notes that <span class="rc-mark">the cache layer now keeps compiled templates between
+      requests and drops them as soon as the source file changes</span> without a restart.</p>
+    </div>
+    <p class="rc-goal">Visual goal: the phrase is boxed line by line; the first line has the rounded start, the last
+    line the rounded end, and each box ends with the text of its line.</p>
+
+    <h3>Right-to-left chip</h3>
+    <p>Interface language: <span class="rc-rtl" dir="rtl">עברית</span> selected.</p>
+    <p class="rc-goal">Visual goal: the Hebrew word sits in a rounded, padded chip.</p>
+
+    <h3>Blocks</h3>
+    <div class="rc-note">Maintenance window: the build agents restart on Sunday at 02:00 UTC.</div>
+    <div class="rc-bubble">Reviewer: the migration looks good, please squash the fixup commits.</div>
+    <div class="rc-banner">Version 3.2 is available</div>
+    <div class="rc-dot"></div>
+    <div class="rc-split">Border with a different colour on each side and rounded corners.</div>
+    <p class="rc-goal">Visual goal: a rounded note card, a bubble with a square bottom-left corner, an elliptical
+    banner, a circle and a card whose side colours meet in the middle of each corner.</p>
+
+    <h3>Tables</h3>
+    <table class="rc-sep">
+      <tr><td>separate</td><td>queue: 4 jobs</td><td>agents: 3 idle</td></tr>
+    </table>
+    <table class="rc-col">
+      <tr><td>collapse</td><td>queue: 4 jobs</td><td>agents: 3 idle</td></tr>
+    </table>
+    <p class="rc-goal">Visual goal: the cells of the separated table are rounded; in the collapsed table
+    <code>border-radius</code> has no effect.</p>
     HTML;
 
 // Register a global base stylesheet applied to every HTML rendering call.

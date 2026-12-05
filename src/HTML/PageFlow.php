@@ -35,6 +35,8 @@ namespace Com\Tecnick\Pdf\HTML;
  *
  * @phpstan-import-type THTMLRowSegment from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLTableState from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  */
 trait PageFlow
@@ -298,7 +300,11 @@ trait PageFlow
                     $bstyles,
                     $fillstyle,
                     $content,
+                    $this->getHTMLBlockBufferRadii($blk, $partialHeight, false),
                 );
+                if (isset($blk['radius'])) {
+                    $blk['split'] = true;
+                }
             } else {
                 $rendered = $content;
             }
@@ -335,6 +341,7 @@ trait PageFlow
         foreach ($tableStack as $tidx => $table) {
             $cellspacing = $table['cellspacingv'];
             $table['originy'] = $tpy;
+            $table['framecontinued'] = true;
             $table['captiontopy'] = $tpy;
             $table['rowtop'] = $tpy + $cellspacing;
             $table['rowheight'] = 0.0;
@@ -850,6 +857,13 @@ trait PageFlow
             $fills = '';
             $borders = '';
             foreach ($table['cells'] as $cell) {
+                $radii = $this->getHTMLSlicedRadii(
+                    $cell['radius'] ?? null,
+                    $cell['cellw'],
+                    $height,
+                    $seg > 0,
+                    $seg < $last,
+                );
                 $fills .= $this->renderHTMLTableCell(
                     $cell['cellx'] + $dx,
                     $top,
@@ -860,6 +874,7 @@ trait PageFlow
                     [],
                     $cell['fillstyle'],
                     ($cell['segbuffers'] ?? [])[$seg] ?? '',
+                    $radii,
                 );
                 $borders .= $this->renderHTMLTableCellBorders(
                     $cell['cellx'] + $dx,
@@ -867,6 +882,7 @@ trait PageFlow
                     $cell['cellw'],
                     $height,
                     $this->sliceHTMLCellBorderStyles($cell['bstyles'], $seg > 0, $seg < $last),
+                    $radii,
                 );
             }
 
@@ -895,6 +911,7 @@ trait PageFlow
             $dx = $lastseg['rx'] - $first['rx'];
             $table['originx'] += $dx;
             $table['originy'] = $lastseg['tabletop'];
+            $table['framecontinued'] = true;
             $table['captiontopy'] = $lastseg['tabletop'];
             $table['regionoffset'] += $dx;
             $hrc['cellctx']['originx'] += $dx;
@@ -1067,6 +1084,7 @@ trait PageFlow
 
             $table['originx'] += $dx;
             $table['originy'] = $tpy;
+            $table['framecontinued'] = true;
             $table['captiontopy'] = $tpy;
             $table['rowtop'] = $tpy + $table['cellspacingv'];
             foreach ($table['rowspans'] as $sidx => $span) {
@@ -1186,6 +1204,7 @@ trait PageFlow
             return '';
         }
 
+        $continued = $top !== null || ($table['framecontinued'] ?? false);
         $top ??= $table['originy'];
         $height = \max(0.0, \max($bottom, $table['rowtop']) - $top);
         $styles = $this->getHTMLTableCellBorderStyles($hrc, $table['domkey']);
@@ -1203,6 +1222,45 @@ trait PageFlow
             $styles,
             null,
             '',
+            $this->getHTMLTableFrameRadii($hrc, $table, $height, $continued, false),
+        );
+    }
+
+    /**
+     * Return the corner radii of a part of a table frame: the top corners on the first
+     * part, the bottom corners on the part that closes the table. Tables with collapsed
+     * borders have square corners.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param THTMLTableState $table Table state.
+     * @param float $height Frame part height.
+     * @param bool $continued True when the part continues the table from a previous page.
+     * @param bool $closing True for the part that closes the table.
+     *
+     * @return THTMLRadii
+     */
+    protected function getHTMLTableFrameRadii(
+        array &$hrc,
+        array $table,
+        float $height,
+        bool $continued,
+        bool $closing,
+    ): array {
+        if ($table['collapse'] || $table['domkey'] < 0) {
+            return [];
+        }
+
+        $node = $this->getHTMLDOMNode($hrc['dom'], $table['domkey']);
+        if ($node === null) {
+            return [];
+        }
+
+        return $this->getHTMLSlicedRadii(
+            $node['border-radius'] ?? null,
+            $table['width'],
+            $height,
+            $continued,
+            !$closing,
         );
     }
 
@@ -1409,6 +1467,7 @@ trait PageFlow
                 $tablebstyles,
                 null,
                 '',
+                $this->getHTMLTableFrameRadii($hrc, $table, $tableheight, $table['framecontinued'] ?? false, false),
             );
         }
 
@@ -1438,6 +1497,8 @@ trait PageFlow
         $partbottom = $table['rowtop'] - $table['cellspacingv'];
         foreach ($table['rowspans'] as $sidx => $cell) {
             $height = \max(0.0, $partbottom - $cell['rowtop']);
+            $continued = $cell['continued'] ?? false;
+            $radii = $this->getHTMLSlicedRadii($cell['radius'] ?? null, $cell['cellw'], $height, $continued, true);
             $parts .= $this->renderHTMLTableCell(
                 $cell['cellx'],
                 $cell['rowtop'],
@@ -1448,13 +1509,15 @@ trait PageFlow
                 [],
                 $cell['fillstyle'],
                 $cell['buffer'],
+                $radii,
             );
             $partborders .= $this->renderHTMLTableCellBorders(
                 $cell['cellx'],
                 $cell['rowtop'],
                 $cell['cellw'],
                 $height,
-                $this->sliceHTMLCellBorderStyles($cell['bstyles'], $cell['continued'] ?? false, true),
+                $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, true),
+                $radii,
             );
             $cell['buffer'] = '';
             $cell['continued'] = true;

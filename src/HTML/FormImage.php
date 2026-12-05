@@ -684,6 +684,14 @@ trait FormImage
             return '';
         }
 
+        // The pending start edges of the elements opened before the image are placed ahead of it.
+        $lead = $this->getHTMLInlinePendingStart($hrc);
+        if ($lead > 0.0) {
+            $tpx += $lead;
+            $tpw = \max(0.0, $tpw - $lead);
+            $this->startHTMLInlineBoxes($hrc, -1);
+        }
+
         // Vertical alignment: top/middle/bottom (default)
         $valign = isset($attr['align']) && \is_string($attr['align']) ? \strtolower(\trim($attr['align'])) : 'bottom';
         $font = $this->getHTMLFontMetric($hrc, $key);

@@ -78,6 +78,7 @@ trait InlineMetrics
                     break;
                 }
 
+                $runwidth += $this->getHTMLInlineTagEdge($hrc, $key, $node);
                 continue;
             }
 
@@ -183,6 +184,12 @@ trait InlineMetrics
 
                 if ($key > $startkey && ($node['block'] || $node['value'] === 'br')) {
                     break;
+                }
+
+                $edge = $this->getHTMLInlineTagEdge($hrc, $key, $node);
+                if ($edge > 0.0) {
+                    $linewidth += $edge;
+                    $contentwidth = $node['opening'] ? $contentwidth : $linewidth;
                 }
 
                 continue;

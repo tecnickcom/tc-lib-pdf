@@ -44,6 +44,9 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type BorderStyleOpt from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type TRefUnitValues from \Com\Tecnick\Pdf\Base
+ * @phpstan-import-type THTMLBorderRadius from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLRadiusCorner from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLRadiusLength from \Com\Tecnick\Pdf\HTML
  */
 trait StyleBox
 {
@@ -1559,6 +1562,254 @@ trait StyleBox
             'right' => 'right',
             default => '',
         };
+    }
+
+    /**
+     * Parse the border-radius shorthand and longhand properties into the 'border-radius'
+     * node key. The key is removed when every corner is square. An invalid declaration
+     * is ignored.
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     *
+     * @throws PdfException
+     */
+    protected function parseHTMLStyleBorderRadiusProperties(array &$dom, int $key, int $parentkey): void
+    {
+        if (isset($dom[$key]['slim'])) {
+            return;
+        }
+
+        $style = $dom[$key]['style'] ?? [];
+        $shorthand = \trim($style['border-radius'] ?? '');
+        $longhands = [];
+        foreach (self::HTML_BORDER_RADIUS_LONGHANDS as $corner => $prop) {
+            $value = \trim($style[$prop] ?? '');
+            if ($value !== '') {
+                $longhands[$corner] = $value;
+            }
+        }
+
+        if ($shorthand === '' && $longhands === []) {
+            return;
+        }
+
+        $parentRadius = self::HTML_ZERO_BORDER_RADIUS;
+        if (!isset($dom[$parentkey]['slim']) && isset($dom[$parentkey]['border-radius'])) {
+            $parentRadius = $dom[$parentkey]['border-radius'];
+        }
+
+        $ref = $this->getHTMLNodeUnitRef($dom, $key);
+        $radius = null;
+        if ($shorthand !== '') {
+            $radius = \strtolower($shorthand) === 'inherit'
+                ? $parentRadius
+                : $this->parseHTMLBorderRadiusShorthand($shorthand, $ref);
+        }
+
+        $result = $radius ?? self::HTML_ZERO_BORDER_RADIUS;
+        foreach ($longhands as $corner => $value) {
+            $prop = self::HTML_BORDER_RADIUS_LONGHANDS[$corner];
+            if ($radius !== null && !$this->isHTMLBorderRadiusLonghandActive($dom, $key, $prop)) {
+                continue;
+            }
+
+            $parsed = \strtolower($value) === 'inherit'
+                ? $parentRadius[$corner]
+                : $this->parseHTMLBorderRadiusCorner($value, $ref);
+            if ($parsed !== null) {
+                $result[$corner] = $parsed;
+            }
+        }
+
+        if ($this->isHTMLBorderRadiusSquare($result)) {
+            unset($dom[$key]['border-radius']);
+            return;
+        }
+
+        $dom[$key]['border-radius'] = $result;
+    }
+
+    /**
+     * Return true when a border radius longhand overrides the border-radius shorthand:
+     * it is declared after the shorthand, or it is !important and the shorthand is not.
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     */
+    protected function isHTMLBorderRadiusLonghandActive(array &$dom, int $key, string $prop): bool
+    {
+        $style = $dom[$key]['attribute']['style'] ?? '';
+        if (!\is_string($style)) {
+            return false;
+        }
+
+        $style = \strtolower($style);
+        $longImportant = $this->isHTMLStyleDeclarationImportant($style, $prop);
+        $shortImportant = $this->isHTMLStyleDeclarationImportant($style, 'border-radius');
+        if ($longImportant !== $shortImportant) {
+            return $longImportant;
+        }
+
+        return $this->getLastHTMLStyleDeclarationProperty($dom, $key, ['border-radius', $prop]) === $prop;
+    }
+
+    /**
+     * Return true when the lower-case declaration list declares the property as !important.
+     */
+    protected function isHTMLStyleDeclarationImportant(string $style, string $prop): bool
+    {
+        $pattern =
+            '/(?:^|;)[\t\n\x0B\f\r ]*'
+            . \preg_quote($prop, '/')
+            . '[\t\n\x0B\f\r ]*:[^;]*![\t\n\x0B\f\r ]*important[\t\n\x0B\f\r ]*(?:;|$)/';
+
+        return \preg_match($pattern, $style) === 1;
+    }
+
+    /**
+     * Parse a border-radius shorthand value: one to four horizontal radii, optionally
+     * followed by a slash and one to four vertical radii. Returns null when invalid.
+     *
+     * @param TRefUnitValues $ref Reference values in internal points.
+     *
+     * @return ?THTMLBorderRadius
+     *
+     * @throws PdfException
+     */
+    protected function parseHTMLBorderRadiusShorthand(string $value, array $ref): ?array
+    {
+        $parts = \explode('/', $value);
+        if (\count($parts) > 2) {
+            return null;
+        }
+
+        $horiz = $this->parseHTMLBorderRadiusList($parts[0], 4, $ref);
+        $vert = isset($parts[1]) ? $this->parseHTMLBorderRadiusList($parts[1], 4, $ref) : $horiz;
+        if ($horiz === null || $vert === null) {
+            return null;
+        }
+
+        $horiz = $this->expandHTMLBorderRadiusList($horiz);
+        $vert = $this->expandHTMLBorderRadiusList($vert);
+
+        return [
+            'TL' => [$horiz[0], $vert[0]],
+            'TR' => [$horiz[1], $vert[1]],
+            'BR' => [$horiz[2], $vert[2]],
+            'BL' => [$horiz[3], $vert[3]],
+        ];
+    }
+
+    /**
+     * Parse a border radius longhand value: a horizontal radius optionally followed by a
+     * vertical radius. Returns null when invalid.
+     *
+     * @param TRefUnitValues $ref Reference values in internal points.
+     *
+     * @return ?THTMLRadiusCorner
+     *
+     * @throws PdfException
+     */
+    protected function parseHTMLBorderRadiusCorner(string $value, array $ref): ?array
+    {
+        $list = $this->parseHTMLBorderRadiusList($value, 2, $ref);
+        if ($list === null) {
+            return null;
+        }
+
+        return [$list[0], $list[1] ?? $list[0]];
+    }
+
+    /**
+     * Parse a space-separated list of up to $max non-negative radius lengths.
+     * Returns null when the list is empty, too long or has an invalid token.
+     *
+     * @param TRefUnitValues $ref Reference values in internal points.
+     *
+     * @return ?non-empty-list<THTMLRadiusLength>
+     *
+     * @throws PdfException
+     */
+    protected function parseHTMLBorderRadiusList(string $value, int $max, array $ref): ?array
+    {
+        $tokens = \preg_split('/[\t\n\x0B\f\r ]+/', \strtolower(\trim($value)), -1, PREG_SPLIT_NO_EMPTY);
+        if ($tokens === false || $tokens === [] || \count($tokens) > $max) {
+            return null;
+        }
+
+        $list = [];
+        foreach ($tokens as $token) {
+            $length = $this->parseHTMLBorderRadiusLength($token, $ref);
+            if ($length === null) {
+                return null;
+            }
+
+            $list[] = $length;
+        }
+
+        return $list;
+    }
+
+    /**
+     * Parse one non-negative radius length or percentage. Returns null when invalid.
+     *
+     * @param TRefUnitValues $ref Reference values in internal points.
+     *
+     * @return ?THTMLRadiusLength
+     *
+     * @throws PdfException
+     */
+    protected function parseHTMLBorderRadiusLength(string $length, array $ref): ?array
+    {
+        $match = [];
+        if (\preg_match('/^\+?([0-9]+(?:\.[0-9]*)?|\.[0-9]+)([a-z]{0,4}|%)$/', $length, $match) !== 1) {
+            return null;
+        }
+
+        $number = \floatval($match[1] ?? '0');
+        $unit = $match[2] ?? '';
+        if ($unit === '%') {
+            return ['v' => $number / 100.0, 'pct' => true];
+        }
+
+        if ($unit !== '' && !\in_array($unit, self::VALIDUNITS, true)) {
+            return null;
+        }
+
+        return ['v' => $this->toUnit($this->getUnitValuePoints($length, $ref)), 'pct' => false];
+    }
+
+    /**
+     * Expand a list of one to four radii to the four corners (TL, TR, BR, BL), as the
+     * margin shorthand expands its values.
+     *
+     * @param non-empty-list<THTMLRadiusLength> $list
+     *
+     * @return array{0: THTMLRadiusLength, 1: THTMLRadiusLength, 2: THTMLRadiusLength, 3: THTMLRadiusLength}
+     */
+    protected function expandHTMLBorderRadiusList(array $list): array
+    {
+        $top = $list[0];
+        $right = $list[1] ?? $top;
+        $bottom = $list[2] ?? $top;
+        $left = $list[3] ?? $right;
+
+        return [$top, $right, $bottom, $left];
+    }
+
+    /**
+     * Return true when every corner of a border radius has a zero radius on at least one axis.
+     *
+     * @param THTMLBorderRadius $radius
+     */
+    protected function isHTMLBorderRadiusSquare(array $radius): bool
+    {
+        foreach ($radius as $corner) {
+            if ($corner[0]['v'] > 0.0 && $corner[1]['v'] > 0.0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

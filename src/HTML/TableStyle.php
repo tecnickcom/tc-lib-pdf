@@ -36,6 +36,7 @@ namespace Com\Tecnick\Pdf\HTML;
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type BorderStyleOpt from \Com\Tecnick\Pdf\CSS
+ * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
  */
 trait TableStyle
 {
@@ -557,6 +558,7 @@ trait TableStyle
      * tagged mode.
      *
      * @param array<int|string, mixed> $styles Border styles by side.
+     * @param THTMLRadii $radii Corner radii.
      */
     protected function renderHTMLTableCellBorders(
         float $cellx,
@@ -564,6 +566,7 @@ trait TableStyle
         float $cellw,
         float $cellh,
         array $styles,
+        array $radii = [],
     ): string {
         // Zero-width borders (e.g. border="0" or border-width:0) must not be
         // stroked: a zero-width PDF stroke still paints a one-device-pixel line.
@@ -578,9 +581,9 @@ trait TableStyle
         $graphStyleAll = $graphBorderStyles['all'] ?? [];
         if ($graphStyleAll !== []) {
             $decor .= $this->getHTMLStrokeAlphaCmd($graphStyleAll);
-            $decor .= $this->graph->getBasicRect($cellx, $rowtop, $cellw, $cellh, 's', $graphStyleAll);
+            $decor .= $this->getHTMLBoxRect($cellx, $rowtop, $cellw, $cellh, $radii, 's', $graphStyleAll);
         } else {
-            $decor .= $this->drawHTMLRectBorderSides($cellx, $rowtop, $cellw, $cellh, $graphBorderStyles);
+            $decor .= $this->getHTMLBoxBorderSides($cellx, $rowtop, $cellw, $cellh, $radii, $graphBorderStyles);
         }
 
         $decor .= $this->graph->getStopTransform();

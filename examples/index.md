@@ -75,7 +75,7 @@ Index of the runnable examples bundled with tc-lib-pdf.
 - [E070_default_page_content_import.php](E070_default_page_content_import.php): Use defaultPageContent() to place an imported source page as common content on every new page.
 - [E071_gettextcell_bbox_metrics.php](E071_gettextcell_bbox_metrics.php): Multiline getTextCell block with a visible border and printed bbox/textbbox/cellbbox metrics.
 - [E072_import_new_font.php](E072_import_new_font.php): Import a custom TTF/OTF font with tc-lib-pdf-font conversion tooling and use it in tc-lib-pdf.
-- [E073_css_supported_categories.php](E073_css_supported_categories.php): Consolidated CSS category showcase covering cascade, selectors, box model, typography, float/clear/position, tables, and paged media.
+- [E073_css_supported_categories.php](E073_css_supported_categories.php): Consolidated CSS category showcase covering cascade, selectors, box model, typography, float/clear/position, tables, paged media, rounded corners (border-radius) and inline box padding.
 - [E074_text_cell_fit_modes.php](E074_text_cell_fit_modes.php): Visual inspection grid for getTextCell() fit modes (T, S, F) including disabled precondition cases.
 - [E075_external_signature_injection.php](E075_external_signature_injection.php): External/remote signing with signature placeholder setup, ByteRange digest export, and injection of a complete CMS/PKCS#7 signature returned by the provider.
 - [E076_absolute_position.php](E076_absolute_position.php): Absolute coordinate positioning within a given page.

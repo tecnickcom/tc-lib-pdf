@@ -901,6 +901,7 @@ trait Dom
         return [
             'attribute' => [],
             'border' => [],
+            'border-radius' => [],
             'border-spacing' => [],
             'cssdata' => [],
             'csssel' => [],
@@ -930,6 +931,9 @@ trait Dom
 
         $attribute = $this->getSharedHTMLDOMArray($node['attribute'], $shared['attribute']);
         $border = $this->getSharedHTMLDOMArray($node['border'], $shared['border']);
+        $radius = isset($node['border-radius'])
+            ? $this->getSharedHTMLDOMArray($node['border-radius'], $shared['border-radius'])
+            : null;
         $spacing = isset($node['border-spacing'])
             ? $this->getSharedHTMLDOMArray($node['border-spacing'], $shared['border-spacing'])
             : null;
@@ -946,6 +950,10 @@ trait Dom
 
         if ($border !== null) {
             $dom[$key]['border'] = $border;
+        }
+
+        if ($radius !== null) {
+            $dom[$key]['border-radius'] = $radius;
         }
 
         if ($spacing !== null) {
@@ -1139,7 +1147,7 @@ trait Dom
             }
 
             $node['border'] = $defaults['border'];
-            unset($node);
+            unset($node['border-radius'], $node);
 
             $elm = $this->getHTMLDOMNode($dom, $key);
             if ($elm === null) {

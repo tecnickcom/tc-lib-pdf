@@ -126,6 +126,11 @@ trait RtlInline
                 return null;
             }
 
+            // Text of a decorated inline element keeps the existing path.
+            if ($this->getHTMLInlineDecorationOwner($hrc, $node['parent']) >= 0) {
+                return null;
+            }
+
             $text = $this->normalizeHTMLText($hrc, $node['value'], $key);
             $endkey = $key;
             if ($text === '') {

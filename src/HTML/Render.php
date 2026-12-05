@@ -746,6 +746,8 @@ trait Render
             $this->openHTMLLangStructElem($hrc['dom'], $key);
         }
 
+        $this->openHTMLInlineBox($hrc, $key);
+
         $beforefragment = $this->renderHTMLPseudoGeneratedText(
             $hrc,
             $key,
@@ -828,6 +830,11 @@ trait Render
         );
         if (!$this->captureHTMLFragment($hrc, $afterfragment)) {
             $appendFragment($afterfragment);
+        }
+
+        $boxfragment = $this->closeHTMLInlineBox($hrc, $pseudokey, $tpx, $tpy, $tpw);
+        if (!$this->captureHTMLFragment($hrc, $boxfragment)) {
+            $appendFragment($boxfragment);
         }
 
         $fragment = $this->dispatchHTMLClosingTag($hrc, $elm['value'], $key, $tpx, $tpy, $tpw, $tph);

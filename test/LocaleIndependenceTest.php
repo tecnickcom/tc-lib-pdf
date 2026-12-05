@@ -94,6 +94,10 @@ class LocaleIndependenceTest extends TestUtil
             . '<p>wo<wbr>rd W<WBR>ord</p><pre>  pre  à'
             . "\n"
             . '  Å  </pre>';
+        $html['radius'] =
+            '<div style="background-color:#DDEEFF; BORDER-RADIUS: 10% 2MM / 1.5Mm; padding:2mm">Coin ÀÉ</div>'
+            . '<p>Étiquette <span style="background-color:#FFE0C0; padding:0 1.5MM; Border-Radius:1MM">'
+            . 'é <b>À</b> Ü</span> fin</p>';
 
         return $html;
     }

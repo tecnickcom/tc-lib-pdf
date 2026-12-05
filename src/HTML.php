@@ -45,6 +45,16 @@ namespace Com\Tecnick\Pdf;
  * @phpstan-import-type TBidiLevels from \Com\Tecnick\Pdf\Text
  * @phpstan-import-type TAnnotOpts from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TRefUnitValues from \Com\Tecnick\Pdf\Base
+ * @phpstan-type THTMLRadiusLength array{v: float, pct: bool}
+ * @phpstan-type THTMLRadiusCorner array{0: THTMLRadiusLength, 1: THTMLRadiusLength}
+ * @phpstan-type THTMLBorderRadius array{
+ *     TL: THTMLRadiusCorner,
+ *     TR: THTMLRadiusCorner,
+ *     BR: THTMLRadiusCorner,
+ *     BL: THTMLRadiusCorner
+ * }
+ * @phpstan-type THTMLRadii array<string, array{0: float, 1: float}>
+ * @phpstan-type THTMLCornerMask array{TL: bool, TR: bool, BR: bool, BL: bool}
  * @phpstan-type THTMLTableCell array{
  *     cellx: float,
  *     cellw: float,
@@ -54,6 +64,7 @@ namespace Com\Tecnick\Pdf;
  *     valign: string,
  *     bstyles: array<int|string, BorderStyle>,
  *     fillstyle: ?BorderStyle,
+ *     radius?: THTMLBorderRadius,
  *     buffer: string,
  *     segbuffers?: array<int, string>,
  *     lastseg?: int,
@@ -72,6 +83,7 @@ namespace Com\Tecnick\Pdf;
  *     valign: string,
  *     bstyles: array<int|string, BorderStyle>,
  *     fillstyle: ?BorderStyle,
+ *     radius?: THTMLBorderRadius,
  *     buffer: string,
  *     continued?: bool
  * }
@@ -112,7 +124,8 @@ namespace Com\Tecnick\Pdf;
  *     rowspans: array<int, THTMLTableRowspanCell>,
  *     regionoffset: float,
  *     borderbuf?: string,
- *     frag?: THTMLRowFragment|null
+ *     frag?: THTMLRowFragment|null,
+ *     framecontinued?: bool
  * }
  * @phpstan-type THTMLTableCellContext array{
  *     originx: float,
@@ -133,6 +146,7 @@ namespace Com\Tecnick\Pdf;
  *     margin: array{'T': float, 'R': float, 'B': float, 'L': float},
  *     bstyles: array<int|string, BorderStyle>,
  *     fillstyle: ?BorderStyle,
+ *     radius?: THTMLBorderRadius,
  *     rowspan: int,
  *     minheight: float,
  *     valign: string,
@@ -156,6 +170,7 @@ namespace Com\Tecnick\Pdf;
  *     'border-collapse': string,
  *     'border-spacing'?: TCSSBorderSpacing,
  *     'border': array<string, BorderStyle>,
+ *     'border-radius'?: THTMLBorderRadius,
  *     'clip': bool,
  *     'cols': int,
  *     'content': string,
@@ -250,6 +265,7 @@ namespace Com\Tecnick\Pdf;
  * @phpstan-type THTMLSharedArrays array{
  *     'attribute': array<string, array<string, string|array<string, mixed>>>,
  *     'border': array<string, array<string, BorderStyle>>,
+ *     'border-radius': array<string, THTMLBorderRadius>,
  *     'border-spacing': array<string, TCSSBorderSpacing>,
  *     'cssdata': array<string, array<string, TCSSData>>,
  *     'csssel': array<string, array<string>>,
@@ -279,7 +295,9 @@ namespace Com\Tecnick\Pdf;
  *     bw: float,
  *     buffer: string,
  *     celldepth: int,
- *     decorate: bool
+ *     decorate: bool,
+ *     radius?: THTMLBorderRadius,
+ *     split?: bool
  * }
  *
  * @phpstan-type THTMLTableColHints array{
@@ -355,6 +373,7 @@ namespace Com\Tecnick\Pdf;
  *     'idcache'?: array<string, int>,
  *     'inheritcache'?: array<string, array<int, string>>,
  *     'theadheightcache'?: array<string, float>,
+ *     'inlinebox'?: array<int, array{started: bool, pending: float}>,
  * }
  *
  * @phpstan-type THTMLTextLine array{
@@ -438,10 +457,12 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
 {
     use HTML\Attributes;
     use HTML\Block;
+    use HTML\BoxRadius;
     use HTML\Dom;
     use HTML\Estimate;
     use HTML\FontText;
     use HTML\FormImage;
+    use HTML\InlineBox;
     use HTML\InlineMetrics;
     use HTML\ListMarker;
     use HTML\PageFlow;
@@ -493,6 +514,12 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * region, so it is not split again.
      */
     protected bool $htmlVerticalFitHead = false;
+
+    /**
+     * Number of nested head renders of a split text node in progress: the text
+     * node continues after the fragment being rendered.
+     */
+    protected int $htmlTextHeadDepth = 0;
 
     /**
      * Set while rendering the head fragment of a split text node: true when the
@@ -1036,6 +1063,11 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         'border-left-width' => '0',
         'border-style' => 'none',
         'border-color' => 'black',
+        'border-radius' => '0',
+        'border-top-left-radius' => '0',
+        'border-top-right-radius' => '0',
+        'border-bottom-right-radius' => '0',
+        'border-bottom-left-radius' => '0',
         'border-collapse' => 'separate',
         'border-spacing' => '0',
         'overflow' => 'visible',
@@ -1049,6 +1081,30 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
         'break-before' => 'auto',
         'break-after' => 'auto',
         'widows' => '2',
+    ];
+
+    /**
+     * Border radius longhand properties by corner key.
+     *
+     * @var array{TL: string, TR: string, BR: string, BL: string}
+     */
+    protected const HTML_BORDER_RADIUS_LONGHANDS = [
+        'TL' => 'border-top-left-radius',
+        'TR' => 'border-top-right-radius',
+        'BR' => 'border-bottom-right-radius',
+        'BL' => 'border-bottom-left-radius',
+    ];
+
+    /**
+     * Border radius with four square corners.
+     *
+     * @var THTMLBorderRadius
+     */
+    protected const HTML_ZERO_BORDER_RADIUS = [
+        'TL' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
+        'TR' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
+        'BR' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
+        'BL' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
     ];
 
     /**

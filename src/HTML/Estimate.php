@@ -1006,6 +1006,8 @@ trait Estimate
                             $lineadvance,
                         );
                         $this->closeHTMLEstimateBlock($elm, $line, $blockminstack);
+                    } else {
+                        $line['inlinewidth'] += $this->getHTMLInlineTagEdge($hrc, $key, $elm);
                     }
 
                     continue;
@@ -1024,6 +1026,7 @@ trait Estimate
 
                 $isTable = $elm['value'] === 'table' || $elm['value'] === 'tablehead';
                 if ($elm['value'] !== 'img' && !$isTable && !\in_array($elm['value'], $blockTags, true)) {
+                    $line['inlinewidth'] += $this->getHTMLInlineTagEdge($hrc, $key, $elm);
                     continue;
                 }
 

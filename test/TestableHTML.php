@@ -24,6 +24,10 @@ namespace Test;
  * @phpstan-import-type THTMLTableState from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type TCellDef from \Com\Tecnick\Pdf\Base
+ * @phpstan-import-type THTMLBorderRadius from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLCornerMask from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type TBBox from \Com\Tecnick\Pdf\Base
  */
 class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
 {
@@ -94,6 +98,7 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
             $this->testhrc['labelforcache'],
             $this->testhrc['idcache'],
             $this->testhrc['inheritcache'],
+            $this->testhrc['inlinebox'],
             $this->testhrc['theadheightcache'],
         );
     }
@@ -1463,5 +1468,171 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         array $cellctx,
     ): array {
         return $this->getHTMLCellContentBox($posx, $posy, $width, $height, $cellctx);
+    }
+
+    /**
+     * Set the probe DOM from HTML and return the DOM key of the decoration owner of
+     * the parent element $key.
+     *
+     * @throws \Throwable
+     */
+    public function exposeGetHTMLInlineDecorationOwner(string $html, int $key): int
+    {
+        $this->setExposeDOM($this->getHTMLDOM($html));
+
+        return $this->getHTMLInlineDecorationOwner($this->testhrc, $key);
+    }
+
+    /**
+     * Set the probe DOM from HTML and check the DOM range [$from, $to) for rendered content.
+     *
+     * @throws \Throwable
+     */
+    public function exposeHasHTMLInlineContentBefore(string $html, int $from, int $to): bool
+    {
+        $this->setExposeDOM($this->getHTMLDOM($html));
+
+        return $this->hasHTMLInlineContentBefore($this->testhrc, $from, $to);
+    }
+
+    /**
+     * Set the probe DOM from HTML and return the edge widths of the element $key.
+     *
+     * @return array{start: float, end: float}
+     *
+     * @throws \Throwable
+     */
+    public function exposeGetHTMLInlineEdgeWidths(string $html, int $key): array
+    {
+        $this->setExposeDOM($this->getHTMLDOM($html));
+
+        return $this->getHTMLInlineEdgeWidths($this->testhrc, $key);
+    }
+
+    /**
+     * Set the probe DOM from HTML and return the start and end flags of a fragment of
+     * the text node $key with the decoration owner $owner.
+     *
+     * @param array<int, bool> $started Owners already started.
+     *
+     * @return array{start: bool, end: bool}
+     *
+     * @throws \Throwable
+     */
+    public function exposeGetHTMLInlineFragmentEdges(
+        string $html,
+        int $key,
+        int $owner,
+        ?string $lineBoxTail,
+        array $started = [],
+        int $headDepth = 0,
+    ): array {
+        $this->setExposeDOM($this->getHTMLDOM($html));
+        foreach ($started as $boxkey => $flag) {
+            $this->testhrc['inlinebox'][$boxkey] = ['started' => $flag, 'pending' => 0.0];
+        }
+
+        $prevDepth = $this->htmlTextHeadDepth;
+        $this->htmlTextHeadDepth = $headDepth;
+        try {
+            return $this->getHTMLInlineFragmentEdges($this->testhrc, $key, $owner, $lineBoxTail);
+        } finally {
+            $this->htmlTextHeadDepth = $prevDepth;
+        }
+    }
+
+    /**
+     * @param THTMLBorderRadius $spec
+     * @param THTMLCornerMask $mask
+     *
+     * @return THTMLRadii
+     */
+    public function exposeResolveHTMLBorderRadii(array $spec, float $width, float $height, array $mask): array
+    {
+        return $this->resolveHTMLBorderRadii($spec, $width, $height, $mask);
+    }
+
+    /**
+     * @param ?THTMLBorderRadius $radius
+     *
+     * @return THTMLRadii
+     */
+    public function exposeGetHTMLSlicedRadii(
+        ?array $radius,
+        float $width,
+        float $height,
+        bool $continued,
+        bool $continues,
+    ): array {
+        return $this->getHTMLSlicedRadii($radius, $width, $height, $continued, $continues);
+    }
+
+    /**
+     * @return THTMLCornerMask
+     */
+    public function exposeGetHTMLEdgeCornerMask(bool $start, bool $end, bool $rtl): array
+    {
+        return $this->getHTMLEdgeCornerMask($start, $end, $rtl);
+    }
+
+    /**
+     * @param ?THTMLBorderRadius $radius
+     * @param list<TBBox> $rects
+     *
+     * @return list<THTMLRadii>
+     */
+    public function exposeGetHTMLInlineSliceRadii(
+        ?array $radius,
+        array $rects,
+        bool $start,
+        bool $end,
+        bool $rtl,
+    ): array {
+        return $this->getHTMLInlineSliceRadii($radius, $rects, $start, $end, $rtl);
+    }
+
+    /**
+     * @param list<TBBox> $slices
+     * @param array{T: float, R: float, B: float, L: float} $padding
+     *
+     * @return list<TBBox>
+     */
+    public function exposeGetHTMLInlineSliceRects(
+        array $slices,
+        array $padding,
+        bool $start,
+        bool $end,
+        bool $rtl,
+        float $minWidth,
+    ): array {
+        return $this->getHTMLInlineSliceRects($slices, $padding, $start, $end, $rtl, $minWidth);
+    }
+
+    /**
+     * @param THTMLRadii $radii
+     * @param array<int|string, array{lineWidth?: float, lineColor?: string}> $styles
+     */
+    public function exposeGetHTMLBoxBorderSides(
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        array $radii,
+        array $styles,
+    ): string {
+        return $this->getHTMLBoxBorderSides($posx, $posy, $width, $height, $radii, $styles);
+    }
+
+    /**
+     * @param array<int|string, array{lineWidth?: float, lineColor?: string}> $styles
+     */
+    public function exposeDrawHTMLRectBorderSides(
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        array $styles,
+    ): string {
+        return $this->drawHTMLRectBorderSides($posx, $posy, $width, $height, $styles);
     }
 }

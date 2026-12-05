@@ -43,6 +43,8 @@ use Com\Tecnick\Unicode\Data\Constant as UnicodeConstant;
  * @phpstan-import-type THTMLTextLine from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLTextRender from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
+ * @phpstan-import-type THTMLBorderRadius from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
  */
 trait TextRender
 {
@@ -165,9 +167,12 @@ trait TextRender
             // The removed newline is a word break at the end of the head.
             $prevTrailWordSeparator = $this->htmlTrailWordSeparator;
             $this->htmlTrailWordSeparator = true;
+            $headDepth = $tail !== '' ? 1 : 0;
+            $this->htmlTextHeadDepth += $headDepth;
             try {
                 $headOut = $this->parseHTMLText($headHrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
             } finally {
+                $this->htmlTextHeadDepth -= $headDepth;
                 $this->htmlTrailWordSeparator = $prevTrailWordSeparator;
             }
             $hrc = $headHrc;
@@ -851,9 +856,11 @@ trait TextRender
         $this->htmlVerticalFitHead = true;
         $prevTrailWordSeparator = $this->htmlTrailWordSeparator;
         $this->htmlTrailWordSeparator = $headSeparator;
+        ++$this->htmlTextHeadDepth;
         try {
             $headOut = $this->parseHTMLText($hrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
         } finally {
+            --$this->htmlTextHeadDepth;
             $this->htmlVerticalFitHead = $prevVerticalFitHead;
             $this->htmlTrailWordSeparator = $prevTrailWordSeparator;
             $hrc['cellctx']['lineascentnolookahead'] = $prevNoLookahead;
@@ -930,8 +937,8 @@ trait TextRender
 
     /**
      * Resolve the inline background, padding, border and inline-block minimum
-     * width that a text fragment inherits from a decorated inline (or inline
-     * inline-block) parent element.
+     * width that a text fragment takes from its decoration owner (see
+     * getHTMLInlineDecorationOwner()) or from an inline-block span parent.
      *
      * @param THTMLRenderContext $hrc HTML render context.
      * @param THTMLAttrib $elm DOM element being rendered.
@@ -941,331 +948,112 @@ trait TextRender
      *     padding: array{T: float, R: float, B: float, L: float},
      *     border: array<string, BorderStyle>,
      *     ibminw: float,
-     *     inlineblock: bool
+     *     inlineblock: bool,
+     *     owner: int,
+     *     rtl: bool,
+     *     radius: ?THTMLBorderRadius
      * }
      */
     protected function resolveHTMLInlineDecoration(array &$hrc, array $elm): array
     {
-        $decorBgcolor = '';
-        $decorPadding = ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0];
-        $decorBorder = [];
-        $ibMinDecorW = 0.0;
-        $isInlineBlockParent = false;
-        $parentElm = $elm['tag'] ? null : $this->getHTMLDOMNode($hrc['dom'], $elm['parent']);
-        if ($parentElm !== null) {
-            if ($parentElm['tag'] && $parentElm['opening']) {
-                $parentDisplay = \strtolower(\trim($parentElm['display']));
-                $isInlineBlockParent = $parentDisplay === 'inline-block';
-
-                $grandParentElm = $this->getHTMLDOMNode($hrc['dom'], $parentElm['parent']);
-
-                $parentBgcolor = \is_string($parentElm['bgcolor']) ? $parentElm['bgcolor'] : '';
-                $hasInlineDecoration = $parentBgcolor !== '';
-                if ($parentElm['padding'] !== []) {
-                    foreach (['T', 'R', 'B', 'L'] as $side) {
-                        if (!(isset($parentElm['padding'][$side]) && $parentElm['padding'][$side] > 0.0)) {
-                            continue;
-                        }
-
-                        $hasInlineDecoration = true;
-                        break;
-                    }
-                }
-                if ($parentElm['border'] !== []) {
-                    $hasInlineDecoration = true;
-                }
-
-                $hasOwnBg =
-                    $grandParentElm === null
-                    || $grandParentElm['bgcolor'] === ''
-                    || $grandParentElm['bgcolor'] !== $parentElm['bgcolor'];
-
-                $hasOwnPadding = false;
-                if ($parentElm['padding'] !== []) {
-                    foreach (['T', 'R', 'B', 'L'] as $side) {
-                        $parentPad = isset($parentElm['padding'][$side]) ? $parentElm['padding'][$side] : 0.0;
-                        $grandPad = $grandParentElm !== null
-                        && $grandParentElm['padding'] !== []
-                        && isset($grandParentElm['padding'][$side])
-                            ? $grandParentElm['padding'][$side]
-                            : 0.0;
-
-                        if ($parentPad > ($grandPad + self::WIDTH_TOLERANCE)) {
-                            $hasOwnPadding = true;
-                            break;
-                        }
-                    }
-                }
-
-                $hasOwnBorder = false;
-                if ($parentElm['border'] !== []) {
-                    $hasOwnBorder =
-                        $grandParentElm === null
-                        || $grandParentElm['border'] === []
-                        || $grandParentElm['border'] !== $parentElm['border'];
-                }
-
-                // For pure inline elements, only apply decorations if they are not inherited
-                if (
-                    $parentDisplay === 'inline'
-                    && $hasInlineDecoration
-                    && ($hasOwnBg || $hasOwnPadding || $hasOwnBorder)
-                ) {
-                    $decorBgcolor = $parentBgcolor;
-                    if ($parentElm['padding'] !== []) {
-                        foreach ($parentElm['padding'] as $paddingSide => $paddingValue) {
-                            if (!\in_array($paddingSide, ['T', 'R', 'B', 'L'], true)) {
-                                continue;
-                            }
-
-                            $decorPadding[$paddingSide] = $paddingValue;
-                        }
-                    }
-                    if ($hasOwnBorder && $parentElm['border'] !== []) {
-                        $decorBorder = $parentElm['border'];
-                    }
-                }
-
-                // Inline-block decoration for block-like parents is rendered by block open/close;
-                // keep parseHTMLText decoration only for inline inline-block containers.
-                $isInlineSpanParent = $parentElm['value'] !== '' && $parentElm['value'] === 'span';
-                if ($isInlineBlockParent && $hasInlineDecoration && $isInlineSpanParent) {
-                    $decorBgcolor = $parentBgcolor;
-                    if ($parentElm['padding'] !== []) {
-                        foreach ($parentElm['padding'] as $paddingSide => $paddingValue) {
-                            if (!\in_array($paddingSide, ['T', 'R', 'B', 'L'], true)) {
-                                continue;
-                            }
-
-                            $decorPadding[$paddingSide] = $paddingValue;
-                        }
-                    }
-                    if ($parentElm['border'] !== [] && isset($parentElm['border']['LTRB'])) {
-                        $decorBorder = $parentElm['border'];
-                    }
-                }
-
-                if ($isInlineBlockParent && $parentElm['width'] > 0) {
-                    $inlineWidth = $parentElm['width'];
-                    if ($inlineWidth > 0.0) {
-                        $borderLeft = 0.0;
-                        $borderRight = 0.0;
-                        if ($parentElm['border'] !== []) {
-                            $bLTRB = $parentElm['border']['LTRB'] ?? null;
-                            $bL = $parentElm['border']['L'] ?? null;
-                            if ($bL !== null) {
-                                $borderLeft = $bL['lineWidth'];
-                            } elseif ($bLTRB !== null) {
-                                $borderLeft = $bLTRB['lineWidth'];
-                            }
-
-                            $bR = $parentElm['border']['R'] ?? null;
-                            if ($bR !== null) {
-                                $borderRight = $bR['lineWidth'];
-                            } elseif ($bLTRB !== null) {
-                                $borderRight = $bLTRB['lineWidth'];
-                            }
-                        }
-
-                        $ibMinDecorW =
-                            $inlineWidth + $decorPadding['L'] + $decorPadding['R'] + $borderLeft + $borderRight;
-                    }
-                }
-            }
-        }
-
-        return [
-            'bgcolor' => $decorBgcolor,
-            'padding' => $decorPadding,
-            'border' => $decorBorder,
-            'ibminw' => $ibMinDecorW,
-            'inlineblock' => $isInlineBlockParent,
+        $decoration = [
+            'bgcolor' => '',
+            'padding' => ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0],
+            'border' => [],
+            'ibminw' => 0.0,
+            'inlineblock' => false,
+            'owner' => -1,
+            'rtl' => false,
+            'radius' => null,
         ];
+        $parentElm = $elm['tag'] ? null : $this->getHTMLDOMNode($hrc['dom'], $elm['parent']);
+        if ($parentElm === null || !$parentElm['tag'] || !$parentElm['opening']) {
+            return $decoration;
+        }
+
+        if (\strtolower(\trim($parentElm['display'])) !== 'inline-block') {
+            $owner = $this->getHTMLInlineDecorationOwner($hrc, $elm['parent']);
+            $ownerElm = $owner < 0 ? null : $this->getHTMLDOMNode($hrc['dom'], $owner);
+            if ($ownerElm === null) {
+                return $decoration;
+            }
+
+            $ownerParent = $ownerElm['parent'] === $owner
+                ? null
+                : $this->getHTMLDOMNode($hrc['dom'], $ownerElm['parent']);
+            $decoration['bgcolor'] = \is_string($ownerElm['bgcolor']) ? $ownerElm['bgcolor'] : '';
+            $decoration['padding'] = $this->getHTMLInlinePadding($ownerElm);
+            if ($this->hasHTMLInlineOwnBorder($ownerElm, $ownerParent)) {
+                $decoration['border'] = $ownerElm['border'];
+            }
+
+            $decoration['owner'] = $owner;
+            $decoration['rtl'] = $ownerElm['dir'] === 'rtl';
+            $decoration['radius'] = $ownerElm['border-radius'] ?? null;
+
+            return $decoration;
+        }
+
+        $decoration['inlineblock'] = true;
+
+        // Inline-block decoration for block-like parents is rendered by block open/close;
+        // keep parseHTMLText decoration only for inline inline-block containers.
+        $parentBgcolor = \is_string($parentElm['bgcolor']) ? $parentElm['bgcolor'] : '';
+        $padding = $this->getHTMLInlinePadding($parentElm);
+        $hasInlineDecoration =
+            $parentBgcolor !== ''
+            || $parentElm['border'] !== []
+            || \max($padding['T'], $padding['R'], $padding['B'], $padding['L']) > 0.0;
+        if ($hasInlineDecoration && $parentElm['value'] === 'span') {
+            $decoration['bgcolor'] = $parentBgcolor;
+            $decoration['padding'] = $padding;
+            $decoration['radius'] = $parentElm['border-radius'] ?? null;
+            if (isset($parentElm['border']['LTRB'])) {
+                $decoration['border'] = $parentElm['border'];
+            }
+        }
+
+        if ($parentElm['width'] > 0.0) {
+            $borderLeft = 0.0;
+            $borderRight = 0.0;
+            $bLTRB = $parentElm['border']['LTRB'] ?? null;
+            $bL = $parentElm['border']['L'] ?? $bLTRB;
+            if ($bL !== null) {
+                $borderLeft = $bL['lineWidth'];
+            }
+
+            $bR = $parentElm['border']['R'] ?? $bLTRB;
+            if ($bR !== null) {
+                $borderRight = $bR['lineWidth'];
+            }
+
+            $decoration['ibminw'] =
+                $parentElm['width']
+                + $decoration['padding']['L']
+                + $decoration['padding']['R']
+                + $borderLeft
+                + $borderRight;
+        }
+
+        return $decoration;
     }
 
     /**
-     * Build the PDF code that paints the inline background rectangle(s) for a
-     * decorated text fragment. A wrapped fragment is painted as up to three
-     * segments (first partial line, full middle block, last partial line) while
-     * a single-line or block-ancestor fragment is painted as one rectangle.
-     * Returns an empty string when the fragment has no background to paint.
-     *
-     * @param THTMLRenderContext $hrc HTML render context.
-     * @param int $currentkey Current DOM array key.
-     * @param string $decorBgcolor Resolved background color.
-     * @param float $decorRectW Decoration rectangle width.
-     * @param float $decorRectH Decoration rectangle height.
-     * @param array{x: float, y: float, w: float, h: float} $bbox Rendered text bounding box.
-     * @param float $lineOffset Horizontal offset of the fragment on its line.
-     * @param float $lineOriginX Line origin abscissa.
-     * @param float $availableWidth Available line width.
-     * @param float $effectiveWordSpacing Effective word spacing applied to the fragment.
-     * @param string $text Rendered fragment text.
-     * @param string $forcedir Forced text direction ('R' or '').
-     * @param float $renderWidth Render box width.
-     * @param float $renderOffset First-line render offset.
-     * @param bool $wrapped Whether the fragment wrapped onto multiple lines.
-     * @param float $lineAdvance Current line advance.
-     * @param float $renderStartX Render start abscissa.
-     * @param float $renderStartY Render start ordinate.
-     *
-     * @return string PDF code, or an empty string when there is no background.
-     *
-     * @throws \Com\Tecnick\Pdf\Font\Exception
-     * @throws \Com\Tecnick\Unicode\Exception
-     */
-    protected function buildHTMLInlineBackground(
-        array &$hrc,
-        int $currentkey,
-        string $decorBgcolor,
-        float $decorRectW,
-        float $decorRectH,
-        array $bbox,
-        float $lineOffset,
-        float $lineOriginX,
-        float $availableWidth,
-        float $effectiveWordSpacing,
-        string $text,
-        string $forcedir,
-        float $renderWidth,
-        float $renderOffset,
-        bool $wrapped,
-        float $lineAdvance,
-        float $renderStartX,
-        float $renderStartY,
-    ): string {
-        if ($decorBgcolor === '' || $decorRectW <= 0.0 || $decorRectH <= 0.0) {
-            return '';
-        }
-
-        $background = '';
-        $bgx = $bbox['x'];
-        $bgw = $bbox['w'];
-        $bgy = $bbox['y'];
-        $bgh = $bbox['h'];
-        $fillstyle = $this->getHTMLFillStyle($decorBgcolor);
-        $hasBlockBgAncestor = $this->hasBlockLvBgAncestor($hrc, $currentkey);
-
-        if ($hasBlockBgAncestor) {
-            // Block-level backgrounds (for example td/div) are line-wide.
-            // Draw them once at line start, otherwise later inline fragments
-            // repaint over already-rendered text on the same line.
-            if ($lineOffset > self::WIDTH_TOLERANCE) {
-                $hasBlockBgAncestor = false;
-            }
-        }
-
-        if ($hasBlockBgAncestor) {
-            $bgx = $lineOriginX;
-            $bgw = $availableWidth;
-        }
-
-        // A custom-justified inline run is rendered left-aligned with a Tw
-        // word spacing that stretches it to fill the line, but bbox['w'] only
-        // records the natural (unspaced) string width. Extend the fill by the
-        // same amount the cursor advance adds below, so the background covers
-        // the trailing glyphs of the justified line instead of stopping short.
-        if (!$hasBlockBgAncestor && $effectiveWordSpacing > 0.0) {
-            $bgFragmentSpaces = $this->getHTMLTextFirstLineSpaces(
-                $text,
-                $forcedir,
-                \max(0.0, $renderWidth - $renderOffset),
-            );
-            if ($bgFragmentSpaces > 0) {
-                $bgw += $effectiveWordSpacing * $bgFragmentSpaces;
-            }
-        }
-
-        if ($wrapped && !$hasBlockBgAncestor) {
-            $lineheight = \max($lineAdvance, self::WIDTH_TOLERANCE);
-            $renderEndY = $bbox['y'] + $bbox['h'];
-            $lineSpan = \max(0.0, $renderEndY - $renderStartY);
-            $lineCount = \max(2, (int) \ceil(($lineSpan - self::WIDTH_TOLERANCE) / $lineheight));
-            $firstWidth = \max(0.0, $renderWidth - $renderOffset);
-
-            $segments = [];
-            if ($firstWidth > 0.0 && $lineSpan > 0.0) {
-                $segments[] = [
-                    'x' => $renderStartX,
-                    'y' => $renderStartY,
-                    'w' => $firstWidth,
-                    'h' => \min($lineheight, $lineSpan),
-                ];
-            }
-
-            if ($lineCount > 2) {
-                $middleH = ($lineCount - 2) * $lineheight;
-                if ($middleH > 0.0 && $availableWidth > 0.0) {
-                    $segments[] = [
-                        'x' => $lineOriginX,
-                        'y' => $renderStartY + $lineheight,
-                        'w' => $availableWidth,
-                        'h' => $middleH,
-                    ];
-                }
-            }
-
-            $lastY = \max($bbox['y'], $renderStartY + (($lineCount - 1) * $lineheight));
-            $lastH = $renderEndY - $lastY;
-            if ($lastH <= 0.0) {
-                $lastY = $bbox['y'];
-                $lastH = $bbox['h'];
-            }
-            if ($bbox['w'] > 0.0 && $lastH > 0.0) {
-                $segments[] = [
-                    'x' => $bbox['x'],
-                    'y' => $lastY,
-                    'w' => $bbox['w'],
-                    'h' => $lastH,
-                ];
-            }
-
-            $bgout = '';
-            $graphFillStyle = $this->normalizeHTMLGraphStyleArray($fillstyle);
-            $alphaCmd = $this->getHTMLFillAlphaCmd($fillstyle);
-            foreach ($segments as $segment) {
-                $segx = $segment['x'];
-                $segy = $segment['y'];
-                $segw = $segment['w'];
-                $segh = $segment['h'];
-                if ($segw <= 0.0 || $segh <= 0.0 || $segx < 0.0) {
-                    continue;
-                }
-
-                $bgout .= $this->graph->getBasicRect($segx, $segy, $segw, $segh, 'f', $graphFillStyle);
-            }
-
-            if ($bgout !== '') {
-                $background = $this->graph->getStartTransform() . $alphaCmd . $bgout . $this->graph->getStopTransform();
-            }
-        }
-
-        if ($background === '' && $bgw > 0.0 && $bgx >= 0.0) {
-            $graphFillStyle = $this->normalizeHTMLGraphStyleArray($fillstyle);
-            $alphaCmd = $this->getHTMLFillAlphaCmd($fillstyle);
-            $background =
-                $this->graph->getStartTransform()
-                . $alphaCmd
-                . $this->graph->getBasicRect($bgx, $bgy, $bgw, $bgh, 'f', $graphFillStyle)
-                . $this->graph->getStopTransform();
-        }
-
-        return $background;
-    }
-
-    /**
-     * Build the PDF code that strokes the inline border rectangle for a
-     * decorated text fragment, or an empty string when no border should be
-     * drawn (no border style, zero-sized rectangle, or a block-level
-     * background ancestor already painting the line).
+     * Build the PDF code that strokes the inline border of a decorated text
+     * fragment, one box per line slice: the top and bottom sides on every box, the
+     * start side on the first box of a fragment that starts its element, the end
+     * side on the last box of a fragment that ends it. A box with both sides is a
+     * closed outline. Returns an empty string when no border should be drawn (no
+     * border style, or a block-level background ancestor already painting the line).
      *
      * @param THTMLRenderContext $hrc HTML render context.
      * @param int $currentkey Current DOM array key.
      * @param array<string, BorderStyle> $decorBorder Resolved border styles.
-     * @param float $decorRectX Decoration rectangle abscissa.
-     * @param float $decorRectY Decoration rectangle ordinate.
-     * @param float $decorRectW Decoration rectangle width.
-     * @param float $decorRectH Decoration rectangle height.
+     * @param list<TBBox> $rects Border boxes, one per line slice.
+     * @param list<THTMLRadii> $radii Corner radii of each border box.
+     * @param bool $start Whether the fragment starts its element.
+     * @param bool $end Whether the fragment ends its element.
+     * @param bool $rtl Whether the start edge is the right edge.
      * @param bool $isInlineBlockParent Whether the parent is an inline-block element.
      *
      * @return string PDF code, or an empty string when there is no border.
@@ -1274,13 +1062,14 @@ trait TextRender
         array &$hrc,
         int $currentkey,
         array $decorBorder,
-        float $decorRectX,
-        float $decorRectY,
-        float $decorRectW,
-        float $decorRectH,
+        array $rects,
+        array $radii,
+        bool $start,
+        bool $end,
+        bool $rtl,
         bool $isInlineBlockParent,
     ): string {
-        if (!isset($decorBorder['LTRB']) || $decorRectW <= 0.0 || $decorRectH <= 0.0) {
+        if (!isset($decorBorder['LTRB'])) {
             return '';
         }
 
@@ -1290,12 +1079,95 @@ trait TextRender
             return '';
         }
 
-        $graphDecorBorder = $this->normalizeHTMLGraphStyleArray($decorBorder['LTRB']);
-        return (
-            $this->graph->getStartTransform()
-            . $this->graph->getBasicRect($decorRectX, $decorRectY, $decorRectW, $decorRectH, 'D', $graphDecorBorder)
-            . $this->graph->getStopTransform()
-        );
+        $graphStyle = $this->normalizeHTMLGraphStyleArray($decorBorder['LTRB']);
+        $last = \count($rects) - 1;
+        $out = '';
+        foreach ($rects as $idx => $rect) {
+            if ($rect['w'] <= 0.0 || $rect['h'] <= 0.0) {
+                continue;
+            }
+
+            $startSide = $start && $idx === 0;
+            $endSide = $end && $idx === $last;
+            $rectRadii = $radii[$idx] ?? [];
+            if ($startSide && $endSide) {
+                $out .= $this->getHTMLBoxRect(
+                    $rect['x'],
+                    $rect['y'],
+                    $rect['w'],
+                    $rect['h'],
+                    $rectRadii,
+                    'D',
+                    $graphStyle,
+                );
+                continue;
+            }
+
+            $styles = [0 => $graphStyle, 2 => $graphStyle];
+            if ($startSide) {
+                $styles[$rtl ? 1 : 3] = $graphStyle;
+            }
+
+            if ($endSide) {
+                $styles[$rtl ? 3 : 1] = $graphStyle;
+            }
+
+            $out .= $this->getHTMLBoxBorderSides($rect['x'], $rect['y'], $rect['w'], $rect['h'], $rectRadii, $styles);
+        }
+
+        if ($out === '') {
+            return '';
+        }
+
+        return $this->graph->getStartTransform() . $out . $this->graph->getStopTransform();
+    }
+
+    /**
+     * Return the border boxes of the line slices of a decorated text fragment: each
+     * slice grown by the top and bottom padding, the first slice of a starting fragment
+     * by the start padding, and the last slice of an ending fragment by the end padding.
+     * The last slice is at least as wide as the inline-block minimum width.
+     *
+     * @param list<TBBox> $slices Line slices of the fragment.
+     * @param array{T: float, R: float, B: float, L: float} $padding Padding of the element.
+     * @param bool $start Whether the fragment starts its element.
+     * @param bool $end Whether the fragment ends its element.
+     * @param bool $rtl Whether the start edge is the right edge.
+     * @param float $minWidth Inline-block minimum width, or zero.
+     *
+     * @return list<TBBox>
+     */
+    protected function getHTMLInlineSliceRects(
+        array $slices,
+        array $padding,
+        bool $start,
+        bool $end,
+        bool $rtl,
+        float $minWidth,
+    ): array {
+        $last = \count($slices) - 1;
+        $rects = [];
+        foreach ($slices as $idx => $slice) {
+            $startEdge = $start && $idx === 0;
+            $endEdge = $end && $idx === $last;
+            $leftEdge = $rtl ? $endEdge : $startEdge;
+            $rightEdge = $rtl ? $startEdge : $endEdge;
+            $padL = $leftEdge ? $padding['L'] : 0.0;
+            $padR = $rightEdge ? $padding['R'] : 0.0;
+            $rect = [
+                'x' => $slice['x'] - $padL,
+                'y' => $slice['y'] - $padding['T'],
+                'w' => $slice['w'] + $padL + $padR,
+                'h' => $slice['h'] + $padding['T'] + $padding['B'],
+            ];
+            if ($idx === $last && $rect['w'] < $minWidth) {
+                $rect['w'] = $minWidth;
+            }
+
+            $rects[] = $rect;
+        }
+
+        return $rects;
     }
 
     /**
@@ -1620,9 +1492,11 @@ trait TextRender
         $this->htmlJustifyHeadWordSpacing = $headWordSpacing;
         $prevTrailWordSeparator = $this->htmlTrailWordSeparator;
         $this->htmlTrailWordSeparator = $separator;
+        ++$this->htmlTextHeadDepth;
         try {
             $headOut = $this->parseHTMLText($hrc, $key, $tpx, $tpy, $tpw, $tph, $appendFragment);
         } finally {
+            --$this->htmlTextHeadDepth;
             $this->htmlJustifyHeadWordSpacing = $prevHeadWordSpacing;
             $this->htmlTrailWordSeparator = $prevTrailWordSeparator;
             $hrc['cellctx']['lineascentnolookahead'] = $prevNoLookahead;
@@ -2026,7 +1900,7 @@ trait TextRender
             if ($lineOffset > self::WIDTH_TOLERANCE) {
                 $renderPosX = $lineOriginX;
                 $renderWidth = $availableWidth;
-                $renderOffset = $lineOffset;
+                $renderOffset = $lineOffset + $textIndentOffset;
                 // Keep the first continuation chunk adjacent to previous inline text,
                 // while preserving center/right alignment on wrapped continuation lines.
                 $renderAlign = $halign === 'R' ? 'r' : 'c';
@@ -2259,6 +2133,14 @@ trait TextRender
 
         $out = $breakoutPrefix . $this->getHTMLTextPrefix($hrc, $key);
 
+        // The pending start edges of the elements opened before the fragment are
+        // reserved ahead of its text, as a first-line indent.
+        $lead = $this->getHTMLInlinePendingStart($hrc);
+        if ($lead > 0.0) {
+            $line['indent'] += $lead;
+            $line['remaining'] = \max(0.0, $line['remaining'] - $lead);
+        }
+
         $fit = $this->fitHTMLTextFragment($hrc, $key, $text, $forcedir, $halign, $tpx, $tpy, $tpw, $line);
         if ($fit === null) {
             return '';
@@ -2272,7 +2154,7 @@ trait TextRender
             $halign,
             $fragmentWidth,
             $line['offset'],
-            $line['available'],
+            $line['available'] - $lead,
         );
 
         // A single getTextCell render shares one word spacing across all of its
@@ -2944,56 +2826,49 @@ trait TextRender
             $wrapped = $wrapped || $bbox['h'] > (\max($line['advance'], $line['curheight']) + self::WIDTH_TOLERANCE);
         }
 
-        $inlineBlockEndX = 0.0;
         $decoration = $this->resolveHTMLInlineDecoration($hrc, $elm);
-        $decorBgcolor = $decoration['bgcolor'];
-        $decorPadding = $decoration['padding'];
-        $decorBorder = $decoration['border'];
-        $ibMinDecorW = $decoration['ibminw'];
-        $isInlineBlockParent = $decoration['inlineblock'];
-
-        $decorRectX = $bbox['x'] - $decorPadding['L'];
-        $decorRectY = $bbox['y'] - $decorPadding['T'];
-        $decorRectW = $bbox['w'] + $decorPadding['L'] + $decorPadding['R'];
-        $decorRectH = $bbox['h'] + $decorPadding['T'] + $decorPadding['B'];
-        if ($ibMinDecorW > 0.0 && $decorRectW < $ibMinDecorW) {
-            $decorRectW = $ibMinDecorW;
+        $owner = $decoration['owner'];
+        $edges = $this->getHTMLInlineFragmentEdges($hrc, $key, $owner, $lineBoxTail);
+        $slices = $this->getHTMLInlineSlices($bbox, $wrapped);
+        if (\count($slices) === 1 && $render['wordspacing'] > 0.0) {
+            // A custom-justified run is drawn with a Tw word spacing that the
+            // natural width of its box does not include.
+            $slices[0]['w'] +=
+                $render['wordspacing']
+                * $this->getHTMLTextFirstLineSpaces($text, $forcedir, \max(0.0, $render['w'] - $render['offset']));
         }
-        if ($ibMinDecorW > 0.0) {
-            $inlineBlockEndX = $decorRectX + $decorRectW;
-        }
-
-        $background = $this->buildHTMLInlineBackground(
-            $hrc,
-            $key,
-            $decorBgcolor,
-            $decorRectW,
-            $decorRectH,
-            $bbox,
-            $line['offset'],
-            $line['originx'],
-            $line['available'],
-            $render['wordspacing'],
-            $text,
-            $forcedir,
-            $render['w'],
-            $render['offset'],
-            $wrapped,
-            $line['advance'],
-            $render['startx'],
-            $render['y'],
+        $rects = $this->getHTMLInlineSliceRects(
+            $slices,
+            $decoration['padding'],
+            $edges['start'],
+            $edges['end'],
+            $decoration['rtl'],
+            $decoration['ibminw'],
         );
+        $radii = $this->getHTMLInlineSliceRadii(
+            $decoration['radius'],
+            $rects,
+            $edges['start'],
+            $edges['end'],
+            $decoration['rtl'],
+        );
+        $lastRect = $rects[\count($rects) - 1] ?? $bbox;
+        $inlineBlockEndX = $decoration['ibminw'] > 0.0 ? $lastRect['x'] + $lastRect['w'] : 0.0;
+
+        $background = $this->getHTMLInlineBoxFill($decoration['bgcolor'], $rects, $radii);
 
         $inlineBorder = $this->buildHTMLInlineBorder(
             $hrc,
             $key,
-            $decorBorder,
-            $decorRectX,
-            $decorRectY,
-            $decorRectW,
-            $decorRectH,
-            $isInlineBlockParent,
+            $decoration['border'],
+            $rects,
+            $radii,
+            $edges['start'],
+            $edges['end'],
+            $decoration['rtl'],
+            $decoration['inlineblock'],
         );
+        $this->startHTMLInlineBoxes($hrc, $owner);
 
         foreach ($this->getHTMLTextLinkBoxes($bbox, $wrapped) as $linkBox) {
             $this->addHTMLLinkAnnotation($hrc, $linkBox['x'], $linkBox['y'], $linkBox['w'], $linkBox['h']);
@@ -3378,7 +3253,7 @@ trait TextRender
             $tpy = \max($tpy + $this->getCurrentHTMLLineAdvance($hrc, $key), $linebottom);
             $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
             $line['offset'] = 0.0;
-            $line['remaining'] = $tpw;
+            $line['remaining'] = \max(0.0, $tpw - $line['indent']);
             $line['originx'] = $hrc['cellctx']['lineoriginx'];
             if ($tpw > 0) {
                 $line['available'] = $tpw;

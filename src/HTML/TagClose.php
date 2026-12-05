@@ -614,6 +614,8 @@ trait TagClose
         $borders = $table['borderbuf'] ?? '';
         foreach ($table['rowspans'] as $cell) {
             $height = $cell['usedheight'] > 0.0 ? $cell['usedheight'] : $cell['contenth'];
+            $continued = $cell['continued'] ?? false;
+            $radii = $this->getHTMLSlicedRadii($cell['radius'] ?? null, $cell['cellw'], $height, $continued, false);
             $out .= $this->renderHTMLTableCell(
                 $cell['cellx'],
                 $cell['rowtop'],
@@ -624,13 +626,15 @@ trait TagClose
                 [],
                 $cell['fillstyle'],
                 $cell['buffer'],
+                $radii,
             );
             $borders .= $this->renderHTMLTableCellBorders(
                 $cell['cellx'],
                 $cell['rowtop'],
                 $cell['cellw'],
                 $height,
-                $this->sliceHTMLCellBorderStyles($cell['bstyles'], $cell['continued'] ?? false, false),
+                $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, false),
+                $radii,
             );
         }
 
@@ -649,6 +653,7 @@ trait TagClose
                 $tablebstyles,
                 null,
                 '',
+                $this->getHTMLTableFrameRadii($hrc, $table, $tableheight, $table['framecontinued'] ?? false, true),
             );
         }
 
@@ -771,6 +776,9 @@ trait TagClose
                 'fillstyle' => $cellctx['fillstyle'],
                 'buffer' => $cellctx['buffer'],
             ];
+            if (isset($cellctx['radius'])) {
+                $table['rowspans'][\array_key_last($table['rowspans'])]['radius'] = $cellctx['radius'];
+            }
         } elseif (($cellctx['frag'] ?? false) && ($table['frag'] ?? null) !== null) {
             // A cell of a split row: its parts are painted with the row (see
             // closeHTMLFragmentedRow()), and the next cell starts on the first part.
@@ -792,6 +800,9 @@ trait TagClose
                 'lastbottom' => $cellbottom,
                 'minheight' => $cellctx['minheight'],
             ];
+            if (isset($cellctx['radius'])) {
+                $table['cells'][\array_key_last($table['cells'])]['radius'] = $cellctx['radius'];
+            }
             $first = $table['frag']['segments'][0] ?? null;
             if ($first !== null) {
                 $this->setCurrentPage($first['pid']);
@@ -809,6 +820,9 @@ trait TagClose
                 'fillstyle' => $cellctx['fillstyle'],
                 'buffer' => $cellctx['buffer'],
             ];
+            if (isset($cellctx['radius'])) {
+                $table['cells'][\array_key_last($table['cells'])]['radius'] = $cellctx['radius'];
+            }
             $table['rowheight'] = \max($table['rowheight'], $rowheight);
         }
         $hrc['tablestack'][$tableidx] = $table;
@@ -973,6 +987,7 @@ trait TagClose
         $out = '';
         if ($table['cells'] !== []) {
             foreach ($table['cells'] as $cell) {
+                $radii = $this->getHTMLSlicedRadii($cell['radius'] ?? null, $cell['cellw'], $rowheight, false, false);
                 $out .= $this->renderHTMLTableCell(
                     $cell['cellx'],
                     $table['rowtop'],
@@ -983,6 +998,7 @@ trait TagClose
                     [],
                     $cell['fillstyle'],
                     $cell['buffer'],
+                    $radii,
                 );
                 $table['borderbuf'] =
                     ($table['borderbuf'] ?? '')
@@ -992,6 +1008,7 @@ trait TagClose
                         $cell['cellw'],
                         $rowheight,
                         $cell['bstyles'],
+                        $radii,
                     );
             }
         }
@@ -1020,6 +1037,14 @@ trait TagClose
             --$cell['rowsremaining'];
             if ($cell['rowsremaining'] <= 0) {
                 $completed[] = $cell;
+                $continued = $cell['continued'] ?? false;
+                $radii = $this->getHTMLSlicedRadii(
+                    $cell['radius'] ?? null,
+                    $cell['cellw'],
+                    $cell['usedheight'],
+                    $continued,
+                    false,
+                );
                 $out .= $this->renderHTMLTableCell(
                     $cell['cellx'],
                     $cell['rowtop'],
@@ -1030,6 +1055,7 @@ trait TagClose
                     [],
                     $cell['fillstyle'],
                     $cell['buffer'],
+                    $radii,
                 );
                 $table['borderbuf'] =
                     ($table['borderbuf'] ?? '')
@@ -1038,7 +1064,8 @@ trait TagClose
                         $cell['rowtop'],
                         $cell['cellw'],
                         $cell['usedheight'],
-                        $this->sliceHTMLCellBorderStyles($cell['bstyles'], $cell['continued'] ?? false, false),
+                        $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, false),
+                        $radii,
                     );
                 continue;
             }
