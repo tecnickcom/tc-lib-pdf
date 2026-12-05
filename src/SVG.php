@@ -74,8 +74,6 @@ use TSVGStyle;
  * }
  *
  * @phpstan-type TSVGSize array{
- *    'x': float,
- *    'y': float,
  *    'width': float,
  *    'height': float,
  *    'viewBox': array{
@@ -528,10 +526,18 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      * @param float $width Link width.
      * @param float $height Link height.
      * @param string $link External URL or internal link identifier.
+     * @param string $desc Text description of the link.
      *
      * @return int Annotation object ID.
      */
-    abstract public function setLink(float $posx, float $posy, float $width, float $height, string $link): int;
+    abstract public function setLink(
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        string $link,
+        string $desc = '',
+    ): int;
 
     /**
      * Tags whose character data must not be rendered as drawing text.

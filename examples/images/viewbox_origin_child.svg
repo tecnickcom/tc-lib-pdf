@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Child image for E030: the viewBox origin is (50, 50) and the root x/y are ignored. -->
+<svg xmlns="http://www.w3.org/2000/svg" x="30" y="30" width="100" height="100" viewBox="50 50 100 100">
+  <rect x="50" y="50" width="100" height="100" fill="#e0e8ff"/>
+  <rect x="60" y="60" width="40" height="20" fill="#0033cc"/>
+</svg>

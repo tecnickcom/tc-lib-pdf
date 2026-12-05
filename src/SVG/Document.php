@@ -119,6 +119,39 @@ trait Document
     }
 
     /**
+     * Parse the viewBox attribute of the root SVG tag.
+     *
+     * @param string $val The raw attribute value: "min-x min-y width height",
+     *                    separated by whitespace and/or commas.
+     *
+     * @return array{float, float, float, float}|null The four numbers in SVG user units,
+     *         or null when the value is missing, malformed, or has a non-positive size.
+     */
+    protected function getSVGRootViewBox(string $val): ?array
+    {
+        $vals = \preg_split('/[\t\n\x0B\f\r ,]+/', \trim($val), -1, \PREG_SPLIT_NO_EMPTY);
+        if (
+            !\is_array($vals)
+            || \count($vals) !== 4
+            || !isset($vals[0], $vals[1], $vals[2], $vals[3])
+            || !\is_numeric($vals[0])
+            || !\is_numeric($vals[1])
+            || !\is_numeric($vals[2])
+            || !\is_numeric($vals[3])
+        ) {
+            return null;
+        }
+
+        $vbw = (float) $vals[2];
+        $vbh = (float) $vals[3];
+        if ($vbw <= 0.0 || $vbh <= 0.0) {
+            return null;
+        }
+
+        return [(float) $vals[0], (float) $vals[1], $vbw, $vbh];
+    }
+
+    /**
      * Get the intrinsic size of the root SVG tag, using the viewBox to
      * resolve the width and height attributes that are not specified.
      *
@@ -159,8 +192,6 @@ trait Document
     protected function getSVGSize(string $data): array
     {
         $out = [
-            'x' => 0.0,
-            'y' => 0.0,
             'width' => 0.0,
             'height' => 0.0,
             'viewBox' => [0.0, 0.0, 0.0, 0.0],
@@ -174,36 +205,26 @@ trait Document
             return $out;
         }
 
-        $out['x'] = $this->getSVGRootLength($this->getSVGRootAttribute($regs[1], 'x'));
-        $out['y'] = $this->getSVGRootLength($this->getSVGRootAttribute($regs[1], 'y'));
         $out['width'] = \max(0.0, $this->getSVGRootLength($this->getSVGRootAttribute($regs[1], 'width')));
         $out['height'] = \max(0.0, $this->getSVGRootLength($this->getSVGRootAttribute($regs[1], 'height')));
 
-        $tmp = [];
-        if (
-            AsciiPattern::matchFolded(
-                '/[\t\n\x0B\f\r ]+viewbox[\t\n\x0B\f\r ]*=[\t\n\x0B\f\r ]*(["\'])[\t\n\x0B\f\r ]*'
-                . '([0-9\.\-]+)[\t\n\x0B\f\r ,]+([0-9\.\-]+)[\t\n\x0B\f\r ,]+([0-9\.]+)[\t\n\x0B\f\r ,]+([0-9\.]+)[\t\n\x0B\f\r ]*\1/s',
-                $regs[1],
-                $tmp,
-            ) !== 1
-        ) {
+        $viewBox = $this->getSVGRootViewBox($this->getSVGRootAttribute($regs[1], 'viewBox'));
+        if ($viewBox === null) {
             return $out;
         }
 
-        if (isset($tmp[2], $tmp[3], $tmp[4], $tmp[5])) {
-            $vb0 = $this->svgUnitToUnit($tmp[2]);
-            $vb1 = $this->svgUnitToUnit($tmp[3]);
-            $vb2 = $this->svgUnitToUnit($tmp[4]);
-            $vb3 = $this->svgUnitToUnit($tmp[5]);
-            $out['viewBox'] = [
-                0 => $vb0,
-                1 => $vb1,
-                2 => $vb2,
-                3 => $vb3,
-            ];
-            [$out['width'], $out['height']] = $this->getSVGIntrinsicSize($out['width'], $out['height'], $vb2, $vb3);
-        }
+        $out['viewBox'] = [
+            0 => $this->svgUnitToUnit($viewBox[0]),
+            1 => $this->svgUnitToUnit($viewBox[1]),
+            2 => $this->svgUnitToUnit($viewBox[2]),
+            3 => $this->svgUnitToUnit($viewBox[3]),
+        ];
+        [$out['width'], $out['height']] = $this->getSVGIntrinsicSize(
+            $out['width'],
+            $out['height'],
+            $out['viewBox'][2],
+            $out['viewBox'][3],
+        );
 
         // get aspect ratio
         $aspectRatio = \trim($this->getSVGRootAttribute($regs[1], 'preserveAspectRatio'));
@@ -492,7 +513,12 @@ trait Document
             $height = ($width * $size['height']) / $size['width'];
         }
 
+        // The viewBox origin is mapped to the top-left corner of the image box.
+        $originX = 0.0;
+        $originY = 0.0;
         if ($size['viewBox'][2] > 0.0 && $size['viewBox'][3] > 0.0) {
+            $originX = $size['viewBox'][0];
+            $originY = $size['viewBox'][1];
             $size['width'] = $size['viewBox'][2];
             $size['height'] = $size['viewBox'][3];
         } else {
@@ -511,9 +537,9 @@ trait Document
             $posy,
             $width,
             $height,
+            $originX,
+            $originY,
         );
-        $sizeX = $size['x'];
-        $sizeY = $size['y'];
 
         $soid = (int) \array_key_last($this->svgobjs);
         $soid++;
@@ -525,8 +551,8 @@ trait Document
         $out .= $this->graph->getRawRect($posx, $posy, $width, $height, 'CNZ');
 
         // scale && translate
-        $esx = $this->toPoints($sizeX * (1 - $svgscale_x));
-        $fsy = $this->toPoints(($pageheight - $sizeY) * (1 - $svgscale_y));
+        $esx = $this->toPoints($originX * (1 - $svgscale_x));
+        $fsy = $this->toPoints(($pageheight - $originY) * (1 - $svgscale_y));
 
         $ctm = [
             0 => $svgscale_x,
@@ -564,17 +590,24 @@ trait Document
      * @param float $posy Y position in user units.
      * @param float $width Width in user units.
      * @param float $height Height in user units.
+     * @param float $originX ViewBox min-x in user units.
+     * @param float $originY ViewBox min-y in user units.
      *
      * @return array{0: float, 1: float, 2: float, 3: float} X scale, Y scale, X offset, Y offset.
      */
-    protected function getSVGViewBoxScale(array $size, float $posx, float $posy, float $width, float $height): array
-    {
-        $sizeX = $size['x'];
-        $sizeY = $size['y'];
+    protected function getSVGViewBoxScale(
+        array $size,
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        float $originX = 0.0,
+        float $originY = 0.0,
+    ): array {
         $sizeWidth = $size['width'];
         $sizeHeight = $size['height'];
-        $svgoffset_x = $this->toPoints($posx - $sizeX);
-        $svgoffset_y = $this->toPoints($sizeY - $posy);
+        $svgoffset_x = $this->toPoints($posx - $originX);
+        $svgoffset_y = $this->toPoints($originY - $posy);
         $svgscale_x = $width / $sizeWidth;
         $svgscale_y = $height / $sizeHeight;
 

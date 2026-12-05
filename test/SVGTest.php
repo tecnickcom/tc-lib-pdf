@@ -662,8 +662,6 @@ class SVGTest extends TestUtil
         $obj = $this->getInternalTestObject();
 
         $noViewBox = $obj->exposeGetSVGSize('<svg x="3" y="4" width="60" height="30"></svg>');
-        $this->assertGreaterThan(0.0, $noViewBox['x']);
-        $this->assertGreaterThan(0.0, $noViewBox['y']);
         $this->assertGreaterThan(0.0, $noViewBox['width']);
         $this->assertGreaterThan(0.0, $noViewBox['height']);
         $this->assertSame([0.0, 0.0, 0.0, 0.0], $noViewBox['viewBox']);
@@ -10397,5 +10395,248 @@ class SVGTest extends TestUtil
         $this->assertSame($paints, \preg_match_all('/^[fFbBsS]\*?$/m', $out));
         [$open, $close] = $this->countSVGGraphicStates($out);
         $this->assertSame($open, $close);
+    }
+
+    /**
+     * Render a root SVG into a 40 x 20 box at (80, 20) and return the page coordinates,
+     * in points, of the top-left and bottom-right corners of the last rectangle drawn.
+     *
+     * @return array{float, float, float, float}
+     *
+     * @throws \Throwable
+     */
+    private function getSVGRootRectPageBox(string $svg): array
+    {
+        $obj = $this->getTestObject();
+        $page = $this->initFontAndPage($obj);
+        $soid = $obj->addSVG('@' . $svg, 80, 20, 40, 20, $page['height']);
+
+        return $this->getLastRectPageBox($obj->getSetSVG($soid));
+    }
+
+    /**
+     * Interpret the q, Q, cm and re operators of a content stream and return the page
+     * coordinates of the corners of the last rectangle.
+     *
+     * @return array{float, float, float, float}
+     */
+    private function getLastRectPageBox(string $out): array
+    {
+        /** @var array{float, float, float, float, float, float} $ctm */
+        $ctm = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+        /** @var array<int, array{float, float, float, float, float, float}> $stack */
+        $stack = [];
+        $box = [0.0, 0.0, 0.0, 0.0];
+        foreach (\explode("\n", $out) as $line) {
+            $tok = \explode(' ', \trim($line));
+            $opr = \array_pop($tok);
+            $num = \array_map(\floatval(...), $tok);
+            if ($opr === 'q') {
+                $stack[] = $ctm;
+                continue;
+            }
+
+            if ($opr === 'Q') {
+                $ctm = \array_pop($stack) ?? $ctm;
+                continue;
+            }
+
+            if ($opr === 'cm' && isset($num[0], $num[1], $num[2], $num[3], $num[4], $num[5])) {
+                [$ca, $cb, $cc, $cd, $ce, $cf] = $ctm;
+                $ctm = [
+                    ($num[0] * $ca) + ($num[1] * $cc),
+                    ($num[0] * $cb) + ($num[1] * $cd),
+                    ($num[2] * $ca) + ($num[3] * $cc),
+                    ($num[2] * $cb) + ($num[3] * $cd),
+                    ($num[4] * $ca) + ($num[5] * $cc) + $ce,
+                    ($num[4] * $cb) + ($num[5] * $cd) + $cf,
+                ];
+                continue;
+            }
+
+            if ($opr === 're' && isset($num[0], $num[1], $num[2], $num[3])) {
+                [$ca, $cb, $cc, $cd, $ce, $cf] = $ctm;
+                $px0 = $num[0];
+                $py0 = $num[1];
+                $px1 = $num[0] + $num[2];
+                $py1 = $num[1] + $num[3];
+                $box = [
+                    ($px0 * $ca) + ($py0 * $cc) + $ce,
+                    ($px0 * $cb) + ($py0 * $cd) + $cf,
+                    ($px1 * $ca) + ($py1 * $cc) + $ce,
+                    ($px1 * $cb) + ($py1 * $cd) + $cf,
+                ];
+            }
+        }
+
+        return $box;
+    }
+
+    /**
+     * @param array{float, float, float, float} $expected
+     * @param array{float, float, float, float} $actual
+     */
+    private function assertSameRectPageBox(array $expected, array $actual, string $message = ''): void
+    {
+        foreach ($expected as $idx => $val) {
+            $this->assertEqualsWithDelta($val, $actual[$idx], 0.001, $message);
+        }
+    }
+
+    /**
+     * Pairs of root SVG attributes whose viewBox origin differs: the rectangle is drawn at the
+     * same offset from the origin, so both render at the same place.
+     *
+     * @return array<string, array{string, string, int, int}>
+     */
+    public static function svgRootViewBoxOriginProvider(): array
+    {
+        return [
+            'issue case' => ['viewBox="0 0 100 100"', 'viewBox="50 50 100 100"', 10, 60],
+            'negative origin' => ['viewBox="0 0 40 40"', 'viewBox="-10 -10 40 40"', 0, -10],
+            'exponent and commas' => ['viewBox="0 0 100 100"', 'viewBox="5e1,5e1,1e2,1e2"', 10, 60],
+            'signed numbers' => ['viewBox="0 0 100 100"', 'viewBox="+50 +50 +100 +100"', 10, 60],
+            'xMidYMid meet' => [
+                'viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"',
+                'viewBox="50 50 100 100" preserveAspectRatio="xMidYMid meet"',
+                10,
+                60,
+            ],
+            'xMaxYMax slice' => [
+                'viewBox="0 0 100 100" preserveAspectRatio="xMaxYMax slice"',
+                'viewBox="50 50 100 100" preserveAspectRatio="xMaxYMax slice"',
+                10,
+                60,
+            ],
+            'none' => [
+                'viewBox="0 0 100 100" preserveAspectRatio="none"',
+                'viewBox="50 50 100 100" preserveAspectRatio="none"',
+                10,
+                60,
+            ],
+            'root x and y ignored' => ['viewBox="50 50 100 100"', 'x="30" y="30" viewBox="50 50 100 100"', 60, 60],
+            'root x and y equal to the origin' => [
+                'viewBox="0 0 100 100"',
+                'x="50" y="50" viewBox="50 50 100 100"',
+                10,
+                60,
+            ],
+            'root x and y without viewBox' => [
+                'width="100" height="100"',
+                'x="30" y="30" width="100" height="100"',
+                10,
+                10,
+            ],
+        ];
+    }
+
+    /**
+     * The viewBox origin of the root SVG is mapped to the top-left corner of the image box.
+     *
+     * @throws \Throwable
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('svgRootViewBoxOriginProvider')]
+    public function testSVGRootViewBoxOriginMapsToTheImageBoxCorner(
+        string $refAttr,
+        string $attr,
+        int $refPos,
+        int $pos,
+    ): void {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" %s><rect x="%d" y="%d" width="40" height="20"/></svg>';
+
+        $this->assertSameRectPageBox(
+            $this->getSVGRootRectPageBox(\sprintf($svg, $refAttr, $refPos, $refPos)),
+            $this->getSVGRootRectPageBox(\sprintf($svg, $attr, $pos, $pos)),
+        );
+    }
+
+    /**
+     * The top-left corner of a viewBox with a non-zero origin is drawn at the image box corner.
+     *
+     * @throws \Throwable
+     */
+    public function testSVGRootViewBoxOriginPlacesContentAtTheBoxCorner(): void
+    {
+        $box = $this->getSVGRootRectPageBox(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 50 200 100">'
+            . '<rect x="50" y="50" width="200" height="100"/></svg>',
+        );
+
+        $obj = $this->getTestObject();
+        $page = $this->initFontAndPage($obj);
+        $kunit = $obj->toPoints(1.0);
+        $this->assertSameRectPageBox(
+            [80 * $kunit, ($page['height'] - 20) * $kunit, 120 * $kunit, ($page['height'] - 40) * $kunit],
+            $box,
+        );
+    }
+
+    /**
+     * An SVG image referenced by an SVG <image> element is placed by the <image> attributes,
+     * with its own viewBox origin, and its root x and y are ignored.
+     *
+     * @throws \Throwable
+     */
+    public function testSVGImageChildUsesItsViewBoxOriginAndIgnoresRootPosition(): void
+    {
+        $boxes = [];
+        foreach ([
+            'viewBox="0 0 100 100"><rect x="10" y="10"',
+            'x="30" y="30" viewBox="50 50 100 100"><rect x="60" y="60"',
+        ] as $child) {
+            $tmp = \tempnam(\sys_get_temp_dir(), 'tc-svg-child-');
+            $this->assertNotFalse($tmp);
+            $path = $tmp . '.svg';
+            \rename($tmp, $path);
+            \file_put_contents(
+                $path,
+                '<svg xmlns="http://www.w3.org/2000/svg" ' . $child . ' width="40" height="20"/></svg>',
+            );
+            try {
+                $obj = $this->getTestObject();
+                $page = $this->initFontAndPage($obj);
+                $soid = $obj->addSVG(
+                    '@<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
+                    . ' viewBox="0 0 200 200"><image xlink:href="'
+                    . $path
+                    . '" x="20" y="20" width="100" height="100"/></svg>',
+                    10,
+                    10,
+                    80,
+                    80,
+                    $page['height'],
+                );
+                $boxes[] = $this->getLastRectPageBox($obj->getSetSVG($soid));
+            } finally {
+                if (\file_exists($path)) {
+                    \unlink($path);
+                }
+            }
+        }
+
+        if (!isset($boxes[0], $boxes[1])) {
+            $this->fail('Both SVG images must be rendered.');
+        }
+
+        $this->assertSameRectPageBox($boxes[0], $boxes[1]);
+    }
+
+    /**
+     * Malformed root viewBox values are ignored.
+     *
+     * @throws \Throwable
+     */
+    public function testSVGGetSVGSizeIgnoresMalformedViewBox(): void
+    {
+        $obj = $this->getInternalTestObject();
+        foreach (['0 0 100', '0 0 100 50 5', '0 0 -100 50', '0 0 100 0', 'a 0 100 50', ''] as $viewBox) {
+            $size = $obj->exposeGetSVGSize('<svg width="60" height="30" viewBox="' . $viewBox . '"></svg>');
+            $this->assertSame([0.0, 0.0, 0.0, 0.0], $size['viewBox'], $viewBox);
+        }
+
+        $size = $obj->exposeGetSVGSize('<svg viewBox="-1.5e1 2E1 1e2 5e1"></svg>');
+        $this->assertEqualsWithDelta(-15.0, ($size['viewBox'][0] / $size['viewBox'][2]) * 100.0, 0.0001);
+        $this->assertEqualsWithDelta(20.0, ($size['viewBox'][1] / $size['viewBox'][2]) * 100.0, 0.0001);
+        $this->assertEqualsWithDelta(0.5, $size['viewBox'][3] / $size['viewBox'][2], 0.0001);
     }
 }

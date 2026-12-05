@@ -581,6 +581,161 @@ $svg09a = $pdf->addSVG(
 $pdf->page->addContent($pdf->getSetSVG(soid: $svg09a));
 
 // ---------------------------------------------------------------------------
+// Page 10 - root viewBox origin
+//
+// Sheet covering the origin (min-x, min-y) of the root viewBox: it is mapped to
+// the top-left corner of the image box, with every preserveAspectRatio
+// alignment, and the x and y attributes of the root svg element are ignored.
+//
+// Each row draws the same blue rectangle twice: on the left with a viewBox at
+// the origin, on the right with a shifted viewBox and the rectangle shifted by
+// the same amount. The two boxes must be identical.
+// ---------------------------------------------------------------------------
+
+$page10 = $pdf->addPage();
+$pdf->setBookmark(
+    name: 'root viewBox origin',
+    link: '',
+    level: 0,
+    page: -1,
+    posx: 0,
+    posy: 0,
+    fstyle: 'B',
+    color: 'red',
+);
+
+$pdf->page->addContent($bfont['out']);
+
+$vbOriginSvg = static fn(string $attr, int $pos, string $extra = ''): string => (
+    '@<svg'
+    . ' xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+    . $attr
+    . '><rect x="'
+    . $pos
+    . '" y="'
+    . $pos
+    . '" width="40" height="20" fill="#0033cc"/>'
+    . $extra
+    . '</svg>'
+);
+
+$vbOriginCases = [
+    'viewBox="50 50 100 100"' => [
+        'viewBox="0 0 100 100"',
+        10,
+        'viewBox="50 50 100 100"',
+        60,
+    ],
+    'negative origin "-10 -10 100 100"' => [
+        'viewBox="0 0 100 100"',
+        0,
+        'viewBox="-10 -10 100 100"',
+        -10,
+    ],
+    'exponents and commas "5e1,5e1,1e2,1e2"' => [
+        'viewBox="0 0 100 100"',
+        10,
+        'viewBox="5e1,5e1,1e2,1e2"',
+        60,
+    ],
+    'xMidYMid meet (default)' => [
+        'viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"',
+        10,
+        'viewBox="50 50 100 100" preserveAspectRatio="xMidYMid meet"',
+        60,
+    ],
+    'xMaxYMax meet' => [
+        'viewBox="0 0 100 100" preserveAspectRatio="xMaxYMax meet"',
+        10,
+        'viewBox="50 50 100 100" preserveAspectRatio="xMaxYMax meet"',
+        60,
+    ],
+    'xMinYMin slice' => [
+        'viewBox="0 0 100 100" preserveAspectRatio="xMinYMin slice"',
+        10,
+        'viewBox="50 50 100 100" preserveAspectRatio="xMinYMin slice"',
+        60,
+    ],
+    'none' => [
+        'viewBox="0 0 100 100" preserveAspectRatio="none"',
+        10,
+        'viewBox="50 50 100 100" preserveAspectRatio="none"',
+        60,
+    ],
+    'root x="30" y="30" ignored' => [
+        'viewBox="0 0 100 100"',
+        10,
+        'x="30" y="30" viewBox="50 50 100 100"',
+        60,
+    ],
+    'root x and y ignored without viewBox' => [
+        'width="100" height="100"',
+        10,
+        'x="30" y="30" width="100" height="100"',
+        10,
+    ],
+];
+
+$vbOriginStyle = ['all' => ['lineColor' => '#cc0000', 'lineWidth' => 0.3]];
+$vbOriginY = 10;
+foreach ($vbOriginCases as $vbOriginLabel => [$refAttr, $refPos, $attr, $pos]) {
+    $pdf->addTextCell(txt: $vbOriginLabel, posx: 10, posy: $vbOriginY, width: 190, height: 5, drawcell: false);
+    $vbOriginY += 6;
+    foreach ([
+        [20,  $refAttr, $refPos],
+        [110, $attr,    $pos],
+    ] as [$boxX, $boxAttr, $boxPos]) {
+        $pdf->page->addContent($pdf->graph->getRect($boxX, $vbOriginY, 60, 20, 'S', $vbOriginStyle));
+        $vbOriginSoid = $pdf->addSVG(
+            img: $vbOriginSvg($boxAttr, $boxPos),
+            posx: $boxX,
+            posy: $vbOriginY,
+            width: 60,
+            height: 20,
+            pageheight: $page10['height'],
+        );
+        $pdf->page->addContent($pdf->getSetSVG(soid: $vbOriginSoid));
+    }
+
+    $vbOriginY += 21;
+}
+
+// A child SVG drawn through an SVG <image> element uses its own viewBox origin
+// and ignores its root x and y: the right box must match the left one.
+$pdf->addTextCell(
+    txt: 'SVG <image> of a child with a shifted viewBox',
+    posx: 10,
+    posy: $vbOriginY,
+    width: 190,
+    height: 5,
+    drawcell: false,
+);
+$vbOriginY += 6;
+$vbOriginChild = [
+    20 =>
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
+            . '<rect x="20" y="20" width="100" height="100" fill="#e0e8ff"/>'
+            . '<rect x="30" y="30" width="40" height="20" fill="#0033cc"/></svg>',
+    110 =>
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 100">'
+            . '<image xlink:href="'
+            . $svgdir
+            . '/viewbox_origin_child.svg" x="20" y="20" width="100" height="100"/></svg>',
+];
+foreach ($vbOriginChild as $boxX => $childSvg) {
+    $pdf->page->addContent($pdf->graph->getRect($boxX, $vbOriginY, 60, 20, 'S', $vbOriginStyle));
+    $vbOriginSoid = $pdf->addSVG(
+        img: '@' . $childSvg,
+        posx: $boxX,
+        posy: $vbOriginY,
+        width: 60,
+        height: 20,
+        pageheight: $page10['height'],
+    );
+    $pdf->page->addContent($pdf->getSetSVG(soid: $vbOriginSoid));
+}
+
+// ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
 
