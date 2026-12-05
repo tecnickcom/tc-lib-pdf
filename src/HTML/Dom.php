@@ -1890,4 +1890,198 @@ trait Dom
         $text = \preg_replace('/\s+/u', ' ', $text) ?? '';
         return \trim($text);
     }
+
+    /**
+     * Return the accessible name of a link, in the order used for HTML links:
+     * aria-labelledby, aria-label, the name from content, then title.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param-out THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM key of the opening link tag.
+     *
+     * @return array{string, bool} The whitespace-collapsed name, and true when it
+     *         comes from aria-labelledby or aria-label.
+     */
+    protected function getHTMLLinkName(array &$hrc, int $key): array
+    {
+        $dom = $hrc['dom'];
+        $ids = $this->getHTMLNodeAttribute($dom, $key, 'aria-labelledby');
+        if (\trim($ids) !== '') {
+            if (!isset($hrc['idcache'])) {
+                $hrc['idcache'] = $this->getHTMLIdKeys($dom);
+            }
+
+            $name = $this->getHTMLLabelledByName($dom, $hrc['idcache'], $ids);
+            if ($name !== '') {
+                return [$name, true];
+            }
+        }
+
+        $name = $this->collapseHTMLName($this->getHTMLNodeAttribute($dom, $key, 'aria-label'));
+        if ($name !== '') {
+            return [$name, true];
+        }
+
+        $name = $this->getHTMLNameFromContent($dom, $key);
+        if ($name !== '') {
+            return [$name, false];
+        }
+
+        return [$this->collapseHTMLName($this->getHTMLNodeAttribute($dom, $key, 'title')), false];
+    }
+
+    /**
+     * Return the string value of an attribute of an opening tag, or an empty string.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     */
+    protected function getHTMLNodeAttribute(array $dom, int $key, string $name): string
+    {
+        $node = $dom[$key] ?? null;
+        if ($node === null || isset($node['slim'])) {
+            return '';
+        }
+
+        $val = $node['attribute'][$name] ?? '';
+        return \is_string($val) ? $val : '';
+    }
+
+    /**
+     * Return the name of the elements referenced by an aria-labelledby value: the
+     * name of each element with one of the space-separated ids, joined with a space.
+     * Ids that are not found are skipped.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     * @param array<string, int> $idkeys DOM key of the first element with each id.
+     * @param string $ids Space-separated element ids.
+     */
+    protected function getHTMLLabelledByName(array $dom, array $idkeys, string $ids): string
+    {
+        $idlist = \preg_split('/[\t\n\x0B\f\r ]+/', \trim($ids), -1, \PREG_SPLIT_NO_EMPTY);
+        if (!\is_array($idlist) || $idlist === []) {
+            return '';
+        }
+
+        $parts = [];
+        foreach ($idlist as $id) {
+            $key = $idkeys[$id] ?? -1;
+            if ($key < 0) {
+                continue;
+            }
+
+            $parts[] = $this->getHTMLNodeOwnName($dom, $key) ?? $this->getHTMLNameFromContent($dom, $key);
+        }
+
+        return $this->collapseHTMLName(\implode(' ', $parts));
+    }
+
+    /**
+     * Return the DOM key of the first opening tag with each id attribute value.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     *
+     * @return array<string, int>
+     */
+    protected function getHTMLIdKeys(array $dom): array
+    {
+        $idkeys = [];
+        foreach ($dom as $key => $node) {
+            if (isset($node['slim']) || !$node['tag'] || !$node['opening']) {
+                continue;
+            }
+
+            $id = $node['attribute']['id'] ?? '';
+            if (\is_string($id) && $id !== '' && !isset($idkeys[$id])) {
+                $idkeys[$id] = $key;
+            }
+        }
+
+        return $idkeys;
+    }
+
+    /**
+     * Return the name an element provides in place of its content: a non-empty
+     * aria-label, or the alt (else title) of an image. Returns null when the
+     * name comes from the content.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     */
+    protected function getHTMLNodeOwnName(array $dom, int $key): ?string
+    {
+        $label = $this->collapseHTMLName($this->getHTMLNodeAttribute($dom, $key, 'aria-label'));
+        if ($label !== '') {
+            return $label;
+        }
+
+        $node = $dom[$key] ?? null;
+        if ($node === null || isset($node['slim']) || $node['value'] !== 'img') {
+            return null;
+        }
+
+        if (isset($node['attribute']['alt'])) {
+            return $this->collapseHTMLName($this->getHTMLNodeAttribute($dom, $key, 'alt'));
+        }
+
+        return $this->collapseHTMLName($this->getHTMLNodeAttribute($dom, $key, 'title'));
+    }
+
+    /**
+     * Return the name from content of an element: its text, with the own name of
+     * descendants that have one, and without hidden descendants (hidden or
+     * aria-hidden="true" attribute, or display: none). Block elements separate words.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     * @param int $startkey DOM key of the opening tag.
+     */
+    protected function getHTMLNameFromContent(array $dom, int $startkey): string
+    {
+        $endkey = $this->findHTMLClosingTagIndex($dom, $startkey);
+        $text = '';
+        for ($idx = $startkey + 1; $idx < $endkey; ++$idx) {
+            $node = $dom[$idx] ?? null;
+            if ($node === null) {
+                continue;
+            }
+
+            if (!$node['tag']) {
+                $text .= $node['value'];
+                continue;
+            }
+
+            $block = \in_array($node['value'], self::HTML_BLOCK_TAGS, true);
+            if (isset($node['slim']) || !$node['opening']) {
+                $text .= $block ? ' ' : '';
+                continue;
+            }
+
+            $closekey = $node['self'] ?? false ? $idx : \max($idx, $this->findHTMLClosingTagIndex($dom, $idx));
+            if (
+                ($node['hide'] ?? false)
+                || isset($node['attribute']['hidden'])
+                || $this->getHTMLNodeAttribute($dom, $idx, 'aria-hidden') === 'true'
+            ) {
+                $idx = $closekey;
+                continue;
+            }
+
+            $own = $this->getHTMLNodeOwnName($dom, $idx);
+            if ($own !== null) {
+                $text .= $block ? ' ' . $own . ' ' : $own;
+                $idx = $closekey;
+                continue;
+            }
+
+            $text .= $block ? ' ' : '';
+        }
+
+        return $this->collapseHTMLName($text);
+    }
+
+    /**
+     * Collapse white space runs to one space and trim.
+     */
+    protected function collapseHTMLName(string $name): string
+    {
+        return \trim(\preg_replace('/\s+/u', ' ', $name) ?? '');
+    }
 }

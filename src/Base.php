@@ -272,6 +272,7 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *
  * @phpstan-type TAnnotLink array{
  *        'subtype': string,
+ *        'contents'?: string,
  *        'a'?: TAnnotActionDict,
  *        'dest'?: string|array<mixed>,
  *        'h'?: string,
@@ -717,7 +718,7 @@ abstract class Base
     /**
      * TCPDF version.
      */
-    protected string $version = '8.89.1';
+    protected string $version = '8.90.0';
 
     /**
      * Encrypt object.

@@ -160,7 +160,13 @@ trait Annotation
                     $out .= ' /FT /' . $annotOpt['ft'];
                 }
 
-                if ($subtype !== 'Link' || $this->isTaggedMode()) {
+                // The text of a link annotation is its target: its /Contents is the 'contents' option.
+                $linkDesc = $subtype === 'Link' && \is_string($annotOpt['contents'] ?? null)
+                    ? $annotOpt['contents']
+                    : '';
+                if ($linkDesc !== '') {
+                    $out .= ' /Contents ' . $this->getOutTextString($linkDesc, $oid, true);
+                } elseif ($subtype !== 'Link' || $this->isTaggedMode()) {
                     $out .= ' /Contents ' . $this->getOutTextString($annot['txt'], $oid, true);
                 }
 
