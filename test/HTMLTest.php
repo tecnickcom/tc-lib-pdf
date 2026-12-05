@@ -21708,48 +21708,35 @@ class HTMLTest extends TestUtil
     }
 
     /**
-     * Text using a translucent RGBA color activates an alpha < 1 ExtGState.
-     * The cell must restore an opaque alpha at the end so the transparency
-     * does not leak into operations appended afterwards (e.g. raw graph
-     * primitives that do not reset the graphics-state alpha themselves).
+     * Text using a translucent RGBA color activates an alpha < 1 ExtGState inside
+     * the q/Q group of the cell, so a raw graph line drawn after the cell runs
+     * under the caller alpha, not under the translucent state.
      *
      * @throws \Throwable
      */
-    public function testHTMLCellRestoresOpaqueAlphaAfterTranslucentText(): void
+    public function testHTMLCellConfinesTranslucentTextAlpha(): void
     {
         $obj = $this->getTestObject();
         $this->initFontAndPage($obj);
 
         $cell = $obj->getHTMLCell('<span style="color:rgba(255,0,0,0.5);">TEST</span>', 0, 0, 80, 20);
         $this->assertNotSame('', $cell);
+        $this->assertStringStartsWith("q\n", $cell);
 
-        // The alpha ExtGState (/GSn gs) commands emitted while rendering the cell.
-        $matches = [];
-        \preg_match_all('~/GS\d+ gs~', $cell, $matches);
-        $cellGs = $matches[0] ?? [];
+        // Every alpha ExtGState (/GSn gs) of the cell is set inside its outer q/Q group,
+        // and the group is closed at the end of the cell.
+        $depth = 0;
+        $gsCount = 0;
+        foreach (\explode("\n", $cell) as $line) {
+            $depth += \substr_count(' ' . $line . ' ', ' q ') - \substr_count(' ' . $line . ' ', ' Q ');
+            if (\preg_match('~/GS\d+ gs~', $line) === 1) {
+                ++$gsCount;
+                $this->assertGreaterThan(0, $depth, $line);
+            }
+        }
 
-        // At least the translucent text alpha and the trailing opaque reset.
-        $this->assertGreaterThanOrEqual(2, \count($cellGs));
-        $translucentGs = $cellGs[0] ?? '';
-        $resetGs = $cellGs === [] ? '' : \end($cellGs);
-        $this->assertNotSame($translucentGs, $resetGs);
-
-        // A raw graph line drawn right after the cell does not manage alpha on
-        // its own, so it must inherit the opaque reset, never the translucent
-        // state carried over from the RGBA text color.
-        $line = $obj->graph->getLine(0, 10, 80, 10, ['lineWidth' => 1, 'lineColor' => 'rgb(255,0,0)']);
-        $frag = $cell . $line;
-
-        $redStroke = '1.000000 0.000000 0.000000 RG';
-        $pos = \strpos($frag, $redStroke);
-        $this->assertNotFalse($pos);
-
-        $before = [];
-        \preg_match_all('~/GS\d+ gs~', \substr($frag, 0, (int) $pos), $before);
-        $found = $before[0] ?? [];
-        $activeGs = $found === [] ? null : \end($found);
-        $this->assertSame($resetGs, $activeGs);
-        $this->assertNotSame($translucentGs, $activeGs);
+        $this->assertGreaterThan(0, $gsCount);
+        $this->assertSame(0, $depth);
     }
 
     /** @throws \Throwable */
