@@ -433,15 +433,16 @@ trait InlineBox
         $curfont = $this->font->getCurrentFont();
         $ascent = $this->toUnit($curfont['ascent']);
         $padding = $this->getHTMLInlinePadding($node);
-        $rect = [
-            'x' => $posx,
-            'y' => $tpy + \max(0.0, $hrc['cellctx']['lineascent'] - $ascent) - $padding['T'],
-            'w' => $width,
-            'h' => $this->toUnit($curfont['height']) + $padding['T'] + $padding['B'],
-        ];
         $parent = $node['parent'] === $key ? null : $this->getHTMLDOMNode($hrc['dom'], $node['parent']);
         $bgcolor = \is_string($node['bgcolor']) ? $node['bgcolor'] : '';
         $border = $this->hasHTMLInlineOwnBorder($node, $parent) ? $node['border'] : [];
+        $bwidth = $this->getHTMLInlinePaintedBorderWidth($hrc, $key, $border, false);
+        $rect = [
+            'x' => $posx,
+            'y' => $tpy + \max(0.0, $hrc['cellctx']['lineascent'] - $ascent) - $padding['T'] - $bwidth,
+            'w' => $width,
+            'h' => $this->toUnit($curfont['height']) + $padding['T'] + $padding['B'] + (2.0 * $bwidth),
+        ];
         $radii = $this->getHTMLInlineSliceRadii($node['border-radius'] ?? null, [$rect], true, true, false);
 
         return (

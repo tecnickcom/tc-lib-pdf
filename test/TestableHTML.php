@@ -1609,38 +1609,36 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /**
-     * @param THTMLRadii $radii
-     * @param array<int|string, array{lineWidth?: float, lineColor?: string}> $styles
-     */
-    public function exposeGetHTMLBoxBorderSides(
-        float $posx,
-        float $posy,
-        float $width,
-        float $height,
-        array $radii,
-        array $styles,
-    ): string {
-        return $this->getHTMLBoxBorderSides($posx, $posy, $width, $height, $radii, $styles);
-    }
-
-    /**
-     * @param array<int|string, array{lineWidth?: float, lineColor?: string}> $styles
-     */
-    public function exposeDrawHTMLRectBorderSides(
-        float $posx,
-        float $posy,
-        float $width,
-        float $height,
-        array $styles,
-    ): string {
-        return $this->drawHTMLRectBorderSides($posx, $posy, $width, $height, $styles);
-    }
-
-    /**
      * @param THTMLInlineBlockRow $row
      */
     public function exposeAlignHTMLInlineBlockRow(string $buffer, array $row): string
     {
         return $this->alignHTMLInlineBlockRow($buffer, $row);
+    }
+
+    /**
+     * @param array<int, THTMLDOMNode> $dom
+     *
+     * @return array<string, mixed>
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     */
+    public function exposeGetHTMLTableBorderLayout(array $dom, int $tablekey): array
+    {
+        $elm = $this->getHTMLDOMNode($dom, $tablekey);
+        if ($elm === null) {
+            return [];
+        }
+
+        $grid = $this->getHTMLTableGrid($dom, $tablekey);
+
+        return $this->getHTMLTableBorderLayout(
+            $dom,
+            $tablekey,
+            $elm,
+            $this->getHTMLTableBorderModel($elm),
+            $grid['cells'],
+            \max(1, $grid['cols']),
+        );
     }
 }

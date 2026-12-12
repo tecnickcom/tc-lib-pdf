@@ -299,14 +299,12 @@ trait PageFlow
                     $partialHeight,
                     $partialHeight,
                     'top',
-                    $bstyles,
+                    $this->sliceHTMLCellBorderStyles($bstyles, $blk['split'] ?? false, true),
                     $fillstyle,
                     $content,
                     $this->getHTMLBlockBufferRadii($blk, $partialHeight, false),
                 );
-                if (isset($blk['radius'])) {
-                    $blk['split'] = true;
-                }
+                $blk['split'] = true;
             } else {
                 $rendered = $content;
             }
@@ -857,7 +855,7 @@ trait PageFlow
             $height = \max(0.0, $bottom - $top);
             $dx = $segment['rx'] - $first['rx'];
             $fills = '';
-            $borders = '';
+            $borders = $seg === 0 || $seg === $last ? $table['borderbuf'] ?? [] : [];
             foreach ($table['cells'] as $cell) {
                 $radii = $this->getHTMLSlicedRadii(
                     $cell['radius'] ?? null,
@@ -878,32 +876,37 @@ trait PageFlow
                     ($cell['segbuffers'] ?? [])[$seg] ?? '',
                     $radii,
                 );
-                $borders .= $this->renderHTMLTableCellBorders(
-                    $cell['cellx'] + $dx,
-                    $top,
-                    $cell['cellw'],
-                    $height,
-                    $this->sliceHTMLCellBorderStyles($cell['bstyles'], $seg > 0, $seg < $last),
-                    $radii,
+                $bstyles = $this->sliceHTMLCellBorderStyles($cell['bstyles'], $seg > 0, $seg < $last);
+                $this->addHTMLBorderCode(
+                    $borders,
+                    $this->renderHTMLTableCellBorders(
+                        $cell['cellx'] + $dx,
+                        $top,
+                        $cell['cellw'],
+                        $height,
+                        $bstyles,
+                        $radii,
+                        $cell['bordext'] ?? [],
+                    ),
+                    $bstyles,
                 );
             }
 
             if ($seg === $last) {
                 $out = $fills;
-                $table['borderbuf'] = ($table['borderbuf'] ?? '') . $borders;
+                $table['borderbuf'] = $borders;
                 continue;
             }
 
-            $pageout = $fills;
             if ($seg === 0) {
-                $pageout .= $table['borderbuf'] ?? '';
-                $table['borderbuf'] = '';
+                $table['borderbuf'] = [];
             }
 
             $hrc['tablestack'][$tableidx] = $table;
-            $pageout .=
-                $borders
-                . $this->renderHTMLTableFrame($hrc, $tableidx, $bottom, $dx, $seg === 0 ? null : $segment['tabletop']);
+            $pageout =
+                $fills
+                . $this->renderHTMLTableFrame($hrc, $tableidx, $bottom, $dx, $seg === 0 ? null : $segment['tabletop'])
+                . $this->getHTMLSortedBorderCode($borders);
             $hrc['pageout'][] = ['pid' => $segment['pid'], 'out' => $pageout];
         }
 
@@ -1032,7 +1035,7 @@ trait PageFlow
         $inner = $this->flushOpenBlockBuffers($hrc, $tpy, $celldepth);
         $numtables = \count($hrc['tablestack']);
         for ($tidx = $fragidx + 1; $tidx < $numtables; ++$tidx) {
-            $inner .= $this->renderHTMLOpenTablePart($hrc, $tidx) . $this->renderHTMLTableFrame($hrc, $tidx, $tpy);
+            $inner .= $this->renderHTMLOpenTablePart($hrc, $tidx, $this->renderHTMLTableFrame($hrc, $tidx, $tpy));
         }
 
         $segbuffers = $cell['segbuffers'] ?? [];
@@ -1209,23 +1212,60 @@ trait PageFlow
         $continued = $top !== null || ($table['framecontinued'] ?? false);
         $top ??= $table['originy'];
         $height = \max(0.0, \max($bottom, $table['rowtop']) - $top);
-        $styles = $this->getHTMLTableCellBorderStyles($hrc, $table['domkey']);
+
+        return $this->renderHTMLTablePartFrame($hrc, $table, $table['domkey'], $dx, $top, $height, $continued, false);
+    }
+
+    /**
+     * Returns the PDF code of the frame of a table part. In the separate model the
+     * frame is painted inside the table box, without the top side on a part that
+     * continues the table and without the bottom side on a part the table continues
+     * from. In the collapse and legacy models it is centered on the edges of the cell
+     * grid, inset from the table box by the frame widths of the table.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param THTMLTableState $table Table state.
+     * @param int $tablekey DOM index of the opening table tag.
+     * @param float $dx Horizontal offset of the part.
+     * @param float $top Top of the part.
+     * @param float $height Height of the part.
+     * @param bool $continued True when the part continues the table from a previous page.
+     * @param bool $closing True for the part that closes the table.
+     */
+    protected function renderHTMLTablePartFrame(
+        array &$hrc,
+        array $table,
+        int $tablekey,
+        float $dx,
+        float $top,
+        float $height,
+        bool $continued,
+        bool $closing,
+    ): string {
+        $styles = $this->getHTMLTableCellBorderStyles($hrc, $tablekey);
         if ($height <= 0.0 || $styles === []) {
             return '';
         }
 
-        return $this->renderHTMLTableCell(
-            $table['originx'] + $dx,
-            $top,
-            $table['width'],
-            $height,
-            $height,
-            'top',
-            $styles,
-            null,
-            '',
-            $this->getHTMLTableFrameRadii($hrc, $table, $height, $continued, false),
-        );
+        $radii = $this->getHTMLTableFrameRadii($hrc, $table, $height, $continued, $closing);
+        $posx = $table['originx'] + $dx;
+        $width = $table['width'];
+        $outset = [];
+        if (($table['bordermodel'] ?? 'separate') === 'separate') {
+            $styles = $this->sliceHTMLCellBorderStyles($styles, $continued, !$closing);
+        } else {
+            $frame = $table['frame'] ?? ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0];
+            $posx += $frame['L'];
+            $width -= $frame['L'] + $frame['R'];
+            $top += $continued ? 0.0 : $frame['T'];
+            $height -= ($continued ? 0.0 : $frame['T']) + ($closing ? $frame['B'] : 0.0);
+            $outset = $this->getHTMLEdgeWidths($this->getHTMLBorderSideMap($styles));
+            foreach ($outset as $edge => $half) {
+                $outset[$edge] = $half / 2;
+            }
+        }
+
+        return $this->renderHTMLTableCellBorders($posx, $top, $width, $height, $styles, $radii, $outset);
     }
 
     /**
@@ -1486,10 +1526,10 @@ trait PageFlow
 
         // The rows of the outermost table are already on the page; the rows of a
         // nested table are still in the buffer of the enclosing cell, so its cell
-        // borders are kept for its closing tag.
-        $out = $this->renderHTMLOpenTablePart($hrc, 0);
-
-        foreach ($hrc['tablestack'] as $table) {
+        // borders are kept for its closing tag. Each frame is painted before the
+        // cell borders that are written with it.
+        $frames = [];
+        foreach ($hrc['tablestack'] as $tidx => $table) {
             $domkey = $table['domkey'];
             if ($domkey < 0) {
                 continue;
@@ -1499,30 +1539,22 @@ trait PageFlow
             // row's bottom, not the cursor, when a tall rowspan stretched lower.
             $tablebottom = \max($tpy, $table['rowtop']);
             $tableheight = \max(0.0, $tablebottom - $table['originy']);
-            if ($tableheight <= 0.0) {
-                continue;
-            }
-
-            $tablebstyles = $this->getHTMLTableCellBorderStyles($hrc, $domkey);
-            if ($tablebstyles === []) {
-                continue;
-            }
-
-            $out .= $this->renderHTMLTableCell(
-                $table['originx'],
+            $frames[$tidx] = $this->renderHTMLTablePartFrame(
+                $hrc,
+                $table,
+                $domkey,
+                0.0,
                 $table['originy'],
-                $table['width'],
                 $tableheight,
-                $tableheight,
-                'top',
-                $tablebstyles,
-                null,
-                '',
-                $this->getHTMLTableFrameRadii($hrc, $table, $tableheight, $table['framecontinued'] ?? false, false),
+                $table['framecontinued'] ?? false,
+                false,
             );
         }
 
-        return $out;
+        $out = $this->renderHTMLOpenTablePart($hrc, 0, $frames[0] ?? '');
+        unset($frames[0]);
+
+        return $out . \implode('', $frames);
     }
 
     /**
@@ -1533,10 +1565,11 @@ trait PageFlow
      *
      * @param THTMLRenderContext $hrc HTML render context.
      * @param int $tidx Index of the table in the table stack.
+     * @param string $frame PDF code of the table frame, written before the cell borders.
      *
      * @throws \Com\Tecnick\Pdf\Font\Exception
      */
-    protected function renderHTMLOpenTablePart(array &$hrc, int $tidx): string
+    protected function renderHTMLOpenTablePart(array &$hrc, int $tidx, string $frame = ''): string
     {
         $table = $hrc['tablestack'][$tidx] ?? null;
         if ($table === null) {
@@ -1544,7 +1577,7 @@ trait PageFlow
         }
 
         $parts = '';
-        $partborders = '';
+        $partborders = $table['borderbuf'] ?? [];
         $partbottom = $table['rowtop'] - $table['cellspacingv'];
         foreach ($table['rowspans'] as $sidx => $cell) {
             $height = \max(0.0, $partbottom - $cell['rowtop']);
@@ -1562,21 +1595,27 @@ trait PageFlow
                 $cell['buffer'],
                 $radii,
             );
-            $partborders .= $this->renderHTMLTableCellBorders(
-                $cell['cellx'],
-                $cell['rowtop'],
-                $cell['cellw'],
-                $height,
-                $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, true),
-                $radii,
+            $bstyles = $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, true);
+            $this->addHTMLBorderCode(
+                $partborders,
+                $this->renderHTMLTableCellBorders(
+                    $cell['cellx'],
+                    $cell['rowtop'],
+                    $cell['cellw'],
+                    $height,
+                    $bstyles,
+                    $radii,
+                    $cell['bordext'] ?? [],
+                ),
+                $bstyles,
             );
             $cell['buffer'] = '';
             $cell['continued'] = true;
             $table['rowspans'][$sidx] = $cell;
         }
 
-        $out = $parts . ($table['borderbuf'] ?? '') . $partborders;
-        $table['borderbuf'] = '';
+        $out = $parts . $frame . $this->getHTMLSortedBorderCode($partborders);
+        $table['borderbuf'] = [];
         $hrc['tablestack'][$tidx] = $table;
 
         return $out;

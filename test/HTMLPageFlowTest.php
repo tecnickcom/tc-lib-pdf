@@ -246,10 +246,10 @@ class HTMLPageFlowTest extends TestUtil
 
         $content = $this->getPageContent($pdf, 0);
         $fill = \strpos($content, '0.800000 0.800000 0.800000 rg');
-        $stroke = \strpos($content, '1.000000 0.000000 0.000000 RG');
+        $border = \strpos($content, '1.000000 0.000000 0.000000 rg');
         $this->assertIsInt($fill);
-        $this->assertIsInt($stroke);
-        $this->assertGreaterThan($fill, $stroke);
+        $this->assertIsInt($border);
+        $this->assertGreaterThan($fill, $border);
     }
 
     /** @throws \Throwable */
@@ -268,14 +268,14 @@ class HTMLPageFlowTest extends TestUtil
         foreach ($pages as $content) {
             $rowsOnPage = \substr_count($content, ') Tj');
             $this->assertGreaterThan(0, $rowsOnPage);
-            // One fill and one stroked frame per row, every frame after the last fill.
+            // One fill and one border ring per row, every border after the last fill.
             $this->assertSame($rowsOnPage, \substr_count($content, '0.800000 0.800000 0.800000 rg'));
-            $this->assertSame($rowsOnPage, \substr_count($content, '1.000000 0.000000 0.000000 RG'));
+            $this->assertSame($rowsOnPage, \substr_count($content, '1.000000 0.000000 0.000000 rg'));
             $lastFill = \strrpos($content, '0.800000 0.800000 0.800000 rg');
-            $firstStroke = \strpos($content, '1.000000 0.000000 0.000000 RG');
+            $firstBorder = \strpos($content, '1.000000 0.000000 0.000000 rg');
             $this->assertIsInt($lastFill);
-            $this->assertIsInt($firstStroke);
-            $this->assertGreaterThan($lastFill, $firstStroke);
+            $this->assertIsInt($firstBorder);
+            $this->assertGreaterThan($lastFill, $firstBorder);
         }
     }
 
@@ -585,11 +585,22 @@ class HTMLPageFlowTest extends TestUtil
         $pages = $this->getPageContents($pdf);
         $this->assertCount(2, $pages);
         $total = 0;
-        foreach ($pages as $content) {
+        foreach ($pages as $idx => $content) {
             $rowsOnPage = \substr_count($content, '(value) Tj');
             $this->assertGreaterThan(0, $rowsOnPage);
-            // Two cell borders per row and the frame of the nested table.
-            $this->assertSame((2 * $rowsOnPage) + 1, \substr_count($content, " re\n"));
+            // The frame of the nested table is one ring of two rectangles on each page.
+            // Each cell fills its sides in one path, one rectangle for each inner edge:
+            // the right side of the first cell and the bottom of both cells, plus the top
+            // of the first row continued on the second page; the top and bottom edges of
+            // the table belong to the frame, so the last cell paints nothing.
+            $first = $idx === 0;
+            $last = $idx === \array_key_last($pages);
+            $this->assertSame(1, \substr_count($content, "f*\n"));
+            $this->assertSame((2 * $rowsOnPage) - ($last ? 1 : 0), \substr_count($content, "\nf\n"));
+            $this->assertSame(
+                2 + (3 * $rowsOnPage) + ($first ? 0 : 2) - ($last ? 2 : 0),
+                \substr_count($content, " re\n"),
+            );
             $total += $rowsOnPage;
         }
 
@@ -617,10 +628,11 @@ class HTMLPageFlowTest extends TestUtil
                 $texts[$idx] ?? [],
                 static fn(string $text): bool => \preg_match('/^(r\d+|x)$/', $text) === 1,
             ));
-            // The cell borders of the page and the frame.
-            $this->assertSame($cells + 1, \substr_count($content, " re\n"));
-            // Three sides of the part of the spanning cell, open at the break.
-            $this->assertSame(3, \substr_count($content, " l\n"));
+            // The frame of the nested table is one ring on each page; the cells and
+            // the part of the spanning cell fill their inner sides.
+            $this->assertGreaterThan(0, $cells);
+            $this->assertSame(1, \substr_count($content, "f*\n"));
+            $this->assertGreaterThanOrEqual($cells, \substr_count($content, "\nf\n"));
         }
     }
 

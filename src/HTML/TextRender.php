@@ -1037,12 +1037,38 @@ trait TextRender
     }
 
     /**
-     * Build the PDF code that strokes the inline border of a decorated text
-     * fragment, one box per line slice: the top and bottom sides on every box, the
-     * start side on the first box of a fragment that starts its element, the end
-     * side on the last box of a fragment that ends it. A box with both sides is a
-     * closed outline. Returns an empty string when no border should be drawn (no
-     * border style, or a block-level background ancestor already painting the line).
+     * Return the width of the inline border painted by buildHTMLInlineBorder(), or
+     * zero when no border is painted.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $currentkey Current DOM array key.
+     * @param array<string, BorderStyle> $decorBorder Resolved border styles.
+     * @param bool $isInlineBlockParent Whether the parent is an inline-block element.
+     */
+    protected function getHTMLInlinePaintedBorderWidth(
+        array &$hrc,
+        int $currentkey,
+        array $decorBorder,
+        bool $isInlineBlockParent,
+    ): float {
+        if (!isset($decorBorder['LTRB']) || !$this->isHTMLRenderableBorderStyle($decorBorder['LTRB'])) {
+            return 0.0;
+        }
+
+        if (!$isInlineBlockParent && $this->hasBlockLvBgAncestor($hrc, $currentkey)) {
+            return 0.0;
+        }
+
+        return $decorBorder['LTRB']['lineWidth'];
+    }
+
+    /**
+     * Build the PDF code that paints the inline border of a decorated text
+     * fragment inside its border boxes, one box per line slice: the top and bottom
+     * sides on every box, the start side on the first box of a fragment that starts
+     * its element, the end side on the last box of a fragment that ends it. Returns
+     * an empty string when no border should be drawn (no border style, or a
+     * block-level background ancestor already painting the line).
      *
      * @param THTMLRenderContext $hrc HTML render context.
      * @param int $currentkey Current DOM array key.
@@ -1077,7 +1103,7 @@ trait TextRender
             return '';
         }
 
-        $graphStyle = $this->normalizeHTMLGraphStyleArray($decorBorder['LTRB']);
+        $style = $decorBorder['LTRB'];
         $last = \count($rects) - 1;
         $out = '';
         foreach ($rects as $idx => $rect) {
@@ -1085,32 +1111,23 @@ trait TextRender
                 continue;
             }
 
-            $startSide = $start && $idx === 0;
-            $endSide = $end && $idx === $last;
-            $rectRadii = $radii[$idx] ?? [];
-            if ($startSide && $endSide) {
-                $out .= $this->getHTMLBoxRect(
-                    $rect['x'],
-                    $rect['y'],
-                    $rect['w'],
-                    $rect['h'],
-                    $rectRadii,
-                    'D',
-                    $graphStyle,
-                );
-                continue;
+            $styles = [0 => $style, 2 => $style];
+            if ($start && $idx === 0) {
+                $styles[$rtl ? 1 : 3] = $style;
             }
 
-            $styles = [0 => $graphStyle, 2 => $graphStyle];
-            if ($startSide) {
-                $styles[$rtl ? 1 : 3] = $graphStyle;
+            if ($end && $idx === $last) {
+                $styles[$rtl ? 3 : 1] = $style;
             }
 
-            if ($endSide) {
-                $styles[$rtl ? 3 : 1] = $graphStyle;
-            }
-
-            $out .= $this->getHTMLBoxBorderSides($rect['x'], $rect['y'], $rect['w'], $rect['h'], $rectRadii, $styles);
+            $out .= $this->getHTMLBorderBoxPaint(
+                $rect['x'],
+                $rect['y'],
+                $rect['w'],
+                $rect['h'],
+                $styles,
+                $radii[$idx] ?? [],
+            );
         }
 
         if ($out === '') {
@@ -1122,8 +1139,9 @@ trait TextRender
 
     /**
      * Return the border boxes of the line slices of a decorated text fragment: each
-     * slice grown by the top and bottom padding, the first slice of a starting fragment
-     * by the start padding, and the last slice of an ending fragment by the end padding.
+     * slice grown by the top and bottom padding and border, the first slice of a starting
+     * fragment by the start padding and border, and the last slice of an ending fragment
+     * by the end padding and border.
      * The last slice is at least as wide as the inline-block minimum width.
      *
      * @param list<TBBox> $slices Line slices of the fragment.
@@ -1132,6 +1150,7 @@ trait TextRender
      * @param bool $end Whether the fragment ends its element.
      * @param bool $rtl Whether the start edge is the right edge.
      * @param float $minWidth Inline-block minimum width, or zero.
+     * @param float $border Border width added around the padding.
      *
      * @return list<TBBox>
      */
@@ -1142,6 +1161,7 @@ trait TextRender
         bool $end,
         bool $rtl,
         float $minWidth,
+        float $border = 0.0,
     ): array {
         $last = \count($slices) - 1;
         $rects = [];
@@ -1150,13 +1170,13 @@ trait TextRender
             $endEdge = $end && $idx === $last;
             $leftEdge = $rtl ? $endEdge : $startEdge;
             $rightEdge = $rtl ? $startEdge : $endEdge;
-            $padL = $leftEdge ? $padding['L'] : 0.0;
-            $padR = $rightEdge ? $padding['R'] : 0.0;
+            $padL = $leftEdge ? $padding['L'] + $border : 0.0;
+            $padR = $rightEdge ? $padding['R'] + $border : 0.0;
             $rect = [
                 'x' => $slice['x'] - $padL,
-                'y' => $slice['y'] - $padding['T'],
+                'y' => $slice['y'] - $padding['T'] - $border,
                 'w' => $slice['w'] + $padL + $padR,
-                'h' => $slice['h'] + $padding['T'] + $padding['B'],
+                'h' => $slice['h'] + $padding['T'] + $padding['B'] + (2.0 * $border),
             ];
             if ($idx === $last && $rect['w'] < $minWidth) {
                 $rect['w'] = $minWidth;
@@ -2842,6 +2862,7 @@ trait TextRender
             $edges['end'],
             $decoration['rtl'],
             $decoration['ibminw'],
+            $this->getHTMLInlinePaintedBorderWidth($hrc, $key, $decoration['border'], $decoration['inlineblock']),
         );
         $radii = $this->getHTMLInlineSliceRadii(
             $decoration['radius'],

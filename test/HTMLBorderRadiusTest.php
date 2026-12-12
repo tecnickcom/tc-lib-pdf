@@ -38,9 +38,9 @@ class HTMLBorderRadiusTest extends TestUtil
     private const FILL = '0.200000 0.400000 0.600000 rg';
 
     /**
-     * Stroke colour #993366 as written in the content stream.
+     * Border colour #993366 as written in the content stream: borders are filled.
      */
-    private const STROKE = '0.600000 0.200000 0.400000 RG';
+    private const BORDER = '0.600000 0.200000 0.400000 rg';
 
     /**
      * @throws \Throwable
@@ -149,6 +149,37 @@ class HTMLBorderRadiusTest extends TestUtil
                 }
 
                 $path[] = $line;
+            }
+
+            $paths[] = $path;
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Return the lines that follow each occurrence of a colour operator, up to and
+     * including the painting operator.
+     *
+     * @return list<list<string>>
+     */
+    private function getPaintedPaths(string $out, string $color): array
+    {
+        $paths = [];
+        $lines = \explode("\n", $out);
+        $count = \count($lines);
+        for ($idx = 0; $idx < $count; ++$idx) {
+            if (($lines[$idx] ?? '') !== $color) {
+                continue;
+            }
+
+            $path = [];
+            for ($next = $idx + 1; $next < $count; ++$next) {
+                $line = $lines[$next] ?? '';
+                $path[] = $line;
+                if (\preg_match('/^(f|f\*|S|B|B\*)$/', $line) === 1) {
+                    break;
+                }
             }
 
             $paths[] = $path;
@@ -335,22 +366,6 @@ class HTMLBorderRadiusTest extends TestUtil
     /**
      * @throws \Throwable
      */
-    public function testBorderSidesWithoutRadiiMatchTheRectangleSides(): void
-    {
-        $obj = $this->getTestObject();
-        $styles = [0 => ['lineWidth' => 0.3, 'lineColor' => '#993366'], 2 => ['lineWidth' => 0.3]];
-        $this->assertSame(
-            $obj->exposeDrawHTMLRectBorderSides(10, 10, 30, 12, $styles),
-            $obj->exposeGetHTMLBoxBorderSides(10, 10, 30, 12, [], $styles),
-        );
-
-        $rounded = $obj->exposeGetHTMLBoxBorderSides(10, 10, 30, 12, ['TL' => [2.0, 2.0]], $styles);
-        $this->assertSame(1, \substr_count($rounded, " c\n"));
-    }
-
-    /**
-     * @throws \Throwable
-     */
     public function testRoundedBlockBackgroundAndBorder(): void
     {
         $out = $this->renderHTML('<div style="background-color:#336699;border:0.4mm solid #993366;border-radius:3mm;padding:2mm">'
@@ -361,9 +376,12 @@ class HTMLBorderRadiusTest extends TestUtil
         $this->assertSame(4, $this->countCurves($fill));
         $this->assertSame([], \array_filter($fill, static fn(string $line): bool => \str_ends_with($line, ' re')));
 
-        $strokes = $this->getPaths($out, self::STROKE);
-        $this->assertNotSame([], $strokes);
-        $this->assertSame(4, $this->countCurves($strokes[0] ?? []));
+        // The border is a ring between the outer and the inner rounded outline.
+        $rings = $this->getPaintedPaths($out, self::BORDER);
+        $this->assertCount(1, $rings);
+        $ring = $rings[0] ?? [];
+        $this->assertSame(8, $this->countCurves($ring));
+        $this->assertSame('f*', \end($ring));
     }
 
     /**
@@ -375,10 +393,12 @@ class HTMLBorderRadiusTest extends TestUtil
             '<div style="border-style:solid;border-width:0.5mm;border-color:#993366 #111111 #222222 #333333;'
             . 'border-radius:3mm;padding:2mm">Sides</div>',
         );
-        $strokes = $this->getPaths($out, self::STROKE);
-        $this->assertCount(1, $strokes);
-        // The top side runs from the middle of the top-left curve to the middle of the top-right curve.
-        $this->assertSame(2, $this->countCurves($strokes[0] ?? []));
+        // Each side fills the ring inside its own clip wedge; the wedges meet on the
+        // lines from the outer to the inner corners.
+        $this->assertSame(4, \substr_count($out, "W n\n"));
+        $rings = $this->getPaintedPaths($out, self::BORDER);
+        $this->assertCount(1, $rings);
+        $this->assertSame(8, $this->countCurves($rings[0] ?? []));
     }
 
     /**

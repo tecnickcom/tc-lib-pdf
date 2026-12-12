@@ -16,7 +16,7 @@
 namespace Test;
 
 /**
- * Cached height estimates of repeated table heads.
+ * Height estimates of repeated table heads and their cache.
  *
  * @category    Library
  * @package     Pdf
@@ -167,5 +167,32 @@ class HTMLTableHeadHeightCacheTest extends TestUtil
 
         $this->assertSame(0.0, $obj->exposeEstimateHTMLTableHeadHeight(''));
         $this->assertSame(0, $this->countCached($obj));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: float}>
+     */
+    public static function replayBottomFrameProvider(): array
+    {
+        // 6px = 1.5875 mm: the separate frame is the table border, the collapsed frame
+        // half of the outer edge.
+        return [
+            'separate' => ['border-bottom:6px solid #000', 1.5875],
+            'collapse' => ['border-collapse:collapse;border-bottom:6px solid #000', 0.79375],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('replayBottomFrameProvider')]
+    public function testRepeatedHeadEstimateHasNoBottomFrame(string $style, float $frame): void
+    {
+        $obj = $this->getProbe();
+        $head = '<table cellpadding="2" style="' . $style . '"><tr><th>Bay</th><th>Load</th></tr></table>';
+        $replay = \str_replace('<table', '<table data-tcpdf-headreplay="1"', $head);
+
+        $full = $obj->exposeEstimateHTMLTableHeadHeight($head);
+        $this->assertEqualsWithDelta($full - $frame, $obj->exposeEstimateHTMLTableHeadHeight($replay), 0.0001);
     }
 }

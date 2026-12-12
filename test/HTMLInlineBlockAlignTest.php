@@ -85,9 +85,9 @@ class HTMLInlineBlockAlignTest extends HTMLBorderTestCase
             ($this->getTextPos($this->renderHTML($this->card(['Depot', 'Harbor'])))['Harbor'][1] ?? 0.0)
             - ($plain['Kiln'][1] ?? 0.0);
 
-        // The tall box is 24 mm high; the bottom box ends with it.
-        $this->assertEqualsWithDelta(($plain['Kiln'][1] ?? 0.0) + 24.0 - $line, $pos['Kiln'][1] ?? 0.0, 0.05);
-        $this->assertEqualsWithDelta(($plain['Kiln'][1] ?? 0.0) + 24.0, $pos['Tail'][1] ?? 0.0, 0.01);
+        // The tall box is 24.6 mm high; the bottom box ends with it.
+        $this->assertEqualsWithDelta(($plain['Kiln'][1] ?? 0.0) + 24.6 - $line, $pos['Kiln'][1] ?? 0.0, 0.05);
+        $this->assertEqualsWithDelta(($plain['Kiln'][1] ?? 0.0) + 24.6, $pos['Tail'][1] ?? 0.0, 0.01);
     }
 
     /**
@@ -165,7 +165,8 @@ class HTMLInlineBlockAlignTest extends HTMLBorderTestCase
         );
         $pos = $this->getTextPos($out);
         $this->assertEqualsWithDelta($pos['Harbor'][1] ?? 0.0, $pos['Kiln'][1] ?? -1.0, 0.01);
-        $this->assertEqualsWithDelta($pos['Depot'][1] ?? 0.0, $pos['Closing note'][1] ?? -1.0, 0.01);
+        // The card content is inset by the 0.3 mm card border.
+        $this->assertEqualsWithDelta(($pos['Depot'][1] ?? 0.0) - 0.3, $pos['Closing note'][1] ?? -1.0, 0.01);
     }
 
     /**

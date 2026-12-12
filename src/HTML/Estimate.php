@@ -37,6 +37,7 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @phpstan-import-type THTMLAttrib from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLEstimateLine from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLTableCellBorder from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type TCellDef from \Com\Tecnick\Pdf\Base
  */
 trait Estimate
@@ -192,6 +193,7 @@ trait Estimate
         // standalone thead DOM does not run those handlers.
         $tablecellpadding = 0.0;
         $tablecellspacingv = 0.0;
+        $tableborders = ['frame' => ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0], 'cells' => []];
         foreach ($dom as $tkey => $tnode) {
             if (
                 !$tnode['tag']
@@ -209,14 +211,28 @@ trait Estimate
             if (isset($attr['cellpadding']) && \is_numeric($attr['cellpadding']) && $attr['cellpadding'] > 0) {
                 $tablecellpadding = $this->toUnit($this->getUnitValuePoints($attr['cellpadding']));
             }
+            $tablecellspacingh = 0.0;
             if (isset($attr['cellspacing']) && \is_numeric($attr['cellspacing']) && $attr['cellspacing'] > 0) {
                 $tablecellspacingv = $this->toUnit($this->getUnitValuePoints($attr['cellspacing']));
+                $tablecellspacingh = $tablecellspacingv;
             } elseif (isset($elm['border-spacing'])) {
                 $tablecellspacingv = $elm['border-spacing']['V'];
+                $tablecellspacingh = $elm['border-spacing']['H'];
             }
             if ($elm['border-collapse'] === 'collapse') {
                 $tablecellspacingv = 0.0;
             }
+            $elm['pendingcellspacingh'] = $tablecellspacingh;
+            $elm['pendingcellspacingv'] = $tablecellspacingv;
+            $grid = $this->getHTMLTableGrid($dom, $tkey);
+            $tableborders = $this->getHTMLTableBorderLayout(
+                $dom,
+                $tkey,
+                $elm,
+                $this->getHTMLTableBorderModel($elm),
+                $grid['cells'],
+                \max(1, $grid['cols']),
+            );
             break;
         }
 
@@ -243,7 +259,10 @@ trait Estimate
             }
 
             if ($inrow && $elm['opening'] && ($elm['value'] === 'td' || $elm['value'] === 'th')) {
-                $padding = $this->getHTMLTableCellPaddingWithDefault($elm, $tablecellpadding);
+                $padding = $this->addHTMLEdgeWidths(
+                    $this->getHTMLTableCellPaddingWithDefault($elm, $tablecellpadding),
+                    $tableborders['cells'][$key]['inset'] ?? null,
+                );
                 $padT = $padding['T'];
                 $padB = $padding['B'];
                 $elmMargin = $elm['margin'];
@@ -271,7 +290,7 @@ trait Estimate
                 // cellspacing (parseHTMLTagOPENtable).
                 $height += $rowheight + $tablecellspacingv;
                 if ($rowcount === 0) {
-                    $height += $tablecellspacingv;
+                    $height += $tablecellspacingv + $tableborders['frame']['T'] + $tableborders['frame']['B'];
                 }
                 ++$rowcount;
                 $rowheight = 0.0;
@@ -763,10 +782,8 @@ trait Estimate
             // Fetch the parent-table per-column widths and cellpadding fallback to
             // measure the wrapped text height inside each cell, so the estimate
             // accounts for multi-line cell content.
-            [$tableColWidths, $tableGrid, $tableCellPad, $tableCellSpacing] = $this->getHTMLRowTableLayout(
-                $dom,
-                $trkey,
-            );
+            [$tableColWidths, $tableGrid, $tableCellPad, $tableCellSpacing, $tableCellBorders] =
+                $this->getHTMLRowTableLayout($dom, $trkey);
 
             $rowheight = 0.0;
             $ownheight = 0.0;
@@ -827,7 +844,10 @@ trait Estimate
                 // Determine the cell's content area width for line-wrap measurement,
                 // applying the table's cellpadding HTML attribute fallback on the
                 // sides without explicit CSS padding, mirroring parseHTMLTagOPENtd.
-                $padding = $this->getHTMLTableCellPaddingWithDefault($elm, $tableCellPad);
+                $padding = $this->addHTMLEdgeWidths(
+                    $this->getHTMLTableCellPaddingWithDefault($elm, $tableCellPad),
+                    $tableCellBorders[$key]['inset'] ?? null,
+                );
                 $padL = $padding['L'];
                 $padR = $padding['R'];
                 $padT = $padding['T'];
@@ -880,14 +900,20 @@ trait Estimate
     }
 
     /**
-     * Returns the column widths, cell grid, cellpadding and horizontal cellspacing
-     * stored on the parent table of a row, or empty values when the row parent is
-     * not a table.
+     * Returns the column widths, cell grid, cellpadding, horizontal cellspacing and
+     * cell border layout stored on the parent table of a row, or empty values when the
+     * row parent is not a table.
      *
      * @param array<int, THTMLDOMNode> $dom
      * @param int $trkey DOM index of the TR node.
      *
-     * @return array{0: array<int, float>, 1: array<int, array{0: int, 1: int}>, 2: float, 3: float}
+     * @return array{
+     *     0: array<int, float>,
+     *     1: array<int, array{0: int, 1: int}>,
+     *     2: float,
+     *     3: float,
+     *     4: array<int, THTMLTableCellBorder>
+     * }
      */
     protected function getHTMLRowTableLayout(array $dom, int $trkey): array
     {
@@ -895,6 +921,7 @@ trait Estimate
         $tableGrid = [];
         $tableCellPad = 0.0;
         $tableCellSpacing = 0.0;
+        $tableCellBorders = [];
         $parentTableKey = $dom[$trkey]['parent'] ?? -1;
         if (
             $parentTableKey > 0
@@ -911,13 +938,16 @@ trait Estimate
             if (isset($dom[$parentTableKey]['pendingcellpadding'])) {
                 $tableCellPad = $dom[$parentTableKey]['pendingcellpadding'];
             }
+            if (isset($dom[$parentTableKey]['pendingcellborders'])) {
+                $tableCellBorders = $dom[$parentTableKey]['pendingcellborders'];
+            }
             $tableNode = $this->getHTMLDOMNode($dom, $parentTableKey);
             if ($tableNode !== null) {
                 $tableCellSpacing = $this->getHTMLTableCellSpacingH($tableNode);
             }
         }
 
-        return [$tableColWidths, $tableGrid, $tableCellPad, $tableCellSpacing];
+        return [$tableColWidths, $tableGrid, $tableCellPad, $tableCellSpacing, $tableCellBorders];
     }
 
     /**
@@ -980,7 +1010,7 @@ trait Estimate
             $line = ['height' => 0.0, 'inlinewidth' => 0.0, 'inlineadvance' => 0.0, 'hasinlinecontent' => false];
             // Stack of open nested block elements carrying an explicit CSS
             // height, mirroring the min-height policy of closeHTMLBlock().
-            /** @var array<int, array{minheight: float, starth: float}> $blockminstack */
+            /** @var array<int, array{minheight: float, starth: float, borderb: float}> $blockminstack */
             $blockminstack = [];
             $blockTags = self::HTML_BLOCK_TAGS;
 
@@ -1042,7 +1072,12 @@ trait Estimate
                     $line['height'] += $this->estimateHTMLNestedTableBoxHeight($hrc, $key, $elm, $width);
                     $key = $this->findHTMLClosingTagIndex($dom, $key);
                 } else {
-                    $this->openHTMLEstimateBlock($elm, $line, $blockminstack);
+                    $this->openHTMLEstimateBlock(
+                        $elm,
+                        $line,
+                        $blockminstack,
+                        $this->getHTMLDOMBorderWidths($dom, $key),
+                    );
                 }
             }
 
@@ -1152,14 +1187,15 @@ trait Estimate
     }
 
     /**
-     * Add the top margin and padding of a nested block to the estimated height, and
-     * push its minimum box height for a block that has a closing tag.
+     * Add the top margin, padding and border of a nested block to the estimated height,
+     * and push its minimum box height and bottom border for a block that has a closing tag.
      *
      * @param THTMLAttrib $elm Opening block node.
      * @param THTMLEstimateLine $line Estimated line state.
-     * @param array<int, array{minheight: float, starth: float}> $blockminstack Open block minimum heights.
+     * @param array<int, array{minheight: float, starth: float, borderb: float}> $blockminstack Open blocks.
+     * @param array{T: float, R: float, B: float, L: float} $border Border widths of the block.
      */
-    protected function openHTMLEstimateBlock(array $elm, array &$line, array &$blockminstack): void
+    protected function openHTMLEstimateBlock(array $elm, array &$line, array &$blockminstack, array $border): void
     {
         $elmMargin = $elm['margin'];
         $elmPadding = $elm['padding'];
@@ -1168,37 +1204,41 @@ trait Estimate
             return;
         }
 
+        $line['height'] += $border['T'];
         $minblockheight = 0.0;
         if ($elm['height'] > 0.0) {
-            $minblockheight = $elm['height'] + ($elmPadding['T'] ?? 0.0) + ($elmPadding['B'] ?? 0.0);
+            $minblockheight =
+                $elm['height'] + ($elmPadding['T'] ?? 0.0) + ($elmPadding['B'] ?? 0.0) + $border['T'] + $border['B'];
         }
         $blockminstack[] = [
             'minheight' => $minblockheight,
-            'starth' => $line['height'] - ($elmPadding['T'] ?? 0.0),
+            'starth' => $line['height'] - ($elmPadding['T'] ?? 0.0) - $border['T'],
+            'borderb' => $border['B'],
         ];
     }
 
     /**
-     * Add the bottom padding and margin of a nested block to the estimated height,
-     * enforcing the explicit CSS height of the block as a minimum box height.
+     * Add the bottom padding, border and margin of a nested block to the estimated
+     * height, enforcing the explicit CSS height of the block as a minimum box height.
      *
      * @param THTMLAttrib $elm Closing block node.
      * @param THTMLEstimateLine $line Estimated line state.
-     * @param array<int, array{minheight: float, starth: float}> $blockminstack Open block minimum heights.
+     * @param array<int, array{minheight: float, starth: float, borderb: float}> $blockminstack Open blocks.
      */
     protected function closeHTMLEstimateBlock(array $elm, array &$line, array &$blockminstack): void
     {
         $elmMargin = $elm['margin'];
         $elmPadding = $elm['padding'];
         $blockmin = \array_pop($blockminstack);
+        $borderb = $blockmin['borderb'] ?? 0.0;
         if ($blockmin !== null && $blockmin['minheight'] > 0.0) {
             // Content may exceed the minimum box height.
-            $boxheight = $line['height'] + ($elmPadding['B'] ?? 0.0) - $blockmin['starth'];
+            $boxheight = $line['height'] + ($elmPadding['B'] ?? 0.0) + $borderb - $blockmin['starth'];
             if ($boxheight < $blockmin['minheight']) {
                 $line['height'] += $blockmin['minheight'] - $boxheight;
             }
         }
-        $line['height'] += ($elmMargin['B'] ?? 0.0) + ($elmPadding['B'] ?? 0.0);
+        $line['height'] += ($elmMargin['B'] ?? 0.0) + ($elmPadding['B'] ?? 0.0) + $borderb;
     }
 
     /**
@@ -1450,7 +1490,9 @@ trait Estimate
             ++$rows;
         }
 
-        return $height + (($rows + 1) * $this->getHTMLTableCellSpacingV($table));
+        $frame = $table['pendingframe'] ?? ['T' => 0.0, 'B' => 0.0];
+
+        return $height + (($rows + 1) * $this->getHTMLTableCellSpacingV($table)) + $frame['T'] + $frame['B'];
     }
 
     /**

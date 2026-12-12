@@ -40,6 +40,7 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @phpstan-import-type THTMLTableColHints from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLTableColTagHint from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLTableCellBorder from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLCaptureMark from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLCaptureRange from \Com\Tecnick\Pdf\HTML
  */
@@ -85,14 +86,14 @@ trait TableLayout
 
     /**
      * Compute the x-position of a given column in a table, accounting for
-     * per-column widths and horizontal cellspacing.
+     * the table frame, per-column widths and horizontal cellspacing.
      *
      * @param THTMLTableState $table
      */
     protected function getHTMLTableColX(array $table, int $colindex): float
     {
         $cellspacing = $table['cellspacingh'];
-        $tox = $table['originx'] + $cellspacing;
+        $tox = $table['originx'] + ($table['frame']['L'] ?? 0.0) + $cellspacing;
         for ($i = 0; $i < $colindex; ++$i) {
             $tox += ($table['colwidths'][$i] ?? $table['colwidth']) + $cellspacing;
         }
@@ -233,7 +234,8 @@ trait TableLayout
     /**
      * Returns a table node with its column count and the pending layout used by
      * parseHTMLTagOPENtable() and the height estimates: cell grid, cell spacing,
-     * cellpadding and column widths for the given container width.
+     * cellpadding, border model, frame and cell border widths, and column widths for
+     * the given container width.
      *
      * @param array<int, THTMLDOMNode> $dom
      * @param int $key DOM index of the opening <table> or <tablehead> tag.
@@ -303,7 +305,16 @@ trait TableLayout
             ? $this->toUnit($this->getUnitValuePoints($cellpaddingAttr))
             : 0.0;
         $effectiveCellSpacing = $this->getHTMLTableCellSpacingH($elm);
-        $availableForCols = \max(0.0, $tableWidth - ($effectiveCellSpacing * \max(0, $tableCols + 1)));
+        $model = $this->getHTMLTableBorderModel($elm);
+        $borders = $this->getHTMLTableBorderLayout($dom, $key, $elm, $model, $grid['cells'], $tableCols);
+        $elm['pendingbordermodel'] = $model;
+        $elm['pendingframe'] = $borders['frame'];
+        $elm['pendingcellborders'] = $borders['cells'];
+        $availableForCols = \max(
+            0.0,
+            $tableWidth - ($effectiveCellSpacing * \max(0, $tableCols + 1)) - $borders['frame']['L']
+            - $borders['frame']['R'],
+        );
 
         $elm['pendingcolwidths'] = $this->getHTMLTableReplayColWidths(
             $dom,
@@ -317,6 +328,7 @@ trait TableLayout
             $grid['cells'],
             $elm['pendingcellpadding'],
             $basefont,
+            $borders['cells'],
         );
 
         return $elm;
@@ -377,6 +389,7 @@ trait TableLayout
      *                                                keyed by DOM index (see getHTMLTableGrid()).
      * @param float $cellpadding    Table cellpadding attribute (user units), the default cell padding.
      * @param string $basefont      Font family used when no family of a cell is available.
+     * @param array<int, THTMLTableCellBorder> $cellborders Border layout of the cells, keyed by DOM index.
      *
      * @return array<int, float>
      *
@@ -391,6 +404,7 @@ trait TableLayout
         array $grid = [],
         float $cellpadding = 0.0,
         string $basefont = '',
+        array $cellborders = [],
     ): array {
         $defaultWidth = $cols > 0 ? $availableWidth / $cols : $availableWidth;
         $tableLayout = isset($dom[$tablekey]['table-layout'])
@@ -518,7 +532,7 @@ trait TableLayout
 
         return $this->applyHTMLTableMinColWidths(
             $colwidths,
-            $this->getHTMLTableMinColWidths($dom, $tablekey, $cols, $grid, $cellpadding, $basefont),
+            $this->getHTMLTableMinColWidths($dom, $tablekey, $cols, $grid, $cellpadding, $basefont, $cellborders),
             $hints['explicit'],
         );
     }
@@ -697,13 +711,14 @@ trait TableLayout
     /**
      * Returns the minimum content width (user units) of the columns of a table: the
      * widest text segment that cannot be broken in its single-column cells, measured in
-     * the font of the cell, plus the horizontal cell padding. A segment ends at a space,
+     * the font of the cell, plus the horizontal cell padding and border inset. A segment ends at a space,
      * after a hyphen joining two letters and around a CJK character; the text of a cell
      * with white-space: nowrap is a single segment.
      *
      * @param array<int, THTMLDOMNode> $dom
      * @param array<int, array{0: int, 1: int}> $grid First column and column span of each cell.
      * @param string $basefont Font family used when no family of a cell is available.
+     * @param array<int, THTMLTableCellBorder> $cellborders Border layout of the cells, keyed by DOM index.
      *
      * @return array<int, float>
      *
@@ -717,9 +732,10 @@ trait TableLayout
         array $grid,
         float $cellpadding,
         string $basefont = '',
+        array $cellborders = [],
     ): array {
         // The longest segment, by number of characters, of each column and font.
-        /** @var array<int, array<string, array{len: int, txt: string, elm: THTMLAttrib}>> $longest */
+        /** @var array<int, array<string, array{len: int, txt: string, elm: THTMLAttrib, border: float}>> $longest */
         $longest = [];
         foreach ($this->getHTMLTableOwnTagNodes($dom, $tablekey) as $key => $elm) {
             $val = $elm['value'];
@@ -748,14 +764,22 @@ trait TableLayout
                 continue;
             }
 
-            $longest[$col][$sig] = ['len' => $len, 'txt' => $txt, 'elm' => $elm];
+            $inset = $cellborders[$key]['inset'] ?? null;
+            $longest[$col][$sig] = [
+                'len' => $len,
+                'txt' => $txt,
+                'elm' => $elm,
+                'border' => ($inset['L'] ?? 0.0) + ($inset['R'] ?? 0.0),
+            ];
         }
 
         $minwidths = [];
         foreach ($longest as $col => $segments) {
             foreach ($segments as $segment) {
                 $elm = $segment['elm'];
-                $padding = \max(($elm['padding']['L'] ?? 0.0) + ($elm['padding']['R'] ?? 0.0), 2 * $cellpadding);
+                $padding =
+                    \max(($elm['padding']['L'] ?? 0.0) + ($elm['padding']['R'] ?? 0.0), 2 * $cellpadding)
+                    + $segment['border'];
                 $width = $this->getHTMLTextWidthInFont($segment['txt'], $elm, $basefont) + $padding;
                 $minwidths[$col] = \max($minwidths[$col] ?? 0.0, $width);
             }

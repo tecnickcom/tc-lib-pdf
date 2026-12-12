@@ -37,6 +37,7 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @phpstan-import-type THTMLAttrib from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLDOMNode from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLTableState from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLEdgeWidths from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type TAnnotOpts from \Com\Tecnick\Pdf\Base
  */
@@ -1383,15 +1384,16 @@ trait TagOpen
         $cellspacingh = $this->getHTMLTableCellSpacingH($elm);
         $cellspacingv = $this->getHTMLTableCellSpacingV($elm);
         $cellpadding = isset($elm['pendingcellpadding']) ? $elm['pendingcellpadding'] : 0.0;
-        $availableWidth = \max(0.0, $width - ($cellspacingh * \max(0, $cols + 1)));
+        $frame = $elm['pendingframe'] ?? ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0];
+        $availableWidth = \max(0.0, $width - ($cellspacingh * \max(0, $cols + 1)) - $frame['L'] - $frame['R']);
         $colwidth = $availableWidth / $cols;
 
         if ($colwidths === []) {
             $colwidths = \array_fill(0, $cols, $colwidth);
         }
 
-        // Compute actual table width from column widths + cellspacing gutters.
-        $contentWidth = ($cellspacingh * ($cols + 1)) + (float) \array_sum($colwidths);
+        // Compute actual table width from column widths, cellspacing gutters and frame.
+        $contentWidth = ($cellspacingh * ($cols + 1)) + (float) \array_sum($colwidths) + $frame['L'] + $frame['R'];
         if ($isPercentWidth) {
             // Percentage widths are already resolved against the available box;
             // keep the computed content width to avoid collapsing to tiny values.
@@ -1438,7 +1440,7 @@ trait TagOpen
             'collapse' => $elm['border-collapse'] === 'collapse',
             'hascellborders' => false,
             'prevrowbottom' => [],
-            'rowtop' => $tpy + $cellspacingv,
+            'rowtop' => $tpy + $frame['T'] + $cellspacingv,
             'rowheight' => 0.0,
             'minheight' => $tableMinHeight,
             'domkey' => $key,
@@ -1447,11 +1449,13 @@ trait TagOpen
             'occupied' => \array_fill(0, $cols, 0),
             'rowspans' => [],
             'regionoffset' => $tableRegionoffset,
-            'borderbuf' => '',
+            'borderbuf' => [],
             'frag' => null,
+            'bordermodel' => $elm['pendingbordermodel'] ?? 'separate',
+            'frame' => $frame,
         ];
 
-        $tpy += $cellspacingv;
+        $tpy += $frame['T'] + $cellspacingv;
         $tpw = $width;
 
         return $out;
@@ -1588,15 +1592,20 @@ trait TagOpen
         $cellx = $this->getHTMLTableColX($table, $colindex);
         $cellw = $this->getHTMLTableColSpanWidth($table, $colindex, $colspan);
         $rowtop = $table['rowtop'];
-        $rawCellStyles = $this->getHTMLTableCellBorderStyles($hrc, $key);
-        $cellbstyles = $rawCellStyles;
-        if ($table['collapse']) {
-            $cellbstyles = $this->getHTMLCollapsedCellBorderStyles($table, $rawCellStyles, $colindex, $colspan);
+        $cellborder = $hrc['dom'][$table['domkey']]['pendingcellborders'][$key] ?? null;
+        $cellbstyles = $this->getHTMLTableCellBorderStyles($hrc, $key);
+        if ($table['collapse'] || ($table['bordermodel'] ?? '') === 'legacy') {
+            $cellbstyles = $this->applyHTMLTableOuterBorders($cellbstyles, $cellborder['outer'] ?? []);
+            $cellbstyles = $this->getHTMLCollapsedCellBorderStyles($table, $cellbstyles, $colindex, $colspan);
         }
 
         // Apply table cellpadding as default on the sides without CSS padding.
+        // The padding below also holds the border inset of the cell content.
         $margin = $elm['margin'];
-        $padding = $this->getHTMLTableCellPaddingWithDefault($elm, $table['cellpadding']);
+        $padding = $this->addHTMLEdgeWidths(
+            $this->getHTMLTableCellPaddingWithDefault($elm, $table['cellpadding']),
+            $cellborder['inset'] ?? null,
+        );
         $elm['padding'] = $padding;
 
         $marginL = $margin['L'] ?? 0.0;
@@ -1622,6 +1631,7 @@ trait TagOpen
             $rowspan,
             $padding,
             $cellbstyles,
+            $cellborder['ext'] ?? null,
         );
 
         $cellctx = &$hrc['cellctx'];
@@ -1801,7 +1811,7 @@ trait TagOpen
                 continue;
             }
 
-            if ($this->getHTMLCollapsedPreferredBorderStyle($prevBottom, $curTop) !== $curTop) {
+            if ($this->getHTMLCollapsedPreferredBorderStyle($prevBottom, $curTop) === $prevBottom) {
                 $curTopWinsCovered = false;
             }
         }
@@ -1885,8 +1895,9 @@ trait TagOpen
      * @param int $colindex Cell column index.
      * @param int $colspan Column span.
      * @param int $rowspan Row span.
-     * @param array{'T': float, 'R': float, 'B': float, 'L': float} $padding Cell padding.
+     * @param array{'T': float, 'R': float, 'B': float, 'L': float} $padding Cell padding and border inset.
      * @param array<int|string, BorderStyle> $bstyles Cell border styles.
+     * @param ?THTMLEdgeWidths $bordext Outset of the painted cell borders.
      */
     protected function pushHTMLTableCellContext(
         array &$hrc,
@@ -1900,6 +1911,7 @@ trait TagOpen
         int $rowspan,
         array $padding,
         array $bstyles,
+        ?array $bordext = null,
     ): void {
         $prevCellCtx = $hrc['cellctx'];
         $bcellctx = &$hrc['bcellctx'];
@@ -1928,6 +1940,10 @@ trait TagOpen
             'buffer' => '',
             'mark' => $this->getHTMLCaptureMark(),
         ];
+        if ($bordext !== null && $bordext !== ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0]) {
+            $bcellctx[\array_key_last($bcellctx)]['bordext'] = $bordext;
+        }
+
         $radius = $elm['border-radius'] ?? null;
         if ($radius !== null && !$table['collapse']) {
             $bcellctx[\array_key_last($bcellctx)]['radius'] = $radius;

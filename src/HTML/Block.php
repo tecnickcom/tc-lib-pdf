@@ -61,9 +61,12 @@ trait Block
             return '';
         }
 
-        $paddingTop = $node['padding']['T'] ?? 0.0;
-        $paddingLeft = $node['padding']['L'] ?? 0.0;
-        $paddingRight = $node['padding']['R'] ?? 0.0;
+        // The padding variables below hold padding plus border: the content box is
+        // inset by both.
+        $border = $this->getHTMLBlockBorderWidths($hrc, $key, $node);
+        $paddingTop = ($node['padding']['T'] ?? 0.0) + $border['T'];
+        $paddingLeft = ($node['padding']['L'] ?? 0.0) + $border['L'];
+        $paddingRight = ($node['padding']['R'] ?? 0.0) + $border['R'];
         $display = \strtolower(\trim($node['display']));
         $isInlineBlock = $display === 'inline-block';
         $float = $node['float'] !== '' ? \strtolower(\trim($node['float'])) : 'none';
@@ -179,6 +182,7 @@ trait Block
             $tpw,
             $blockX,
             $baseBlockWidth,
+            [$paddingLeft, $paddingRight],
         );
 
         if ($isInlineBlock && $float === 'none') {
@@ -190,6 +194,25 @@ trait Block
         $this->beginHTMLBlockStructElem($hrc['dom'], $key, $node);
 
         return '';
+    }
+
+    /**
+     * Return the border widths that inset the content box of a block: none for a
+     * table, whose frame is laid out by the table handlers.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     * @param THTMLAttrib $node Block node.
+     *
+     * @return array{T: float, R: float, B: float, L: float}
+     */
+    protected function getHTMLBlockBorderWidths(array &$hrc, int $key, array $node): array
+    {
+        if ($node['value'] === 'table' || $node['value'] === 'tablehead') {
+            return ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0];
+        }
+
+        return $this->getHTMLBorderWidths($hrc, $key);
     }
 
     /**
@@ -535,7 +558,7 @@ trait Block
 
     /**
      * Scope the line flow to the content box of a floated block, a block with an
-     * explicit width or a block with padding, and save the outer origin and width
+     * explicit width or a block with padding or border, and save the outer origin and width
      * on the node for closeHTMLBlock().
      *
      * @param THTMLRenderContext $hrc HTML render context.
@@ -547,6 +570,7 @@ trait Block
      * @param float $tpw Content box width.
      * @param float $blockX Abscissa of the border box.
      * @param float $blockWidth Border box width without explicit width.
+     * @param array{0: float, 1: float} $edges Left and right padding plus border.
      */
     protected function scopeHTMLBlockLineFlow(
         array &$hrc,
@@ -558,17 +582,16 @@ trait Block
         float $tpw,
         float $blockX,
         float $blockWidth,
+        array $edges,
     ): void {
         if (\in_array($float, ['left', 'right'], true) || $float === 'none' && $explicitInnerWidth > 0.0) {
             $originx = $tpx;
             $maxwidth = $tpw;
-        } elseif ($float === 'none' && $node['padding'] !== []) {
+        } elseif ($float === 'none' && ($node['padding'] !== [] || $edges[0] > 0.0 || $edges[1] > 0.0)) {
             // For non-float, non-explicit-width blocks, adjust context for padding
-            // so children render inside the padding box.
-            $paddingLeft = $node['padding']['L'] ?? 0.0;
-            $paddingRight = $node['padding']['R'] ?? 0.0;
-            $originx = $blockX + $paddingLeft;
-            $maxwidth = $blockWidth - $paddingLeft - $paddingRight;
+            // and border so children render inside the content box.
+            $originx = $blockX + $edges[0];
+            $maxwidth = $blockWidth - $edges[0] - $edges[1];
         } else {
             return;
         }
@@ -742,7 +765,10 @@ trait Block
         $openPadding = $openelm['padding'];
         $marginB = $openMargin['B'] ?? 0.0;
         $marginR = $openMargin['R'] ?? 0.0;
-        $paddingB = $openPadding['B'] ?? 0.0;
+        $openBorder = $openkey >= 0 ? $this->getHTMLBlockBorderWidths($hrc, $openkey, $openelm) : null;
+        $borderT = $openBorder['T'] ?? 0.0;
+        // Bottom padding plus border.
+        $paddingB = ($openPadding['B'] ?? 0.0) + ($openBorder['B'] ?? 0.0);
         $openDisplay = \strtolower(\trim($openelm['display']));
         $isInlineBlock = $openDisplay === 'inline-block';
         $float = $openelm['float'] !== '' ? \strtolower(\trim($openelm['float'])) : 'none';
@@ -761,7 +787,7 @@ trait Block
         $lineadvance = $this->getHTMLBlockLineAdvance($hrc, $key, $openelm, $hasinlinecontent, $linebottomctx, $tpy);
         $minBlockHeight = 0.0;
         if ($openelm['height'] > 0.0) {
-            $paddingT = $openPadding['T'] ?? 0.0;
+            $paddingT = ($openPadding['T'] ?? 0.0) + $borderT;
             $minBlockHeight = $openelm['height'] + $paddingT + $paddingB;
         }
 
@@ -778,11 +804,10 @@ trait Block
         if (\in_array($float, ['left', 'right'], true)) {
             $this->closeHTMLFloatBlock(
                 $hrc,
-                $openkey,
                 $tpx,
                 $tpy,
                 $tpw,
-                $tpy + $lineadvance + $marginB + $paddingB + $bottomvspace,
+                $tpy + $lineadvance + $blockHeightExtra + $marginB + $paddingB + $bottomvspace,
                 $restoreOriginX,
                 $restoreMaxWidth,
             );
@@ -900,7 +925,7 @@ trait Block
             $blockHeight,
             $blockHeight,
             'top',
-            $bstyles,
+            $this->sliceHTMLCellBorderStyles($bstyles, $blk['split'] ?? false, false),
             $fillstyle,
             $blk['buffer'],
             $this->getHTMLBlockBufferRadii($blk, $blockHeight, true),
@@ -948,7 +973,6 @@ trait Block
      * the top of the float row.
      *
      * @param THTMLRenderContext $hrc HTML render context.
-     * @param int $openkey DOM index of the opening node.
      * @param float $tpx Abscissa of the cursor.
      * @param float $tpy Ordinate of the cursor.
      * @param float $tpw Width.
@@ -958,7 +982,6 @@ trait Block
      */
     protected function closeHTMLFloatBlock(
         array &$hrc,
-        int $openkey,
         float &$tpx,
         float &$tpy,
         float &$tpw,
@@ -966,19 +989,8 @@ trait Block
         float $originx,
         float $maxwidth,
     ): void {
-        $floatBtmBdrOv = 0.0;
-        if ($openkey >= 0) {
-            $bstyles = $this->getHTMLTableCellBorderStyles($hrc, $openkey);
-            if (isset($bstyles[2]['lineWidth']) && $bstyles[2]['lineWidth'] > 0.0) {
-                // Borders are centered on the rectangle edge, so reserve
-                // half of the bottom stroke below the content box.
-                $floatBtmBdrOv = $bstyles[2]['lineWidth'] / 2.0;
-            }
-        }
-
-        $floatBottom = $bottom + $floatBtmBdrOv;
         $currentBottom = $hrc['cellctx']['floatrowbottom'];
-        $hrc['cellctx']['floatrowbottom'] = \max($currentBottom, $floatBottom);
+        $hrc['cellctx']['floatrowbottom'] = \max($currentBottom, $bottom);
         $tpy = $hrc['cellctx']['floatrowtop'];
         $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
         $hrc['cellctx']['originx'] = $originx;

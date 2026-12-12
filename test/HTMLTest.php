@@ -6039,7 +6039,7 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertMatchesRegularExpression('/\sre\s+s\b/s', $out);
+        $this->assertMatchesRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
     }
 
     /**
@@ -6055,8 +6055,8 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sre\s+s\b/s', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sl\s+S\b/s', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sl\nf\n/', $out);
     }
 
     /**
@@ -6072,8 +6072,8 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sre\s+s\b/s', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sl\s+S\b/s', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sl\nf\n/', $out);
     }
 
     /**
@@ -6089,8 +6089,8 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sre\s+s\b/s', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sl\s+S\b/s', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sl\nf\n/', $out);
     }
 
     /**
@@ -6106,8 +6106,8 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sre\s+s\b/s', $out);
-        $this->assertDoesNotMatchRegularExpression('/\sl\s+S\b/s', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
+        $this->assertDoesNotMatchRegularExpression('/\sl\nf\n/', $out);
     }
 
     /**
@@ -6123,7 +6123,7 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertMatchesRegularExpression('/\sre\s+s\b/s', $out);
+        $this->assertMatchesRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
     }
 
     /**
@@ -6139,8 +6139,8 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        $this->assertMatchesRegularExpression('/\sl\s+S\b/s', $out);
-        $this->assertStringContainsString('1.000000 0.000000 0.000000 RG', $out);
+        $this->assertMatchesRegularExpression('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out);
+        $this->assertStringContainsString('1.000000 0.000000 0.000000 rg', $out);
     }
 
     /**
@@ -6156,10 +6156,10 @@ class HTMLTest extends TestUtil
         $out = $obj->getHTMLCell($html, 0, 0, 80, 30);
 
         $this->assertNotSame('', $out);
-        // Only the table outer frame must be stroked; the cell border is cancelled.
+        // Only the table outer frame is painted; the cell border is cancelled.
         $matches = [];
-        $this->assertSame(1, \preg_match_all('/\sre\s+s\b/s', $out, $matches));
-        $this->assertDoesNotMatchRegularExpression('/\sl\s+S\b/s', $out);
+        $this->assertSame(1, \preg_match_all('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out, $matches));
+        $this->assertDoesNotMatchRegularExpression('/\sl\nf\n/', $out);
     }
 
     /**
@@ -10435,7 +10435,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertGreaterThanOrEqual(2, \count($matches));
         $m0h = \is_numeric($matches[0][4] ?? null) ? (float) $matches[0][4] : 0.0;
         $m1h = \is_numeric($matches[1][4] ?? null) ? (float) $matches[1][4] : 0.0;
@@ -10486,7 +10491,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertGreaterThanOrEqual(3, \count($matches));
 
         $heights = [];
@@ -10527,7 +10537,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertGreaterThanOrEqual(3, \count($matches));
 
         $heights = [];
@@ -10571,7 +10586,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertGreaterThanOrEqual(3, \count($matches));
 
         $heights = [];
@@ -11044,8 +11064,8 @@ class HTMLTest extends TestUtil
         $obj = $this->getTestObject();
         $this->initFontAndPage($obj);
 
-        // Cells cancel their own borders so the only stroked rectangle on each
-        // page is the table's outer frame, emitted as a closed "re s" path.
+        // Cells cancel their own borders so the only painted ring on each page is
+        // the table's outer frame.
         $rows = '';
         for ($i = 1; $i <= 80; ++$i) {
             $rows .= '<tr><td style="border-width:0">Row ' . $i . '</td></tr>';
@@ -11064,11 +11084,11 @@ class HTMLTest extends TestUtil
         $this->assertStringContainsString('(Row 80)', $out);
 
         $matches = [];
-        $frames = \preg_match_all('/\sre\s+s\b/s', $out, $matches);
+        $frames = \preg_match_all('/\sre\nh\n[^\n]+\sre\nh\nf\*\n/', $out, $matches);
         $this->assertGreaterThanOrEqual(
             2,
             $frames,
-            'The table outer frame must be stroked on every page the table spans, not only the last.',
+            'The table outer frame must be painted on every page the table spans, not only the last.',
         );
     }
 
@@ -11577,7 +11597,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertGreaterThanOrEqual(2, \count($matches));
         $xvalues = [];
         foreach ($matches as $match) {
@@ -11614,7 +11639,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertGreaterThanOrEqual(2, \count($matches));
         $xvalues = [];
         foreach ($matches as $match) {
@@ -11665,13 +11695,13 @@ class HTMLTest extends TestUtil
         $noSpacingMatches = [];
         $withSpacingMatches = [];
         \preg_match_all(
-            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/',
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
             $noSpacing,
             $noSpacingMatches,
             PREG_SET_ORDER,
         );
         \preg_match_all(
-            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/',
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
             $withSpacing,
             $withSpacingMatches,
             PREG_SET_ORDER,
@@ -12250,7 +12280,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertCount(
             1,
             $matches,
@@ -12277,7 +12312,12 @@ class HTMLTest extends TestUtil
 
         $this->assertNotSame('', $out);
         $matches = [];
-        \preg_match_all('/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/', $out, $matches, PREG_SET_ORDER);
+        \preg_match_all(
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
+            $out,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $this->assertCount(
             1,
             $matches,
@@ -12318,13 +12358,13 @@ class HTMLTest extends TestUtil
         $noSpacingMatches = [];
         $withSpacingMatches = [];
         \preg_match_all(
-            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/',
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
             $noSpacing,
             $noSpacingMatches,
             PREG_SET_ORDER,
         );
         \preg_match_all(
-            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+s/',
+            '/(-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) re\s+h\s+[^\n]+ re\s+h\s+f\*/',
             $withSpacing,
             $withSpacingMatches,
             PREG_SET_ORDER,
@@ -17857,35 +17897,6 @@ class HTMLTest extends TestUtil
     /**
      * @throws \Throwable
      */
-    public function testDrawHTMLRectBorderSidesRendersOnlyDefinedSides(): void
-    {
-        $obj = $this->getInternalTestObject();
-
-        $method = new \ReflectionMethod(\Com\Tecnick\Pdf\HTML::class, 'drawHTMLRectBorderSides');
-
-        $styles = [
-            3 => [
-                'lineWidth' => 0.2,
-                'lineCap' => 'square',
-                'lineJoin' => 'miter',
-                'miterLimit' => 10.0,
-                'dashArray' => [],
-                'dashPhase' => 0,
-                'lineColor' => '#ff0000',
-                'fillColor' => '',
-            ],
-        ];
-
-        /** @var string $out */
-        $out = $method->invoke($obj, 10.0, 20.0, 30.0, 40.0, $styles);
-
-        $this->assertNotSame('', $out);
-        $this->assertSame(1, \substr_count($out, "S\n"));
-    }
-
-    /**
-     * @throws \Throwable
-     */
     public function testParseHTMLStyleAttributesHandlesPaddingAndMarginValues(): void
     {
         $obj = $this->getInternalTestObject();
@@ -21643,8 +21654,8 @@ class HTMLTest extends TestUtil
 
     /**
      * An opaque table-cell border (e.g. "border-bottom:1px solid
-     * red") must be stroked at full opacity even when the same cell uses a
-     * translucent RGBA text color: the stroke resets the graphics-state alpha
+     * red") must be painted at full opacity even when the same cell uses a
+     * translucent RGBA text color: the border resets the graphics-state alpha
      * instead of inheriting the text alpha.
      *
      * @throws \Throwable
@@ -21687,24 +21698,24 @@ class HTMLTest extends TestUtil
         $this->assertNotNull($translucentGs);
         $this->assertNotSame($opaqueGs, $translucentGs);
 
-        // Every red border stroke must be drawn under the opaque alpha state,
-        // never the translucent one carried over from the RGBA text color.
-        $redStroke = '1.000000 0.000000 0.000000 RG';
+        // Every red border must be painted under the opaque alpha state, never the
+        // translucent one carried over from the RGBA text color.
+        $redBorder = '1.000000 0.000000 0.000000 rg';
         $offset = 0;
-        $strokes = 0;
-        while (($pos = \strpos($frag, $redStroke, $offset)) !== false) {
-            ++$strokes;
+        $borders = 0;
+        while (($pos = \strpos($frag, $redBorder, $offset)) !== false) {
+            ++$borders;
             $matches = [];
             \preg_match_all('~/GS\d+ gs~', \substr($frag, 0, $pos), $matches);
             $found = $matches[0] ?? [];
-            $this->assertNotSame([], $found, 'Border stroke is missing an alpha reset.');
+            $this->assertNotSame([], $found, 'Border paint is missing an alpha reset.');
             $activeGs = (string) \end($found);
             $this->assertSame($opaqueGs, $activeGs);
             $this->assertNotSame($translucentGs, $activeGs);
-            $offset = $pos + \strlen($redStroke);
+            $offset = $pos + \strlen($redBorder);
         }
 
-        $this->assertGreaterThanOrEqual(2, $strokes);
+        $this->assertGreaterThanOrEqual(2, $borders);
     }
 
     /**

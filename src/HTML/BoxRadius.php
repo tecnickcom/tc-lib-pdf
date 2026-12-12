@@ -153,48 +153,4 @@ trait BoxRadius
 
         return $this->graph->getRoundedRectCorners($posx, $posy, $width, $height, $radii, $mode, $style);
     }
-
-    /**
-     * Stroke the border sides present in a style map (0 top, 1 right, 2 bottom, 3 left) of a
-     * box. With rounded corners each side runs from the middle of its start corner curve to
-     * the middle of its end corner curve.
-     *
-     * @param THTMLRadii $radii Corner radii.
-     * @param array<int|string, array{
-     *     dashArray?: array<array-key, int>,
-     *     dashPhase?: float,
-     *     fillColor?: string,
-     *     lineCap?: string,
-     *     lineColor?: string,
-     *     lineJoin?: string,
-     *     lineWidth?: float,
-     *     miterLimit?: float
-     * }> $styles Border side styles.
-     */
-    protected function getHTMLBoxBorderSides(
-        float $posx,
-        float $posy,
-        float $width,
-        float $height,
-        array $radii,
-        array $styles,
-    ): string {
-        if ($radii === []) {
-            return $this->drawHTMLRectBorderSides($posx, $posy, $width, $height, $styles);
-        }
-
-        $out = '';
-        foreach ([0, 1, 2, 3] as $side) {
-            if (!isset($styles[$side])) {
-                continue;
-            }
-
-            $graphStyle = $this->normalizeHTMLGraphStyleArray($styles[$side]);
-            $out .=
-                $this->getHTMLStrokeAlphaCmd($graphStyle)
-                . $this->graph->getRoundedRectSide($posx, $posy, $width, $height, $radii, $side, $graphStyle);
-        }
-
-        return $out;
-    }
 }

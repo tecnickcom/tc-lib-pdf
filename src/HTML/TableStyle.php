@@ -32,6 +32,7 @@ namespace Com\Tecnick\Pdf\HTML;
  * @phpstan-require-extends \Com\Tecnick\Pdf\HTML
  *
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLDOMNode from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type BorderStyleOpt from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
@@ -48,11 +49,24 @@ trait TableStyle
      */
     protected function getHTMLTableCellBorderStyles(array &$hrc, int $key): array
     {
+        return $this->getHTMLDOMBorderStyles($hrc['dom'], $key);
+    }
+
+    /**
+     * Build the border styles of a DOM node by side.
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     * @param int $key DOM array key.
+     *
+     * @return array<int|string, BorderStyle>
+     */
+    protected function getHTMLDOMBorderStyles(array $dom, int $key): array
+    {
         if ($key < 0) {
             return [];
         }
 
-        $elm = $this->getHTMLDOMNode($hrc['dom'], $key);
+        $elm = $this->getHTMLDOMNode($dom, $key);
         if (!\is_array($elm)) {
             return [];
         }
@@ -96,6 +110,53 @@ trait TableStyle
         }
 
         return $styles;
+    }
+
+    /**
+     * Return the width of each painted side of the own border of a node: zero for
+     * sides without a renderable border and for a border equal to the parent one.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM array key.
+     *
+     * @return array{T: float, R: float, B: float, L: float}
+     */
+    protected function getHTMLBorderWidths(array &$hrc, int $key): array
+    {
+        return $this->getHTMLDOMBorderWidths($hrc['dom'], $key);
+    }
+
+    /**
+     * Return the width of each painted side of the own border of a DOM node (see
+     * getHTMLBorderWidths()).
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     * @param int $key DOM array key.
+     *
+     * @return array{T: float, R: float, B: float, L: float}
+     */
+    protected function getHTMLDOMBorderWidths(array $dom, int $key): array
+    {
+        $none = ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0];
+        $node = $this->getHTMLDOMNode($dom, $key);
+        if ($node === null || $node['border'] === []) {
+            return $none;
+        }
+
+        $parentkey = $node['parent'];
+        $parent = $parentkey >= 0 ? $this->getHTMLDOMNode($dom, $parentkey) : null;
+        if ($parent !== null && $parent['border'] === $node['border']) {
+            return $none;
+        }
+
+        $sides = $this->getHTMLBorderSideStyles($this->getHTMLDOMBorderStyles($dom, $key));
+
+        return [
+            'T' => $sides[0]['lineWidth'] ?? 0.0,
+            'R' => $sides[1]['lineWidth'] ?? 0.0,
+            'B' => $sides[2]['lineWidth'] ?? 0.0,
+            'L' => $sides[3]['lineWidth'] ?? 0.0,
+        ];
     }
 
     /**
@@ -552,11 +613,12 @@ trait TableStyle
     }
 
     /**
-     * Returns the PDF code of the borders of a table cell box, as an Artifact in
-     * tagged mode.
+     * Returns the PDF code of the borders of a box, painted inside the box grown by the
+     * given outset, as an Artifact in tagged mode.
      *
      * @param array<int|string, mixed> $styles Border styles by side.
      * @param THTMLRadii $radii Corner radii.
+     * @param array{T?: float, R?: float, B?: float, L?: float} $outset Outset of each side.
      */
     protected function renderHTMLTableCellBorders(
         float $cellx,
@@ -565,26 +627,28 @@ trait TableStyle
         float $cellh,
         array $styles,
         array $radii = [],
+        array $outset = [],
     ): string {
-        // Zero-width borders (e.g. border="0" or border-width:0) must not be
-        // stroked: a zero-width PDF stroke still paints a one-device-pixel line.
+        // Zero-width borders (e.g. border="0" or border-width:0) are not painted.
         $styles = $this->filterHTMLRenderableBorderStyles($styles);
 
         if ($styles === []) {
             return '';
         }
 
-        $graphBorderStyles = $this->normalizeHTMLGraphStyleMap($styles);
-        $decor = $this->graph->getStartTransform();
-        $graphStyleAll = $graphBorderStyles['all'] ?? [];
-        if ($graphStyleAll !== []) {
-            $decor .= $this->getHTMLStrokeAlphaCmd($graphStyleAll);
-            $decor .= $this->getHTMLBoxRect($cellx, $rowtop, $cellw, $cellh, $radii, 's', $graphStyleAll);
-        } else {
-            $decor .= $this->getHTMLBoxBorderSides($cellx, $rowtop, $cellw, $cellh, $radii, $graphBorderStyles);
+        $paint = $this->getHTMLBorderBoxPaint(
+            $cellx - ($outset['L'] ?? 0.0),
+            $rowtop - ($outset['T'] ?? 0.0),
+            $cellw + ($outset['L'] ?? 0.0) + ($outset['R'] ?? 0.0),
+            $cellh + ($outset['T'] ?? 0.0) + ($outset['B'] ?? 0.0),
+            $styles,
+            $radii,
+        );
+        if ($paint === '') {
+            return '';
         }
 
-        $decor .= $this->graph->getStopTransform();
+        $decor = $this->graph->getStartTransform() . $paint . $this->graph->getStopTransform();
         if ($this->isTaggedMode()) {
             return $this->tagPdfUaArtifactContent($decor);
         }
@@ -593,60 +657,37 @@ trait TableStyle
     }
 
     /**
-     * Draw only the explicitly defined rectangle border sides (T,R,B,L).
+     * Appends the PDF code of the borders of a cell to a border list, with the widest
+     * painted side of the cell.
      *
-     * @param array<int|string, array{
-     *     dashArray?: array<array-key, int>,
-     *     dashPhase?: float,
-     *     fillColor?: string,
-     *     lineCap?: string,
-     *     lineColor?: string,
-     *     lineJoin?: string,
-     *     lineWidth?: float,
-     *     miterLimit?: float
-     * }> $styles
+     * @param array<int, array{0: float, 1: string}> $list Border list.
+     * @param string $code PDF code of the cell borders.
+     * @param array<int|string, mixed> $styles Painted border styles by side.
      */
-    protected function drawHTMLRectBorderSides(
-        float $cellx,
-        float $rowtop,
-        float $cellw,
-        float $cellh,
-        array $styles,
-    ): string {
-        if ($styles === []) {
-            return '';
+    protected function addHTMLBorderCode(array &$list, string $code, array $styles): void
+    {
+        if ($code === '') {
+            return;
         }
 
-        $out = '';
-
-        if (isset($styles[0])) {
-            $graphStyle = $this->normalizeHTMLGraphStyleArray($styles[0]);
-            $out .=
-                $this->getHTMLStrokeAlphaCmd($graphStyle)
-                . $this->graph->getLine($cellx, $rowtop, $cellx + $cellw, $rowtop, $graphStyle);
+        $width = 0.0;
+        foreach ($this->getHTMLBorderSideStyles($styles) as $style) {
+            $width = \max($width, $style['lineWidth'] ?? 0.0);
         }
 
-        if (isset($styles[1])) {
-            $graphStyle = $this->normalizeHTMLGraphStyleArray($styles[1]);
-            $out .=
-                $this->getHTMLStrokeAlphaCmd($graphStyle)
-                . $this->graph->getLine($cellx + $cellw, $rowtop, $cellx + $cellw, $rowtop + $cellh, $graphStyle);
-        }
+        $list[] = [$width, $code];
+    }
 
-        if (isset($styles[2])) {
-            $graphStyle = $this->normalizeHTMLGraphStyleArray($styles[2]);
-            $out .=
-                $this->getHTMLStrokeAlphaCmd($graphStyle)
-                . $this->graph->getLine($cellx + $cellw, $rowtop + $cellh, $cellx, $rowtop + $cellh, $graphStyle);
-        }
+    /**
+     * Returns the PDF code of a border list, the narrower borders first, so that the
+     * wider borders cover the junctions.
+     *
+     * @param array<int, array{0: float, 1: string}> $list Border list.
+     */
+    protected function getHTMLSortedBorderCode(array $list): string
+    {
+        \usort($list, static fn(array $first, array $second): int => $first[0] <=> $second[0]);
 
-        if (isset($styles[3])) {
-            $graphStyle = $this->normalizeHTMLGraphStyleArray($styles[3]);
-            $out .=
-                $this->getHTMLStrokeAlphaCmd($graphStyle)
-                . $this->graph->getLine($cellx, $rowtop + $cellh, $cellx, $rowtop, $graphStyle);
-        }
-
-        return $out;
+        return \implode('', \array_column($list, 1));
     }
 }

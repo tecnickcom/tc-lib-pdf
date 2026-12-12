@@ -58,6 +58,7 @@ namespace Com\Tecnick\Pdf;
  *     BL?: array{0: float, 1: float}
  * }
  * @phpstan-type THTMLCornerMask array{TL: bool, TR: bool, BR: bool, BL: bool}
+ * @phpstan-type THTMLEdgeWidths array{T: float, R: float, B: float, L: float}
  * @phpstan-type THTMLCaptureMark array{0: int, 1: int, 2: int}
  * @phpstan-type THTMLCaptureRange array{0: int, 1: int, 2: int, 3: int, 4: int, 5: int}
  * @phpstan-type THTMLInlineBlockRowItem array{
@@ -71,6 +72,11 @@ namespace Com\Tecnick\Pdf;
  *     range: THTMLCaptureRange|null
  * }
  * @phpstan-type THTMLInlineBlockRow array{parent: int, items: array<int, THTMLInlineBlockRowItem>}
+ * @phpstan-type THTMLTableCellBorder array{
+ *     inset: THTMLEdgeWidths,
+ *     ext: THTMLEdgeWidths,
+ *     outer: array<int, ?BorderStyle>
+ * }
  * @phpstan-type THTMLTableCell array{
  *     cellx: float,
  *     cellw: float,
@@ -86,6 +92,7 @@ namespace Com\Tecnick\Pdf;
  *     lastseg?: int,
  *     lastbottom?: float,
  *     minheight?: float,
+ *     bordext?: THTMLEdgeWidths,
  *     range?: THTMLCaptureRange
  * }
  * @phpstan-type THTMLTableRowspanCell array{
@@ -103,6 +110,7 @@ namespace Com\Tecnick\Pdf;
  *     radius?: THTMLBorderRadius,
  *     buffer: string,
  *     continued?: bool,
+ *     bordext?: THTMLEdgeWidths,
  *     range?: THTMLCaptureRange
  * }
  * @phpstan-type THTMLRowSegment array{
@@ -141,9 +149,11 @@ namespace Com\Tecnick\Pdf;
  *     occupied: array<int, int>,
  *     rowspans: array<int, THTMLTableRowspanCell>,
  *     regionoffset: float,
- *     borderbuf?: string,
+ *     borderbuf?: array<int, array{0: float, 1: string}>,
  *     frag?: THTMLRowFragment|null,
- *     framecontinued?: bool
+ *     framecontinued?: bool,
+ *     bordermodel?: string,
+ *     frame?: THTMLEdgeWidths
  * }
  * @phpstan-type THTMLTableCellContext array{
  *     originx: float,
@@ -172,6 +182,7 @@ namespace Com\Tecnick\Pdf;
  *     frag?: bool,
  *     segindex?: int,
  *     segbuffers?: array<int, string>,
+ *     bordext?: THTMLEdgeWidths,
  *     mark?: THTMLCaptureMark
  * }
  *
@@ -230,6 +241,9 @@ namespace Com\Tecnick\Pdf;
  *     'pendingcellspacingv'?: float,
  *     'pendingcolwidths'?: array<int, float>,
  *     'pendinggrid'?: array<int, array{0: int, 1: int}>,
+ *     'pendingbordermodel'?: string,
+ *     'pendingframe'?: THTMLEdgeWidths,
+ *     'pendingcellborders'?: array<int, THTMLTableCellBorder>,
  *     'position': string,
  *     'quotes': string,
  *     'rows': int,
@@ -480,6 +494,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
 {
     use HTML\Attributes;
     use HTML\Block;
+    use HTML\BorderPaint;
     use HTML\BoxRadius;
     use HTML\Dom;
     use HTML\Estimate;
@@ -496,6 +511,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     use HTML\Selector;
     use HTML\StyleBox;
     use HTML\StyleText;
+    use HTML\TableBorder;
     use HTML\TableLayout;
     use HTML\TableStyle;
     use HTML\TagClose;

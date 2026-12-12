@@ -41,9 +41,9 @@ class HTMLInlineBoxTest extends TestUtil
     private const INNER_FILL = '0.600000 0.200000 0.400000 rg';
 
     /**
-     * Stroke colour #224466 as written in the content stream.
+     * Border colour #224466 as written in the content stream: borders are filled.
      */
-    private const STROKE = '0.133333 0.266667 0.400000 RG';
+    private const BORDER = '0.133333 0.266667 0.400000 rg';
 
     /**
      * Points per millimetre.
@@ -254,7 +254,16 @@ class HTMLInlineBoxTest extends TestUtil
         $pos = $this->getTextX($out);
         $this->assertEqualsWithDelta(self::PT, ($pos['framed'] ?? 0.0) - ($plain['framed'] ?? 0.0), 0.01);
         $this->assertEqualsWithDelta(2 * self::PT, ($pos[' after.'] ?? 0.0) - ($plain[' after.'] ?? 0.0), 0.01);
-        $this->assertStringContainsString(" re\nS\n", $out);
+        // The border is a ring filled between the border box and the padding box.
+        $matches = [];
+        $this->assertSame(1, \preg_match(
+            '/^([-0-9.]+) [-0-9.]+ ([-0-9.]+) [-0-9.]+ re\nh\n([-0-9.]+) [-0-9.]+ ([-0-9.]+) [-0-9.]+ re\nh\nf\*$/m',
+            $out,
+            $matches,
+        ));
+        $this->assertEqualsWithDelta(self::PT, \floatval($matches[3] ?? 0) - \floatval($matches[1] ?? 0), 0.01);
+        $this->assertEqualsWithDelta(2 * self::PT, \floatval($matches[2] ?? 0) - \floatval($matches[4] ?? 0), 0.01);
+        $this->assertEqualsWithDelta($pos['framed'] ?? 0.0, \floatval($matches[3] ?? 0), 0.01);
     }
 
     /**
@@ -411,12 +420,18 @@ class HTMLInlineBoxTest extends TestUtil
             '<p>Note: <span style="border:0.3mm solid #224466">' . self::LONG . '</span> ok</p>',
             40,
         );
-        $this->assertStringNotContainsString(" re\nS\n", $out);
-        $segments = \count($this->getPaths($out, self::STROKE));
+        $this->assertStringNotContainsString(" re\nh\n", $out);
+        // Each line slice fills its top and bottom sides; only the first slice has the
+        // start side and only the last one the end side.
         $matches = [];
-        \preg_match_all('/^([-0-9.]+) [-0-9.]+ m\n\1 [-0-9.]+ l$/m', $out, $matches);
-        $this->assertCount(2, $matches[0] ?? []);
-        $this->assertGreaterThanOrEqual(8, $segments);
+        \preg_match_all('/^[-0-9.]+ [-0-9.]+ ([-0-9.]+) ([-0-9.]+) re$/m', $out, $matches, \PREG_SET_ORDER);
+        $vertical = \array_filter(
+            $matches,
+            static fn(array $match): bool => \abs(\floatval($match[1] ?? '0')) < \abs(\floatval($match[2] ?? '0')),
+        );
+        $this->assertCount(2, $vertical);
+        $this->assertGreaterThanOrEqual(8, \count($matches));
+        $this->assertSame(0, \count($matches) % 2);
     }
 
     /**
