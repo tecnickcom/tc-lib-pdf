@@ -625,6 +625,7 @@ trait TagClose
                 $cell['fillstyle'],
                 $cell['buffer'],
                 $radii,
+                $cell['range'] ?? null,
             );
             $borders .= $this->renderHTMLTableCellBorders(
                 $cell['cellx'],
@@ -742,7 +743,14 @@ trait TagClose
         // updates the vertical cursor and must not add an extra blank line here.
         $lineOriginX = $hrc['cellctx']['originx'];
         $hasinlinecontent = $tpx > ($lineOriginX + self::WIDTH_TOLERANCE);
-        $lineAdvance = $hasinlinecontent ? $this->getCurrentHTMLLineAdvance($hrc, $key) : 0.0;
+        $lineAdvance = $this->getHTMLBlockLineAdvance(
+            $hrc,
+            $key,
+            $elm,
+            $hasinlinecontent,
+            $hrc['cellctx']['linebottom'],
+            $tpy,
+        );
         $cellbottom = $tpy + $lineAdvance + $cellPaddingB + $cellMarginB;
         $contenth = \max(0.0, $cellbottom - $cellctx['rowtop']);
         // The minimum height is resolved from the opening tag.
@@ -777,6 +785,11 @@ trait TagClose
             if (isset($cellctx['radius'])) {
                 $table['rowspans'][\array_key_last($table['rowspans'])]['radius'] = $cellctx['radius'];
             }
+            if (isset($cellctx['mark'])) {
+                $table['rowspans'][\array_key_last($table['rowspans'])]['range'] = $this->getHTMLCaptureRange(
+                    $cellctx['mark'],
+                );
+            }
         } elseif (($cellctx['frag'] ?? false) && ($table['frag'] ?? null) !== null) {
             // A cell of a split row: its parts are painted with the row (see
             // closeHTMLFragmentedRow()), and the next cell starts on the first part.
@@ -801,6 +814,11 @@ trait TagClose
             if (isset($cellctx['radius'])) {
                 $table['cells'][\array_key_last($table['cells'])]['radius'] = $cellctx['radius'];
             }
+            if (isset($cellctx['mark'])) {
+                $table['cells'][\array_key_last($table['cells'])]['range'] = $this->getHTMLCaptureRange(
+                    $cellctx['mark'],
+                );
+            }
             $first = $table['frag']['segments'][0] ?? null;
             if ($first !== null) {
                 $this->setCurrentPage($first['pid']);
@@ -820,6 +838,11 @@ trait TagClose
             ];
             if (isset($cellctx['radius'])) {
                 $table['cells'][\array_key_last($table['cells'])]['radius'] = $cellctx['radius'];
+            }
+            if (isset($cellctx['mark'])) {
+                $table['cells'][\array_key_last($table['cells'])]['range'] = $this->getHTMLCaptureRange(
+                    $cellctx['mark'],
+                );
             }
             $table['rowheight'] = \max($table['rowheight'], $rowheight);
         }
@@ -997,6 +1020,7 @@ trait TagClose
                     $cell['fillstyle'],
                     $cell['buffer'],
                     $radii,
+                    $cell['range'] ?? null,
                 );
                 $table['borderbuf'] =
                     ($table['borderbuf'] ?? '')
@@ -1054,6 +1078,7 @@ trait TagClose
                     $cell['fillstyle'],
                     $cell['buffer'],
                     $radii,
+                    $cell['range'] ?? null,
                 );
                 $table['borderbuf'] =
                     ($table['borderbuf'] ?? '')

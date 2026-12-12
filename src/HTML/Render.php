@@ -132,6 +132,11 @@ trait Render
                 continue;
             }
 
+            $rowfragment = $this->settleHTMLFinishedInlineBlockRows($hrc, $elm, $tpy);
+            if ($rowfragment !== '') {
+                $appendFragment($rowfragment);
+            }
+
             // RTL inter-fragment engine: a uniform-RTL multi-fragment inline run is
             // laid out right-to-left as a unit. It is dispatched before the per-node
             // tag/text handlers so a run that begins with an inline <img> is captured
@@ -194,7 +199,10 @@ trait Render
                     if (\is_string($idAttr) && $idAttr !== '') {
                         $name = \trim($idAttr);
                         if ($name !== '') {
-                            $this->setNamedDestination($name, -1, $tpx, $tpy);
+                            $dest = $this->setNamedDestination($name, -1, $tpx, $tpy);
+                            if ($this->htmlDiscardDepth === 0) {
+                                $this->htmlDestLog[] = \substr($dest, 1);
+                            }
                         }
                     }
 
@@ -243,6 +251,11 @@ trait Render
             }
 
             ++$key;
+        }
+
+        $rowfragment = $this->settleHTMLInlineBlockRows($hrc, -1);
+        if ($rowfragment !== '') {
+            $appendFragment($rowfragment);
         }
 
         if ($this->hasActiveHTMLFloatRow($hrc, $tpy)) {
@@ -682,7 +695,7 @@ trait Render
                     // A block taller than an empty region cannot be kept
                     // together: it starts where it is.
                     if ($requiredh <= ($this->page->getRegion()['RH'] + self::WIDTH_TOLERANCE)) {
-                        $appendFragment($this->breakHTMLIfNeeded($hrc, $requiredh, $tpx, $tpy, $tpw, $tph));
+                        $this->breakHTMLWithOpenBlockBuffers($hrc, $requiredh, $tpx, $tpy, $tpw, $tph, $appendFragment);
                     }
                 }
                 $nobrstack[] = $elm['value'];
@@ -807,6 +820,11 @@ trait Render
         array &$nobrstack,
         callable $appendFragment,
     ): void {
+        $rowfragment = $this->settleHTMLInlineBlockRows($hrc, $elm['parent']);
+        if ($rowfragment !== '') {
+            $appendFragment($rowfragment);
+        }
+
         if ($nobrstack !== []) {
             $lastidx = \count($nobrstack) - 1;
             $lastnobr = $nobrstack[$lastidx] ?? null;
@@ -840,6 +858,8 @@ trait Render
         if (!$this->captureHTMLFragment($hrc, $fragment)) {
             $appendFragment($fragment);
         }
+
+        $this->endHTMLInlineBlockRowItem($hrc, $elm['parent']);
 
         $this->closeHTMLLangStructElem($elm['parent']);
 
@@ -985,6 +1005,11 @@ trait Render
         array $styles = [],
     ): string {
         $out = '';
+        if ($this->htmlCellDepth === 0) {
+            $this->htmlDestLog = [];
+        }
+
+        ++$this->htmlCellDepth;
         $callerfont = $this->captureHTMLCallerFontState();
         $this->htmlLeadWordSeparator = false;
         $this->htmlWordBreakWritten = false;
@@ -1041,6 +1066,7 @@ trait Render
         } finally {
             $this->htmlSinglePage = $savedSinglePage;
             $grestore = $this->graph->getStopTransform();
+            --$this->htmlCellDepth;
         }
 
         $this->clearHTMLCellContext($hrc);
@@ -1079,6 +1105,11 @@ trait Render
         ?array $cell = null,
         array $styles = [],
     ): void {
+        if ($this->htmlCellDepth === 0) {
+            $this->htmlDestLog = [];
+        }
+
+        ++$this->htmlCellDepth;
         $callerfont = $this->captureHTMLCallerFontState();
         $this->htmlLeadWordSeparator = false;
         $this->htmlWordBreakWritten = false;
@@ -1140,6 +1171,7 @@ trait Render
             }
         } finally {
             $grestore = $this->graph->getStopTransform();
+            --$this->htmlCellDepth;
         }
 
         $this->clearHTMLCellContext($hrc);

@@ -182,6 +182,8 @@ trait Block
         );
 
         if ($isInlineBlock && $float === 'none') {
+            // Keep the bottom of the outer line for closeHTMLInlineBlock().
+            $hrc['dom'][$key]['inlineblocklinebottom'] = $hrc['cellctx']['linebottom'];
             $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
         }
 
@@ -456,6 +458,7 @@ trait Block
         $hrc['dom'][$key]['inlineblockrowy'] = $tpy;
         $hrc['dom'][$key]['inlineblockpageid'] = (int) $this->page->getPageId();
         $hrc['dom'][$key]['inlineblocknextx'] = $blockX + $blockWidth + $marginRight;
+        $this->startHTMLInlineBlockRowItem($hrc, $key, $tpy);
 
         return $blockX;
     }
@@ -791,7 +794,7 @@ trait Block
                 $tpx,
                 $tpy,
                 $tpw,
-                $tpy + $lineadvance + $paddingB + $marginB + $bottomvspace,
+                $tpy + $lineadvance + $blockHeightExtra + $paddingB + $marginB + $bottomvspace,
                 $marginR,
                 $restoreOriginX,
                 $restoreMaxWidth,
@@ -1011,11 +1014,11 @@ trait Block
         float $maxwidth,
     ): void {
         $inlineNextX = isset($openelm['inlineblocknextx']) ? $openelm['inlineblocknextx'] : $tpx + $marginR;
-        $linebottom = $hrc['cellctx']['linebottom'];
-        if ($bottom > $linebottom) {
-            $hrc['cellctx']['linebottom'] = $bottom;
-        }
+        $samePage = ($openelm['inlineblockpageid'] ?? -1) === (int) $this->page->getPageId();
+        $outerbottom = $samePage ? $openelm['inlineblocklinebottom'] ?? 0.0 : 0.0;
+        $hrc['cellctx']['linebottom'] = \max($hrc['cellctx']['linebottom'], $outerbottom, $bottom);
         $this->updateHTMLParentBlockBottom($hrc, $openkey, $bottom);
+        $this->setHTMLInlineBlockRowItemBottom($hrc, $openkey, $bottom);
 
         $hrc['cellctx']['originx'] = $originx;
         $hrc['cellctx']['maxwidth'] = $maxwidth;

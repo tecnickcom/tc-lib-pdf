@@ -26,6 +26,7 @@ namespace Test;
  * @phpstan-import-type THTMLBorderRadius from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLCornerMask from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLInlineBlockRow from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type TBBox from \Com\Tecnick\Pdf\Base
  */
 class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
@@ -1633,5 +1634,13 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         array $styles,
     ): string {
         return $this->drawHTMLRectBorderSides($posx, $posy, $width, $height, $styles);
+    }
+
+    /**
+     * @param THTMLInlineBlockRow $row
+     */
+    public function exposeAlignHTMLInlineBlockRow(string $buffer, array $row): string
+    {
+        return $this->alignHTMLInlineBlockRow($buffer, $row);
     }
 }

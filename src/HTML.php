@@ -58,6 +58,19 @@ namespace Com\Tecnick\Pdf;
  *     BL?: array{0: float, 1: float}
  * }
  * @phpstan-type THTMLCornerMask array{TL: bool, TR: bool, BR: bool, BL: bool}
+ * @phpstan-type THTMLCaptureMark array{0: int, 1: int, 2: int}
+ * @phpstan-type THTMLCaptureRange array{0: int, 1: int, 2: int, 3: int, 4: int, 5: int}
+ * @phpstan-type THTMLInlineBlockRowItem array{
+ *     start: int,
+ *     end: int,
+ *     top: float,
+ *     pid: int,
+ *     bottom: float,
+ *     valign: string,
+ *     mark: THTMLCaptureMark,
+ *     range: THTMLCaptureRange|null
+ * }
+ * @phpstan-type THTMLInlineBlockRow array{parent: int, items: array<int, THTMLInlineBlockRowItem>}
  * @phpstan-type THTMLTableCell array{
  *     cellx: float,
  *     cellw: float,
@@ -72,7 +85,8 @@ namespace Com\Tecnick\Pdf;
  *     segbuffers?: array<int, string>,
  *     lastseg?: int,
  *     lastbottom?: float,
- *     minheight?: float
+ *     minheight?: float,
+ *     range?: THTMLCaptureRange
  * }
  * @phpstan-type THTMLTableRowspanCell array{
  *     cellx: float,
@@ -88,7 +102,8 @@ namespace Com\Tecnick\Pdf;
  *     fillstyle: ?BorderStyle,
  *     radius?: THTMLBorderRadius,
  *     buffer: string,
- *     continued?: bool
+ *     continued?: bool,
+ *     range?: THTMLCaptureRange
  * }
  * @phpstan-type THTMLRowSegment array{
  *     pid: int,
@@ -156,7 +171,8 @@ namespace Com\Tecnick\Pdf;
  *     buffer: string,
  *     frag?: bool,
  *     segindex?: int,
- *     segbuffers?: array<int, string>
+ *     segbuffers?: array<int, string>,
+ *     mark?: THTMLCaptureMark
  * }
  *
  * @phpstan-type THTMLAttrib array{
@@ -227,6 +243,7 @@ namespace Com\Tecnick\Pdf;
  *     'inlineblocknextx'?: float,
  *     'inlineblockrowy'?: float,
  *     'inlineblockpageid'?: int,
+ *     'inlineblocklinebottom'?: float,
  *     'table-layout': string,
  *     'style': array<string, string>,
  *     'list-style-image'?: string,
@@ -300,7 +317,8 @@ namespace Com\Tecnick\Pdf;
  *     celldepth: int,
  *     decorate: bool,
  *     radius?: THTMLBorderRadius,
- *     split?: bool
+ *     split?: bool,
+ *     row?: bool
  * }
  *
  * @phpstan-type THTMLTableColHints array{
@@ -377,6 +395,8 @@ namespace Com\Tecnick\Pdf;
  *     'inheritcache'?: array<string, array<int, string>>,
  *     'theadheightcache'?: array<string, float>,
  *     'inlinebox'?: array<int, array{started: bool, pending: float}>,
+ *     'ibrows'?: array<int, THTMLInlineBlockRow>,
+ *     'ibaligned'?: array<int, bool>,
  * }
  *
  * @phpstan-type THTMLTextLine array{
@@ -465,6 +485,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     use HTML\Estimate;
     use HTML\FontText;
     use HTML\FormImage;
+    use HTML\InlineBlockRow;
     use HTML\InlineBox;
     use HTML\InlineMetrics;
     use HTML\ListMarker;
@@ -1247,6 +1268,19 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * Number of active HTML render passes whose output is discarded.
      */
     protected int $htmlDiscardDepth = 0;
+
+    /**
+     * Encoded names of the named destinations set from HTML id attributes by the
+     * outermost HTML cell, in creation order.
+     *
+     * @var list<string>
+     */
+    protected array $htmlDestLog = [];
+
+    /**
+     * Number of active getHTMLCell() and addHTMLCell() calls.
+     */
+    protected int $htmlCellDepth = 0;
 
     /**
      * Enable optional raster downscaling during HTML image import.

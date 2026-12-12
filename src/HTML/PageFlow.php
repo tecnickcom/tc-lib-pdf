@@ -268,6 +268,10 @@ trait PageFlow
                 continue;
             }
 
+            if ($blk['row'] ?? false) {
+                $blk['buffer'] = $this->alignHTMLFlushedInlineBlockRow($hrc, $i, $blk['buffer']);
+            }
+
             $openkey = (int) $blk['openkey'];
             // For <table> blocks the outer border ends at the last rendered
             // row's bottom rather than the page region bottom: row borders draw
@@ -1318,6 +1322,55 @@ trait PageFlow
         }
 
         return $styles;
+    }
+
+    /**
+     * Breaks to the next region when the required height does not fit, as
+     * breakHTMLIfNeeded(). Outside tables, the open block buffers are written on the
+     * page being left and continue at the top of the next region.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param float $requiredh Required height.
+     * @param float $tpx Abscissa of the cursor.
+     * @param float $tpy Ordinate of the cursor.
+     * @param float $tpw Width.
+     * @param float $tph Height.
+     * @param callable(string):void $appendFragment Per-page sink.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws \Throwable
+     */
+    protected function breakHTMLWithOpenBlockBuffers(
+        array &$hrc,
+        float $requiredh,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        callable $appendFragment,
+    ): void {
+        if ($hrc['blockbuf'] === [] || $hrc['tablestack'] !== [] || $hrc['bcellctx'] !== []) {
+            $appendFragment($this->breakHTMLIfNeeded($hrc, $requiredh, $tpx, $tpy, $tpw, $tph));
+            return;
+        }
+
+        $remaining = $this->getHTMLRemainingHeight($hrc, $tpy);
+        $regiontop = $this->page->getRegion()['RY'];
+        $willBreak = $requiredh > ($remaining + self::WIDTH_TOLERANCE) && $tpy > ($regiontop + self::WIDTH_TOLERANCE);
+        $willBreak = $willBreak && !$this->htmlSinglePage && $this->htmlCanAdvanceRegion();
+        if ($willBreak) {
+            $flush = $this->flushOpenBlockBuffers($hrc, $tpy);
+            if ($flush !== '') {
+                $appendFragment($flush);
+            }
+        }
+
+        $appendFragment($this->breakHTMLIfNeeded($hrc, $requiredh, $tpx, $tpy, $tpw, $tph));
+        if ($willBreak) {
+            $this->rebaseHTMLBlockBuffers($hrc, $tpy);
+        }
     }
 
     /**

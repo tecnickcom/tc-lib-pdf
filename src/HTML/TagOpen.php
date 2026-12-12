@@ -1926,6 +1926,7 @@ trait TagOpen
             'minheight' => $elm['height'] > 0 ? $elm['height'] : 0.0,
             'valign' => \strtolower(\trim($elm['valign'])),
             'buffer' => '',
+            'mark' => $this->getHTMLCaptureMark(),
         ];
         $radius = $elm['border-radius'] ?? null;
         if ($radius !== null && !$table['collapse']) {

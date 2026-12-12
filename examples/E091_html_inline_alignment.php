@@ -6,8 +6,9 @@ declare(strict_types=1);
  * E091_html_inline_alignment.php
  *
  * Visual inspection sheet for the horizontal alignment and the vertical position of
- * HTML lines made of several inline fragments, left-to-right and right-to-left. Each
- * case states the expected result.
+ * HTML lines made of several inline fragments, left-to-right and right-to-left, and for
+ * the vertical alignment of inline-blocks in their line. Each case states the expected
+ * result.
  *
  * @category    Library
  * @package     Pdf
@@ -38,7 +39,9 @@ $pdf->setCreator('tc-lib-pdf');
 $pdf->setAuthor('Nicola Asuni');
 $pdf->setSubject('tc-lib-pdf example: 091');
 $pdf->setTitle('HTML Inline Alignment');
-$pdf->setKeywords('TCPDF tc-lib-pdf example html text-align center right justify rtl inline sub sup vertical-align');
+$pdf->setKeywords(
+    'TCPDF tc-lib-pdf example html text-align center right justify rtl inline sub sup vertical-align inline-block',
+);
 $pdf->setPDFFilename('091_html_inline_alignment.pdf');
 
 $selectFont = function (string $family = 'helvetica', string $style = '', float $size = 10) use ($pdf): void {
@@ -302,6 +305,100 @@ $drawBaselineCase(
     'span with position: relative; top: 1mm',
     '<div>a <span style="position:relative;top:1mm">lowered by 1 mm</span> b</div>',
     $posy,
+);
+
+// ----------
+// Part 4: vertical-align of inline-blocks in their line.
+// ----------
+
+/**
+ * Draws a case of inline-blocks: a label, the HTML in a 150 mm box at x = 50 mm, the
+ * box frame and dashed guides on the middle and on the bottom of the first line, which
+ * is $lineh high. Returns the ordinate of the next case.
+ */
+$drawRowCase = function (string $label, string $html, float $posy, float $lineh) use (
+    $pdf,
+    $note,
+    $selectFont,
+    $guideStyle,
+): float {
+    $note($label, 10, $posy, 38);
+    $selectFont();
+    $pdf->addHTMLCell($html, 50, $posy, 150);
+    $height = \max(8.0, $pdf->getLastHTMLCellEnd()['y'] - $posy);
+    $pdf->page->addContent($pdf->graph->getRect(50, $posy, 150, $height, 'D', ['all' => $guideStyle]));
+    $pdf->page->addContent($pdf->graph->getLine(50, $posy + ($lineh / 2), 200, $posy + ($lineh / 2), $guideStyle));
+    $pdf->page->addContent($pdf->graph->getLine(50, $posy + $lineh, 200, $posy + $lineh, $guideStyle));
+
+    return $posy + $height + 8;
+};
+
+/**
+ * Returns an inline-block card with a title and the given text. A positive $height
+ * sets the content height in mm.
+ */
+$card = function (string $title, string $text, string $valign = '', string $width = '30%', float $height = 0) {
+    $style = 'display:inline-block;width:' . $width . ';border:0.5mm solid #3b6e8f;background-color:#eef4f8;';
+    if ($valign !== '') {
+        $style .= 'vertical-align:' . $valign . ';';
+    }
+
+    if ($height > 0) {
+        $style .= 'height:' . $height . 'mm;';
+    }
+
+    return '<div style="' . $style . '"><b>' . $title . '</b><br />' . $text . '</div>';
+};
+
+$posy = $drawTitle(
+    'Vertical alignment of inline-blocks',
+    'in each line, middle boxes are centered on the first dashed guide and bottom boxes end on the second one;'
+    . ' top, baseline and unset boxes start at the line top.',
+);
+
+// The tallest card is 24 mm high plus its 0.5 mm borders.
+$tall = 24.0;
+$lineh = $tall + 1.0;
+
+$posy = $drawRowCase(
+    'top, middle and bottom next to a taller box',
+    '<div>'
+    . $card('top', 'Depot to Harbor', 'top', '30%', $tall)
+    . $card('middle', 'Kiln', 'middle')
+    . $card('bottom', 'Quay<br />Fen', 'bottom')
+    . '</div>',
+    $posy,
+    $lineh,
+);
+$posy = $drawRowCase(
+    'baseline and unset stay at the line top',
+    '<div>'
+    . $card('unset', 'Depot to Harbor', '', '30%', $tall)
+    . $card('baseline', 'Kiln', 'baseline')
+    . $card('bottom', 'Quay<br />Fen', 'bottom')
+    . '</div>',
+    $posy,
+    $lineh,
+);
+$posy = $drawRowCase(
+    'two lines: each line is aligned on its own tallest box',
+    '<div>'
+    . $card('unset', 'Depot to Harbor', '', '45%', $tall)
+    . $card('bottom', 'Kiln', 'bottom', '45%')
+    . $card('middle', 'Quay', 'middle', '45%')
+    . $card('unset', 'Fen to Moor', '', '45%', 12)
+    . '</div>',
+    $posy,
+    $lineh,
+);
+$drawRowCase(
+    'in a table cell, with a link in the bottom box: the link area covers its text',
+    '<table cellpadding="0"><tr><td>'
+    . $card('unset', 'Depot to Harbor', '', '45%', $tall)
+    . $card('bottom', '<a href="https://tcpdf.org/route">route map</a>', 'bottom', '45%')
+    . '</td></tr></table>',
+    $posy,
+    $lineh,
 );
 
 // =============================================================

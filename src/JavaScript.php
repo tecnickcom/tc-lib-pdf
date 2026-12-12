@@ -983,6 +983,26 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     }
 
     /**
+     * Moves down by the given offset the annotations with an object number in the
+     * range (from, to].
+     *
+     * @param int $from Object number before the first annotation to move.
+     * @param int $to Object number of the last annotation to move.
+     * @param float $offset Vertical offset in user units.
+     */
+    protected function moveAnnotationsDown(int $from, int $to, float $offset): void
+    {
+        foreach ($this->annotation as $oid => $annot) {
+            if ($oid <= $from || $oid > $to) {
+                continue;
+            }
+
+            $annot['y'] += $offset;
+            $this->annotation[$oid] = $annot;
+        }
+    }
+
+    /**
      * Add an annotation and returns the object id.
      *
      * @param float      $posx   Abscissa of upper-left corner.
