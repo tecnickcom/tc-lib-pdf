@@ -1707,7 +1707,8 @@ class ConformanceMatrixTest extends TestUtil
      * ISO 19005-1 clause 6.3.8, ISO 19005-2 and ISO 19005-3 clauses 6.2.11.7.2 and
      * 6.2.11.8 and ISO 14289-1 clauses 7.21.7 and 7.21.8 forbid a glyph that no
      * Unicode value maps to, which the .notdef glyph of an uncovered codepoint is.
-     * The B levels accept it, so the text is left as it stands there.
+     * Clause 6.2.11.8 applies to every PDF/A-2 and PDF/A-3 level. PDF/A-1b accepts
+     * it, so the text is left as it stands there.
      *
      * @throws \Throwable
      */
@@ -1737,7 +1738,9 @@ class ConformanceMatrixTest extends TestUtil
             'none' => ['', false],
             'pdfa1b' => ['pdfa1b', false],
             'pdfa1a' => ['pdfa1a', true],
+            'pdfa2b' => ['pdfa2b', true],
             'pdfa2u' => ['pdfa2u', true],
+            'pdfa3b' => ['pdfa3b', true],
             'pdfua1' => ['pdfua1', true],
         ];
     }

@@ -1978,13 +1978,14 @@ abstract class Base
      * Return true when the active conformance mode forbids a reference to the
      * .notdef glyph, which no Unicode value maps to.
      *
-     * Required by the PDF/A conformance levels A and U (ISO 19005-1 clause 6.3.8,
-     * ISO 19005-2 and ISO 19005-3 clauses 6.2.11.7.2 and 6.2.11.8) and by PDF/UA
-     * (ISO 14289-1 clauses 7.21.7 and 7.21.8). The B levels accept it.
+     * Required by every PDF/A-2 and PDF/A-3 level (ISO 19005-2 and ISO 19005-3 clause
+     * 6.2.11.8), by the PDF/A conformance levels A and U (ISO 19005-1 clause 6.3.8,
+     * ISO 19005-2 and ISO 19005-3 clause 6.2.11.7.2) and by PDF/UA (ISO 14289-1 clauses
+     * 7.21.7 and 7.21.8). PDF/A-1b accepts it.
      */
     protected function forbidsUnmappedGlyphs(): bool
     {
-        if ($this->pdfuaMode !== '') {
+        if ($this->pdfuaMode !== '' || $this->pdfa >= 2) {
             return true;
         }
 

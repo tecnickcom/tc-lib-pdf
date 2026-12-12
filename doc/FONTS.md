@@ -109,7 +109,7 @@ php vendor/tecnickcom/tc-lib-pdf-font/util/convert.php \
 
 The fonts bundled with `tc-lib-pdf-font` are converted with `--encoding_id=1` and therefore cover the BMP only. To use a supplementary-plane character, convert a font that contains it with `--encoding_id=10` and point `K_PATH_FONTS` to the output directory.
 
-A character with no glyph in the font is drawn as `.notdef`, as with any other missing character. PDF/UA and the PDF/A levels A and U forbid `.notdef`: in these modes the character is left out of the text and takes no space in the line layout, and `getWarnings()` reports it.
+A character with no glyph in the font is drawn as `.notdef`, as with any other missing character. PDF/UA, PDF/A-1a and every PDF/A-2 and PDF/A-3 level forbid `.notdef`: in these modes the character is left out of the text and takes no space in the line layout, and `getWarnings()` reports it.
 
 ### Font Selection and the Current Font
 
