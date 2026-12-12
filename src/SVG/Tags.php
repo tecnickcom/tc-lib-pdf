@@ -45,6 +45,7 @@ trait Tags
      *
      * @param \XMLParser $_parser The XML parser calling the handler.
      * @param string $name Name of the element for which this handler is called.
+     * @param int $soid ID of the current SVG object.
      *
      * @return void
      *
@@ -56,16 +57,14 @@ trait Tags
      *
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
-    protected function handleSVGTagEnd(\XMLParser $_parser, string $name): void
+    protected function handleSVGTagEnd(\XMLParser $_parser, string $name, int $soid): void
     {
         $name = $this->removeTagNamespace($name);
 
         $svgobjs = &$this->svgobjs;
-        $soidkey = \array_key_last($svgobjs);
-        if ($soidkey === null || !isset($svgobjs[(int) $soidkey])) {
+        if (!isset($svgobjs[$soid])) {
             return;
         }
-        $soid = (int) $soidkey;
 
         $svgobj = &$this->getSVGObjRef($soid);
 
@@ -413,14 +412,11 @@ trait Tags
         \XMLParser $parser,
         string $name,
         array $attr,
-        int $soid = -1,
+        int $soid,
         bool $clipmode = false,
         array $ctm = self::TMXID, // identity matrix
     ): void {
         $svgobjs = &$this->svgobjs;
-        if ($soid < 0) {
-            $soid = (int) \array_key_last($svgobjs);
-        }
         if (!isset($svgobjs[$soid])) {
             return;
         }

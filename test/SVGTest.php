@@ -3940,25 +3940,23 @@ class SVGTest extends TestUtil
             }
         }
 
-        $onePx = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7ZkQAAAABJRU5ErkJggg==';
-        try {
-            $imgOut = $obj->exposeParseSVGTagSTARTimage(
-                $parser,
-                60,
-                [
-                    'xlink:href' => 'data:image/png;base64,' . $onePx,
-                    'x' => '0',
-                    'y' => '0',
-                    'width' => '1',
-                    'height' => '1',
-                ],
-                $base,
-                $base,
-            );
-            $this->assertNotSame('', $imgOut);
-        } catch (\Throwable $e) {
-            $this->assertNotSame('', $e->getMessage());
-        }
+        // A 3x2 PNG whose bytes hold no '/', drawn from an SVG object with a directory.
+        $swatch = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAHElEQVQI12P89eurWkI3AwMD8+K7bAwMDAwMDABRFAWF9qc3nAAAAABJRU5ErkJggg==';
+        $this->assertStringNotContainsString('/', (string) \base64_decode($swatch, true));
+        $imgOut = $obj->exposeParseSVGTagSTARTimage(
+            $parser,
+            60,
+            [
+                'xlink:href' => 'data:image/png;base64,' . $swatch,
+                'x' => '0',
+                'y' => '0',
+                'width' => '1',
+                'height' => '1',
+            ],
+            $base,
+            $base,
+        );
+        $this->assertMatchesRegularExpression('#/IMG[0-9]+ Do#', $imgOut);
     }
 
     /** @throws \Throwable */
@@ -4278,9 +4276,9 @@ class SVGTest extends TestUtil
 
         $obj->initSvgObjForHandlers(73);
         $obj->initSvgObjForHandlers(74);
-        $obj->patchSvgObj(73, ['out' => 'A', 'child' => [74]]);
-        $obj->patchSvgObj(74, ['out' => 'B', 'child' => []]);
-        $this->assertSame('AB', $obj->getSetSVG(73));
+        $obj->patchSvgObj(73, ['out' => 'A']);
+        $obj->patchSvgObj(74, ['out' => 'B']);
+        $this->assertSame('A', $obj->getSetSVG(73));
     }
 
     /** @throws \Throwable */

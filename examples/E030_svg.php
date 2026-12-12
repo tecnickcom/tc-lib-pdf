@@ -735,6 +735,76 @@ foreach ($vbOriginChild as $boxX => $childSvg) {
 }
 
 // ---------------------------------------------------------------------------
+// Page 11 - SVG image elements: data URIs and nested SVG
+//
+// An image element can embed its picture as a data URI or reference another
+// SVG document. Relative references resolve against the directory of the SVG
+// file; SVG data passed as a string has no directory. A nested SVG is drawn
+// inside its image element, with the element transform and opacity.
+// ---------------------------------------------------------------------------
+
+$page11 = $pdf->addPage();
+$pdf->setBookmark(
+    name: 'SVG image elements',
+    link: '',
+    level: 0,
+    page: -1,
+    posx: 0,
+    posy: 0,
+    fstyle: 'B',
+    color: 'green',
+);
+
+$pdf->page->addContent($bfont['out']);
+$pdf->page->addContent($pdf->color->getPdfColor('black'));
+
+$trendPng = \base64_encode((string) \file_get_contents($svgdir . '/svg_dashboard_icons/trend.png'));
+$statusSvg = \base64_encode((string) \file_get_contents($svgdir . '/svg_dashboard_icons/status.svg'));
+
+$imageCases = [
+    'SVG data with a PNG data URI' =>
+        '@<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
+            . ' width="120" height="60" viewBox="0 0 120 60">'
+            . '<rect x="0.5" y="0.5" width="119" height="59" rx="4" fill="#fdf6e3" stroke="#b58900"/>'
+            . '<image x="10" y="10" width="100" height="40" preserveAspectRatio="none"'
+            . ' xlink:href="data:image/png;base64,'
+            . $trendPng
+            . '"/></svg>',
+    'SVG file with relative references' => $svgdir . '/svg_dashboard_panel.svg',
+    'SVG data URI in a rotated, half-opaque group' =>
+        '@<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">'
+            . '<rect x="0.5" y="0.5" width="119" height="59" rx="4" fill="#eef4ee" stroke="#2e8b57"/>'
+            . '<g opacity="0.5" transform="rotate(-30 60 30)">'
+            . '<image x="40" y="10" width="40" height="40" href="data:image/svg+xml;base64,'
+            . $statusSvg
+            . '"/></g></svg>',
+];
+
+$imageY = 20;
+foreach ($imageCases as $label => $imageSvg) {
+    $pdf->addTextCell(txt: $label, posx: 10, posy: $imageY, width: 190, height: 5, drawcell: false);
+    $imageSoid = $pdf->addSVG(
+        img: $imageSvg,
+        posx: 20,
+        posy: $imageY + 6,
+        width: 120,
+        height: 60,
+        pageheight: $page11['height'],
+    );
+    $pdf->page->addContent($pdf->getSetSVG(soid: $imageSoid));
+    $imageY += 72;
+}
+
+$pdf->addTextCell(
+    txt: 'This line is drawn after the three images, in its own position.',
+    posx: 10,
+    posy: $imageY,
+    width: 190,
+    height: 5,
+    drawcell: false,
+);
+
+// ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
 

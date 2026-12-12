@@ -923,12 +923,12 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
      */
     public function exposeDecodeHTMLDataUri(string $src): ?array
     {
-        return $this->decodeHTMLDataUri($src);
+        return $this->decodeDataUri($src);
     }
 
     public function exposeIsHTMLSvgImageData(string $data): bool
     {
-        return $this->isHTMLSvgImageData($data);
+        return $this->isSvgImageData($data);
     }
 
     /**

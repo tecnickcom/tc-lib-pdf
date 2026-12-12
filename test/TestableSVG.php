@@ -504,7 +504,6 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
             'defs' => [],
             'cliptm' => self::TMXID,
             'styles' => [self::DEFSVGSTYLE],
-            'child' => [],
             'xmldepth' => 0,
             'switchstack' => [],
             'usechain' => [],
@@ -529,6 +528,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
             'text' => '',
             'markupresources' => false,
             'dir' => '',
+            'pageheight' => 0.0,
             'out' => '',
         ];
         $this->svgobjs[$soid] = $svgobj;
@@ -582,21 +582,38 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /** @throws \Throwable */
-    public function exposeHandlerSVGCharacter(\XMLParser $parser, string $data): void
+    public function exposeHandlerSVGCharacter(\XMLParser $parser, string $data, int $soid = -1): void
     {
-        $this->handlerSVGCharacter($parser, $data);
+        $this->handlerSVGCharacter($parser, $data, $this->getHandlerSoid($soid));
     }
 
     /** @throws \Throwable */
-    public function exposeHandleSVGTagEnd(\XMLParser $parser, string $name): void
+    public function exposeHandleSVGTagEnd(\XMLParser $parser, string $name, int $soid = -1): void
     {
-        $this->handleSVGTagEnd($parser, $name);
+        $this->handleSVGTagEnd($parser, $name, $this->getHandlerSoid($soid));
     }
 
     /** @throws \Throwable */
-    public function exposeHandleSVGCharacter(\XMLParser $parser, string $data): void
+    public function exposeHandleSVGCharacter(\XMLParser $parser, string $data, int $soid = -1): void
     {
-        $this->handlerSVGCharacter($parser, $data);
+        $this->handlerSVGCharacter($parser, $data, $this->getHandlerSoid($soid));
+    }
+
+    public function exposeGetSVGBaseDir(string $source): string
+    {
+        return $this->getSVGBaseDir($source);
+    }
+
+    /**
+     * Return the given SVG object ID, or the last one when it is negative.
+     */
+    private function getHandlerSoid(int $soid): int
+    {
+        if ($soid >= 0) {
+            return $soid;
+        }
+
+        return (int) (\array_key_last($this->svgobjs) ?? -1);
     }
 
     public function exposeParseSVGTagENDdefs(int $soid): string
@@ -646,7 +663,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
         bool $clipmode = false,
         array $ctm = self::TMXID,
     ): void {
-        $this->handleSVGTagStart($parser, $name, $attr, $soid, $clipmode, $ctm);
+        $this->handleSVGTagStart($parser, $name, $attr, $this->getHandlerSoid($soid), $clipmode, $ctm);
     }
 
     public function exposeParseSVGTagSTARTdefs(int $soid): string

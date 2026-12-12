@@ -363,7 +363,7 @@ trait ListMarker
     ): string {
         $imgtype = strtolower($img[1] ?? '');
         $imgsrc = $img[4] ?? '';
-        $datauri = $this->decodeHTMLDataUri($imgsrc);
+        $datauri = $this->decodeDataUri($imgsrc);
         if ($datauri !== null) {
             $imgsrc = '@' . $datauri['data'];
         }
@@ -523,13 +523,13 @@ trait ListMarker
 
         $imgtype = '';
         if (\str_starts_with(\strtolower($source), 'data:')) {
-            $datauri = $this->decodeHTMLDataUri($source);
+            $datauri = $this->decodeDataUri($source);
             if ($datauri === null) {
                 return '';
             }
 
             $source = '@' . $datauri['data'];
-            if ($this->isHTMLSvgImageData($datauri['data'])) {
+            if ($this->isSvgImageData($datauri['data'])) {
                 $imgtype = 'svg';
             } elseif (\str_starts_with($datauri['mime'], 'image/')) {
                 $imgtype = \substr($datauri['mime'], 6);

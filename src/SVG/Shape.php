@@ -528,6 +528,11 @@ trait Shape
     /**
      * Parse the SVG Start tag 'image'.
      *
+     * A data URI is decoded and never resolved as a path. An SVG document, from a data URI
+     * or a reference with the .svg extension, is drawn inside the group of the element;
+     * other sources are imported as raster images before any output. A skipped image
+     * records a warning and leaves no output.
+     *
      * @param \XMLParser $parser The XML parser.
      * @param int $soid ID of the current SVG object.
      * @param TSVGAttributes $attr SVG attributes.
@@ -554,7 +559,6 @@ trait Shape
             return '';
         }
 
-        $svgobjs = &$this->svgobjs;
         $svgobj = &$this->getSVGObjRef($soid);
 
         if ($svgobj['textmode']['invisible']) {
@@ -564,68 +568,192 @@ trait Shape
             return '';
         }
         // SVG 2 uses plain 'href'; fall back from xlink:href for compatibility.
-        $img = $attr['xlink:href'] ?? $attr['href'] ?? '';
-        if ($img === '') {
+        $href = $attr['xlink:href'] ?? $attr['href'] ?? '';
+        if ($href === '') {
             return '';
         }
-        $posx = isset($attr['x']) ? $this->svgUnitToUnit($attr['x'], $soid) : 0.0;
-        $posy = isset($attr['y']) ? $this->svgUnitToUnit($attr['y'], $soid) : 0.0;
-        $width = isset($attr['width']) ? $this->svgUnitToUnit($attr['width'], $soid) : 0.0;
-        $height = isset($attr['height']) ? $this->svgUnitToUnit($attr['height'], $soid) : 0.0;
-        $out = '';
-        $out .= $this->graph->getStartTransform();
-        $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
-        $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, $width, $height);
+        $box = [
+            isset($attr['x']) ? $this->svgUnitToUnit($attr['x'], $soid) : 0.0,
+            isset($attr['y']) ? $this->svgUnitToUnit($attr['y'], $soid) : 0.0,
+            isset($attr['width']) ? $this->svgUnitToUnit($attr['width'], $soid) : 0.0,
+            isset($attr['height']) ? $this->svgUnitToUnit($attr['height'], $soid) : 0.0,
+        ];
+
+        if (\strncasecmp(\substr($href, \strspn($href, "\t\n\r "), 5), 'data:', 5) === 0) {
+            $datauri = $this->decodeDataUri($href);
+            if ($datauri === null) {
+                $this->addWarning('SVG: an image data URI could not be decoded; the image is skipped');
+                return '';
+            }
+
+            $label = 'data:' . $datauri['mime'];
+            if ($this->isSvgImageData($datauri['data'])) {
+                return $this->getSVGNestedImage(
+                    $parser,
+                    $soid,
+                    '@' . $datauri['data'],
+                    $label,
+                    $box,
+                    $svgstyle,
+                    $prev_svgstyle,
+                );
+            }
+
+            return $this->getSVGRasterImage(
+                $parser,
+                $soid,
+                '@' . $datauri['data'],
+                $label,
+                $box,
+                $attr,
+                $svgstyle,
+                $prev_svgstyle,
+            );
+        }
+
+        $img = $this->getSVGImageRef($soid, $href);
         if (
             'svg' === \strtolower(\trim(\pathinfo(
                 ($purl = \parse_url($img, PHP_URL_PATH)) ? $purl : '',
                 PATHINFO_EXTENSION,
             )))
         ) {
-            try {
-                $child = $this->addSVG(
-                    $img,
-                    $posx,
-                    $posy,
-                    $width,
-                    $height,
-                    0.0,
-                    $this->svgobjs[$soid]['markupresources'] ?? false,
-                );
-            } catch (Exception $e) {
-                return '';
-            }
-
-            $this->svgobjs[$soid]['child'][] = $child;
-            return $out;
-        }
-        $match = [];
-        if (\preg_match('/^data:image\/[^;]+;base64,/', $img, $match) === 1) {
-            // embedded image encoded as base64
-            $matchPrefix = $match[0] ?? '';
-            $raw = \base64_decode(\substr($img, \strlen($matchPrefix)), true);
-            if ($raw === false) {
-                return $out;
-            }
-            $img = '@' . $raw;
+            return $this->getSVGNestedImage($parser, $soid, $img, $href, $box, $svgstyle, $prev_svgstyle);
         }
 
+        return $this->getSVGRasterImage($parser, $soid, $img, $href, $box, $attr, $svgstyle, $prev_svgstyle);
+    }
+
+    /**
+     * Return the reference of an image element resolved against the directory of the SVG.
+     *
+     * The reference is returned unchanged when the SVG has no directory, when it starts
+     * with '@' (image data) or '*' (linked image), with '#', with a URI scheme, or when it
+     * is an absolute path.
+     *
+     * @param int $soid ID of the current SVG object.
+     * @param string $href Image reference.
+     */
+    protected function getSVGImageRef(int $soid, string $href): string
+    {
+        $dir = $this->svgobjs[$soid]['dir'] ?? '';
         if (
-            isset($this->svgobjs[$soid]['dir'])
-            && $this->svgobjs[$soid]['dir'] !== ''
-            && ($img[0] === '.' || \basename($img) === $img)
+            $dir === ''
+            || $href === ''
+            || \in_array($href[0], ['@', '*', '#', '/', '\\'], true)
+            || \preg_match('#^[A-Za-z]:[\\\\/]#', $href) === 1
+            || \preg_match('#^[A-Za-z][A-Za-z0-9+.\-]*:#', $href) === 1
         ) {
-            // replace relative path with full server path
-            $img = $this->svgobjs[$soid]['dir'] . '/' . $img;
+            return $href;
         }
 
+        return $dir . '/' . $href;
+    }
+
+    /**
+     * Return the output of an SVG document drawn by an image element, inside the group of
+     * the element, or an empty string when the document is skipped.
+     *
+     * @param \XMLParser $parser The XML parser.
+     * @param int $soid ID of the current SVG object.
+     * @param string $img Reference of the SVG document, or its data prefixed with '@'.
+     * @param string $label Image reference reported in the warnings.
+     * @param array{0: float, 1: float, 2: float, 3: float} $box Image box: x, y, width, height.
+     * @param TSVGStyle $svgstyle Current SVG style.
+     * @param TSVGStyle $prev_svgstyle Previous SVG style.
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Exception
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    protected function getSVGNestedImage(
+        \XMLParser $parser,
+        int $soid,
+        string $img,
+        string $label,
+        array $box,
+        array $svgstyle,
+        array $prev_svgstyle,
+    ): string {
+        [$posx, $posy, $width, $height] = $box;
+        $pageheight = $this->svgobjs[$soid]['pageheight'] ?? 0.0;
+        $markup = $this->svgobjs[$soid]['markupresources'] ?? false;
+
+        $out = '';
+        $out .= $this->graph->getStartTransform();
+        $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, $width, $height);
+
+        try {
+            $child = $this->addSVG($img, $posx, $posy, $width, $height, $pageheight, $markup);
+        } catch (Exception|\Com\Tecnick\File\Exception $e) {
+            $this->graph->getStopTransform();
+            $reason = $e->getMessage();
+            $this->addSVGImageWarning(
+                $label,
+                \in_array(
+                    $reason,
+                    [self::SVGNESTCYCLE, self::SVGNESTDEPTH, self::SVGNESTCOUNT, self::SVGNESTBYTES],
+                    true,
+                )
+                    ? $reason
+                    : '',
+            );
+            return '';
+        }
+
+        $out .= $this->getSetSVG($child);
+        $out .= $this->graph->getStopTransform();
+        return $out;
+    }
+
+    /**
+     * Return the output of a raster image drawn by an image element, or an empty string
+     * when the image cannot be imported.
+     *
+     * @param \XMLParser $parser The XML parser.
+     * @param int $soid ID of the current SVG object.
+     * @param string $img Image reference, or the image data prefixed with '@'.
+     * @param string $label Image reference reported in the warnings.
+     * @param array{0: float, 1: float, 2: float, 3: float} $box Image box: x, y, width, height.
+     * @param TSVGAttributes $attr SVG attributes.
+     * @param TSVGStyle $svgstyle Current SVG style.
+     * @param TSVGStyle $prev_svgstyle Previous SVG style.
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\Pdf\Exception
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    protected function getSVGRasterImage(
+        \XMLParser $parser,
+        int $soid,
+        string $img,
+        string $label,
+        array $box,
+        array $attr,
+        array $svgstyle,
+        array $prev_svgstyle,
+    ): string {
+        [$posx, $posy, $width, $height] = $box;
         try {
             $imgid = $this->svgobjs[$soid]['markupresources'] ?? false
                 ? $this->addMarkupImage($img)
                 : $this->image->add($img);
         } catch (\Throwable) {
+            $this->addSVGImageWarning($label);
             return '';
         }
+
+        $out = '';
+        $out .= $this->graph->getStartTransform();
+        $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, $width, $height);
         // Honour preserveAspectRatio for raster images.
         $renderX = $posx;
         $renderY = $posy;
@@ -678,5 +806,32 @@ trait Shape
         );
         $out .= $this->graph->getStopTransform();
         return $out;
+    }
+
+    /**
+     * Record the warning of a skipped image element.
+     *
+     * @param string $label Image reference, or 'data:' followed by the media type of a data URI.
+     * @param string $reason Reason of the refusal, or an empty string when the image could not be loaded.
+     */
+    protected function addSVGImageWarning(string $label, string $reason = ''): void
+    {
+        $subject = \str_starts_with($label, 'data:')
+            ? 'the image data URI (' . $this->getSVGWarningField(\substr($label, 5)) . ')'
+            : 'the image "' . $this->getSVGWarningField($label) . '"';
+
+        $this->addWarning(
+            $reason === ''
+                ? 'SVG: ' . $subject . ' could not be loaded; the image is skipped'
+                : 'SVG: ' . $subject . ' is skipped: ' . $reason,
+        );
+    }
+
+    /**
+     * Return a text for a warning message without control characters and cut to 120 bytes.
+     */
+    protected function getSVGWarningField(string $text): string
+    {
+        return \mb_strcut((string) \preg_replace('/[\x00-\x1F\x7F]+/', '', $text), 0, 120, 'UTF-8');
     }
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="60" viewBox="0 0 120 60">
+  <rect x="0.5" y="0.5" width="119" height="59" rx="4" fill="#f4f6f9" stroke="#9aa7b4"/>
+  <rect x="0.5" y="0.5" width="119" height="12" rx="4" fill="#1f6f8b"/>
+  <rect x="0.5" y="8" width="119" height="4.5" fill="#1f6f8b"/>
+  <image x="8" y="20" width="30" height="30" xlink:href="svg_dashboard_icons/status.svg"/>
+  <image x="48" y="20" width="64" height="32" preserveAspectRatio="none" href="svg_dashboard_icons/trend.png"/>
+</svg>

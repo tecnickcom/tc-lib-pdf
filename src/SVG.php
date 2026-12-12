@@ -482,7 +482,6 @@ use TSVGStyle;
  *    'defs': array<string, TSVGAttribs>,
  *    'cliptm': TTMatrix,
  *    'styles': array<int, TSVGStyle>,
- *    'child': array<int>,
  *    'xmldepth': int,
  *    'switchstack'?: array<int, TSVGSwitchState>,
  *    'usechain': array<string, bool>,
@@ -494,7 +493,15 @@ use TSVGStyle;
  *    'text': string,
  *    'markupresources': bool,
  *    'dir': string,
+ *    'pageheight': float,
  *    'out': string,
+ * }
+ *
+ * @phpstan-type TSVGNest array{
+ *    'chain': array<string, bool>,
+ *    'count': int,
+ *    'bytes': int,
+ *    'cache': array<string, string>,
  * }
  *
  * @SuppressWarnings("PHPMD.DepthOfInheritance")
@@ -694,6 +701,68 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      * @var int
      */
     protected const SVGMAXUSEDEPTH = 64;
+
+    /**
+     * Maximum number of nested SVG documents in one chain of <image> elements.
+     *
+     * @var int
+     */
+    protected const SVGMAXIMAGEDEPTH = 8;
+
+    /**
+     * Maximum number of nested SVG documents loaded by <image> elements in one addSVG() call.
+     *
+     * @var int
+     */
+    protected const SVGMAXIMAGECOUNT = 1024;
+
+    /**
+     * Maximum total size in bytes of the nested SVG documents loaded by <image> elements
+     * in one addSVG() call.
+     *
+     * @var int
+     */
+    protected const SVGMAXIMAGEBYTES = 67_108_864;
+
+    /**
+     * Reason of a nested SVG image refused because its source is already open in the chain.
+     *
+     * @var string
+     */
+    protected const SVGNESTCYCLE = 'nested image cycle';
+
+    /**
+     * Reason of a nested SVG image refused by SVGMAXIMAGEDEPTH.
+     *
+     * @var string
+     */
+    protected const SVGNESTDEPTH = 'nested image depth limit';
+
+    /**
+     * Reason of a nested SVG image refused by SVGMAXIMAGECOUNT.
+     *
+     * @var string
+     */
+    protected const SVGNESTCOUNT = 'nested image count limit';
+
+    /**
+     * Reason of a nested SVG image refused by SVGMAXIMAGEBYTES.
+     *
+     * @var string
+     */
+    protected const SVGNESTBYTES = 'nested image size limit';
+
+    /**
+     * Default state of the nested SVG image chain.
+     *
+     * @var TSVGNest
+     */
+    protected const SVGNESTDEF = [
+        'chain' => [],
+        'count' => 0,
+        'bytes' => 0,
+        'cache' => [],
+    ];
 
     /**
      * Identity Transofrmation matrix.
@@ -936,7 +1005,6 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
         'cliptm' => self::TMXID,
         'defs' => [],
         'styles' => [0 => self::DEFSVGSTYLE],
-        'child' => [],
         'xmldepth' => 0,
         'switchstack' => [],
         'usechain' => [],
@@ -959,6 +1027,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
         'text' => '',
         'markupresources' => false,
         'dir' => '',
+        'pageheight' => 0.0,
         'out' => '',
     ];
 
@@ -1018,6 +1087,14 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      * @var array<int, TSVGObj>
      */
     protected array $svgobjs = [];
+
+    /**
+     * State of the nested SVG image chain of the current addSVG() call: active source
+     * keys, nested document count, nested bytes, and nested source data by lookup key.
+     *
+     * @var TSVGNest
+     */
+    protected array $svgnest = self::SVGNESTDEF;
 
     // ----------------------------------------
 
@@ -1119,7 +1196,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
         }
 
         if ($closing) {
-            $this->handleSVGTagEnd($parser, $name);
+            $this->handleSVGTagEnd($parser, $name, $soid);
             return;
         }
 

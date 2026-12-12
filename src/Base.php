@@ -1696,6 +1696,65 @@ abstract class Base
     }
 
     /**
+     * Decode an RFC 2397 data URI: data:[<mediatype>][;parameter]*[;base64],<data>.
+     *
+     * The media type defaults to text/plain and its parameters are ignored. The data is
+     * percent-decoded, then base64-decoded with ASCII whitespace ignored when the URI
+     * carries the base64 flag.
+     *
+     * @return array{mime: string, data: string}|null The lowercase media type and the
+     *         decoded bytes, or null when the source is not a data URI or holds no data.
+     */
+    protected function decodeDataUri(string $src): ?array
+    {
+        $matches = [];
+        if (AsciiPattern::matchFolded('/^data:([^,]*),(.*)$/s', \trim($src), $matches) !== 1) {
+            return null;
+        }
+
+        $params = \explode(';', $matches[1] ?? '');
+        $mime = \strtolower(\trim($params[0]));
+        $base64 = false;
+        foreach (\array_slice($params, 1) as $param) {
+            $base64 = $base64 || \strtolower(\trim($param)) === 'base64';
+        }
+
+        $data = \rawurldecode($matches[2] ?? '');
+        if ($base64) {
+            $data = \base64_decode(\preg_replace('/[\t\n\f\r ]+/', '', $data) ?? '', true);
+            if ($data === false) {
+                return null;
+            }
+        }
+
+        if ($data === '') {
+            return null;
+        }
+
+        return ['mime' => $mime === '' ? 'text/plain' : $mime, 'data' => $data];
+    }
+
+    /**
+     * Return true when the bytes are an SVG document: after an optional UTF-8 BOM,
+     * whitespace, XML declaration, processing instructions, comments and DOCTYPE, the
+     * root element is svg, with or without a namespace prefix.
+     */
+    protected function isSvgImageData(string $data): bool
+    {
+        if (\str_starts_with($data, "\xEF\xBB\xBF")) {
+            $data = \substr($data, 3);
+        }
+
+        // the prolog is read from the head of the document only
+        return (
+            AsciiPattern::matchFolded(
+                '/^(?:[\t\n\x0B\f\r ]++|<\?.*?\?>|<!--.*?-->|<!doctype[^>\[]*(?:\[.*?\])?[\t\n\x0B\f\r ]*>)*<(?:[a-z_][0-9a-z_.\-]*:)?svg[\t\n\x0B\f\r \/>]/s',
+                \substr($data, 0, 65_536),
+            ) === 1
+        );
+    }
+
+    /**
      * Add an image using the markup resource file helper.
      *
      * @throws \Com\Tecnick\File\Exception

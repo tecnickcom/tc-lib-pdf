@@ -145,6 +145,7 @@ trait TextContent
      *
      * @param \XMLParser $_parser The XML parser calling the handler.
      * @param string $data Character data.
+     * @param int $soid ID of the current SVG object.
      *
      * @return void
      *
@@ -156,10 +157,9 @@ trait TextContent
      *
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
-    protected function handlerSVGCharacter(\XMLParser $_parser, string $data): void
+    protected function handlerSVGCharacter(\XMLParser $_parser, string $data, int $soid): void
     {
-        $soid = (int) \array_key_last($this->svgobjs);
-        if ($soid < 0 || !isset($this->svgobjs[$soid]['text'])) {
+        if (!isset($this->svgobjs[$soid]['text'])) {
             return;
         }
         if ((int) $this->svgobjs[$soid]['styledepth'] > 0) {
