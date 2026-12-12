@@ -16,6 +16,7 @@
 namespace Test;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 class BaseTest extends TestUtil
 {
@@ -254,17 +255,103 @@ class BaseTest extends TestUtil
     }
 
     /** @throws \Throwable */
-    public function testDefaultFileAllowedPathsReturnsUniqueNonEmptyResolvedPaths(): void
+    public function testDefaultFileAllowedPathsReturnsUniqueExistingPathsWithCanonicalForms(): void
     {
         $obj = $this->getTestObject();
         $paths = $obj->defaultFileAllowedPaths();
 
         foreach ($paths as $path) {
             $this->assertNotSame('', $path);
-            $this->assertSame($path, \realpath($path));
+            $realPath = \realpath($path);
+            $this->assertIsString($realPath);
+            $this->assertContains($realPath, $paths);
         }
 
         $this->assertCount(\count(\array_unique($paths)), $paths);
+    }
+
+    /**
+     * Create a real directory inside the system temp dir and a symlink to it.
+     *
+     * @return array{link: string, real: string}
+     */
+    private function makeSymlinkedTempDir(): array
+    {
+        $base = (string) \realpath(\sys_get_temp_dir()) . '/tcpdf_tmp_' . \str_replace('.', '', \uniqid('', true));
+        $real = $base . '_real';
+        $link = $base . '_link';
+        \mkdir($real);
+        \set_error_handler(static fn(): bool => true);
+        try {
+            $linked = \symlink($real, $link);
+        } finally {
+            \restore_error_handler();
+        }
+        if (!$linked) {
+            \rmdir($real);
+            $this->markTestSkipped('symlinks are not available');
+        }
+
+        return ['link' => $link, 'real' => (string) \realpath($real)];
+    }
+
+    private function removeSymlinkedTempDir(string $link, string $real): void
+    {
+        TestableSystemTempDir::$tempDir = '';
+        foreach ((array) \scandir($real) as $entry) {
+            if (!\is_string($entry) || $entry === '.' || $entry === '..') {
+                continue;
+            }
+
+            \unlink($real . '/' . $entry);
+        }
+        \rmdir($real);
+        \is_link($link) && \unlink($link);
+    }
+
+    /** @throws \Throwable */
+    public function testDefaultAllowedPathsKeepLiteralSymlinkedSystemTempDir(): void
+    {
+        ['link' => $link, 'real' => $real] = $this->makeSymlinkedTempDir();
+        try {
+            TestableSystemTempDir::$tempDir = $link . '/';
+            $obj = new TestableSystemTempDir();
+            $paths = $obj->defaultFileAllowedPaths();
+            $this->assertContains($link, $paths);
+            $this->assertContains($real, $paths);
+
+            $markupPaths = $obj->defaultMarkupAllowedPaths();
+            $this->assertNotContains($link, $markupPaths);
+            $this->assertNotContains($real, $markupPaths);
+        } finally {
+            $this->removeSymlinkedTempDir($link, $real);
+        }
+    }
+
+    /** @throws \Throwable */
+    #[RequiresPhpExtension('gd')]
+    public function testSymlinkedSystemTempDirFileAccess(): void
+    {
+        ['link' => $link, 'real' => $real] = $this->makeSymlinkedTempDir();
+        try {
+            TestableSystemTempDir::$tempDir = $link;
+            $obj = new TestableSystemTempDir();
+
+            $png = $link . '/swatch.png';
+            $img = \imagecreatetruecolor(2, 2);
+            $this->assertNotFalse($img);
+            \imagepng($img, $png);
+            $this->assertTrue($obj->file->isAllowedFile($png));
+            $this->assertFalse($obj->markupFile->isAllowedFile($png));
+            $this->assertGreaterThan(0, $obj->image->add($png));
+
+            $outside = (string) \realpath(\PHP_BINARY);
+            $this->assertFalse($obj->file->isAllowedFile($outside));
+            $this->assertTrue(\symlink($outside, $link . '/escape'));
+            $this->assertFalse($obj->file->isAllowedFile($link . '/escape'));
+        } finally {
+            $this->removeSymlinkedTempDir($link, $real);
+        }
     }
 
     /** @throws \Throwable */

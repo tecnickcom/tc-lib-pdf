@@ -62,7 +62,8 @@ class SVGImageSourceTest extends TestUtil
     {
         parent::setUp();
         $this->cwd = (string) \getcwd();
-        $this->tmpdir = \sys_get_temp_dir() . '/tcpdf_svgsrc_' . \str_replace('.', '', \uniqid('', true));
+        $this->tmpdir =
+            (string) \realpath(\sys_get_temp_dir()) . '/tcpdf_svgsrc_' . \str_replace('.', '', \uniqid('', true));
         \mkdir($this->tmpdir . '/tiles/icons', 0o777, true);
         \mkdir($this->tmpdir . '/other', 0o777, true);
     }

@@ -1663,12 +1663,12 @@ abstract class Base
             $candidatePaths[] = $vendorSiblings;
         }
 
-        if ($includeSystemTemp) {
-            \array_unshift($candidatePaths, \sys_get_temp_dir());
+        if (\defined('K_PATH_FONTS') && \is_string(\constant('K_PATH_FONTS'))) {
+            $this->appendResolvedAllowedPath($allowedPaths, \constant('K_PATH_FONTS'), true);
         }
 
-        if (\defined('K_PATH_FONTS') && \is_string(\constant('K_PATH_FONTS'))) {
-            $this->appendResolvedAllowedPath($allowedPaths, \constant('K_PATH_FONTS'));
+        if ($includeSystemTemp) {
+            $this->appendResolvedAllowedPath($allowedPaths, $this->systemTempDir(), true);
         }
 
         foreach ($candidatePaths as $candidatePath) {
@@ -1793,12 +1793,27 @@ abstract class Base
     }
 
     /**
+     * Return the system directory for temporary files.
+     */
+    protected function systemTempDir(): string
+    {
+        return \sys_get_temp_dir();
+    }
+
+    /**
      * Resolve a candidate path and append it when it maps to a non-empty local path.
+     *
+     * With $keepLiteral, the candidate is also appended as given when it differs
+     * from its canonical form (symlinked or short-name directories), so that
+     * paths built from it pass the literal allowlist check.
      *
      * @param array<string> $allowedPaths
      */
-    protected function appendResolvedAllowedPath(array &$allowedPaths, mixed $candidatePath): void
-    {
+    protected function appendResolvedAllowedPath(
+        array &$allowedPaths,
+        mixed $candidatePath,
+        bool $keepLiteral = false,
+    ): void {
         if (!\is_string($candidatePath) || $candidatePath === '') {
             return;
         }
@@ -1809,6 +1824,11 @@ abstract class Base
         }
 
         $allowedPaths[] = $realPath;
+
+        $literal = \rtrim($candidatePath, '/\\');
+        if ($keepLiteral && $literal !== '' && $literal !== $realPath) {
+            $allowedPaths[] = $literal;
+        }
     }
 
     /**

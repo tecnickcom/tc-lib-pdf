@@ -308,7 +308,7 @@ class SVGNestedImageTest extends TestUtil
         $out = $obj->getSetSVG($this->add($obj, $parent));
         $this->assertSame(16, \substr_count($out, self::BADGE_FILL));
         $this->assertSame(['SVG: the image "badge.svg" is skipped: nested image count limit'], $obj->getWarnings());
-        $this->assertSame(1, $counter->reads[$badge] ?? 0);
+        $this->assertSame(1, $counter->reads[(string) \realpath($badge)] ?? 0);
     }
 
     /** @throws \Throwable */
