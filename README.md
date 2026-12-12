@@ -98,6 +98,7 @@ The runnable examples in [examples/index.md](examples/index.md) cover the equiva
 - Text hyphenation, stretching, and letter-spacing (tracking)
 - Language-aware TeX hyphenation patterns and optional zero-width breakpoints
 - Text rendering modes: fill, stroke, and clipping
+- Drawing of text shaped by an external OpenType shaping engine, with extractable text ([doc/SHAPED_TEXT.md](doc/SHAPED_TEXT.md))
 - Automatic line breaks, page breaks, and justification
 
 ### Layout & Content
@@ -267,6 +268,7 @@ Then open <http://localhost:8971/E000_overview.php>.
 Focused guides in the `doc/` directory:
 
 - Font setup, custom fonts, and third-party font licenses: [doc/FONTS.md](doc/FONTS.md)
+- Shaped text from an external OpenType shaping engine (`ShapedRun`, `getShapedTextLine()`): [doc/SHAPED_TEXT.md](doc/SHAPED_TEXT.md)
 - ICC profile details: [doc/ICC_PROFILE.md](doc/ICC_PROFILE.md)
 - PDF import API, examples, and fidelity notes: [doc/PDF_IMPORT.md](doc/PDF_IMPORT.md)
 - Remote resources and `fileOptions` (`allowedHosts`, `allowedPaths`, `markupAllowedPaths`, cURL policy): [doc/REMOTE_RESOURCES.md](doc/REMOTE_RESOURCES.md)

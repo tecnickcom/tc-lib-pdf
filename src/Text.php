@@ -20,6 +20,8 @@ namespace Com\Tecnick\Pdf;
 use Com\Tecnick\Pdf\Exception as PdfException;
 use Com\Tecnick\Pdf\Font\Stack as ObjFont;
 use Com\Tecnick\Pdf\Page\Settings as PageSettings;
+use Com\Tecnick\Pdf\Shaping\ShapedContent;
+use Com\Tecnick\Pdf\Shaping\ShapedRun;
 use Com\Tecnick\Unicode\Bidi;
 use Com\Tecnick\Unicode\Data\Constant as UnicodeConstant;
 use Com\Tecnick\Unicode\Data\LineBreak;
@@ -3190,6 +3192,297 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             $overline,
             $clip,
         );
+    }
+
+    /**
+     * Returns the PDF code to draw a shaped run on one line with the current font.
+     *
+     * The current font must be a TrueTypeUnicode font converted from the font program the
+     * run was shaped with. Each glyph is recorded with its text for text extraction. The
+     * character spacing of the font does not apply within the run; the stretching does.
+     * When the run text is not empty and the PDF version is 1.5 or later, the run is
+     * wrapped in a Span marked-content sequence with the run text as ActualText.
+     * The content is not tagged: tagged documents use addShapedTextLine().
+     * The last bounding box (getLastBBox()) is set to the run.
+     *
+     * See doc/SHAPED_TEXT.md.
+     *
+     * @param ShapedRun $run         Shaped run.
+     * @param float     $posx        X position of the run start, in user units.
+     * @param float     $posy        Y position of the baseline, in user units.
+     * @param float     $strokewidth Stroke width.
+     * @param float     $rise        Text rise of the baseline.
+     * @param bool      $fill        If true fills the text.
+     * @param bool      $stroke      If true stroke the text.
+     * @param bool      $underline   If true underline the text.
+     * @param bool      $linethrough If true line through the text.
+     * @param bool      $overline    If true overline the text.
+     * @param bool      $clip        If true activate clipping mode.
+     *
+     * @throws PdfException if the current font does not encode its text as glyph indices.
+     * @throws \Com\Tecnick\Pdf\Font\Exception if a glyph index is outside the font.
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    public function getShapedTextLine(
+        ShapedRun $run,
+        float $posx = 0,
+        float $posy = 0,
+        float $strokewidth = 0,
+        float $rise = 0,
+        bool $fill = true,
+        bool $stroke = false,
+        bool $underline = false,
+        bool $linethrough = false,
+        bool $overline = false,
+        bool $clip = false,
+    ): string {
+        $out = $this->getOutShapedTextLine(
+            $run,
+            $posx,
+            $posy,
+            $strokewidth,
+            $rise,
+            $fill,
+            $stroke,
+            $underline,
+            $linethrough,
+            $overline,
+            $clip,
+        );
+        if ($run->getText() === '' || \version_compare($this->pdfver, '1.5', '<')) {
+            return $out;
+        }
+
+        return (
+            '/Span <</ActualText '
+            . $this->formatPdfUaActualText($run->getText())
+            . '>> BDC'
+            . "\n"
+            . $out
+            . 'EMC'
+            . "\n"
+        );
+    }
+
+    /**
+     * Draws a shaped run on one line of a page with the current font.
+     *
+     * Same as getShapedTextLine(). In tagged mode (PDF/UA, PDF/A level A) the content is
+     * also tagged. An explicit page is selected while drawing, and the previous page is
+     * selected again.
+     *
+     * See doc/SHAPED_TEXT.md.
+     *
+     * @param ShapedRun $run         Shaped run.
+     * @param int       $pid         Page index. Omit or set it to -1 for the current page ID.
+     * @param float     $posx        X position of the run start, in user units.
+     * @param float     $posy        Y position of the baseline, in user units.
+     * @param float     $strokewidth Stroke width.
+     * @param float     $rise        Text rise of the baseline.
+     * @param bool      $fill        If true fills the text.
+     * @param bool      $stroke      If true stroke the text.
+     * @param bool      $underline   If true underline the text.
+     * @param bool      $linethrough If true line through the text.
+     * @param bool      $overline    If true overline the text.
+     * @param bool      $clip        If true activate clipping mode.
+     *
+     * @throws PdfException if the current font does not encode its text as glyph indices.
+     * @throws \Com\Tecnick\Pdf\Font\Exception if a glyph index is outside the font.
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    public function addShapedTextLine(
+        ShapedRun $run,
+        int $pid = -1,
+        float $posx = 0,
+        float $posy = 0,
+        float $strokewidth = 0,
+        float $rise = 0,
+        bool $fill = true,
+        bool $stroke = false,
+        bool $underline = false,
+        bool $linethrough = false,
+        bool $overline = false,
+        bool $clip = false,
+    ): void {
+        $cpid = (int) $this->page->getPageId();
+        $tpid = $pid < 0 ? $cpid : $pid;
+        if ($tpid !== $cpid) {
+            $this->setCurrentPage($tpid);
+        }
+
+        try {
+            $out = $this->getShapedTextLine(
+                $run,
+                $posx,
+                $posy,
+                $strokewidth,
+                $rise,
+                $fill,
+                $stroke,
+                $underline,
+                $linethrough,
+                $overline,
+                $clip,
+            );
+            $this->page->addContent($this->tagPdfUaTextContent($out, $tpid), $tpid);
+        } finally {
+            if ($tpid !== $cpid) {
+                $this->setCurrentPage($cpid);
+            }
+        }
+    }
+
+    /**
+     * Returns the width of a shaped run drawn with the current font, in user units.
+     *
+     * The width is the sum of the horizontal advances, at the current font size and
+     * stretching.
+     *
+     * See doc/SHAPED_TEXT.md.
+     *
+     * @param ShapedRun $run Shaped run.
+     *
+     * @throws PdfException if the current font does not encode its text as glyph indices.
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     */
+    public function getShapedTextWidth(ShapedRun $run): float
+    {
+        $upem = $this->getShapedRunUnitsPerEm($run);
+        $curfont = $this->font->getCurrentFont();
+
+        return $this->toUnit(($run->getAdvance() * $curfont['size'] * $curfont['stretching']) / $upem);
+    }
+
+    /**
+     * Returns the text object of a shaped run and its decorations, with no ActualText.
+     *
+     * @param ShapedRun $run         Shaped run.
+     * @param float     $posx        X position of the run start, in user units.
+     * @param float     $posy        Y position of the baseline, in user units.
+     * @param float     $strokewidth Stroke width.
+     * @param float     $rise        Text rise of the baseline.
+     * @param bool      $fill        If true fills the text.
+     * @param bool      $stroke      If true stroke the text.
+     * @param bool      $underline   If true underline the text.
+     * @param bool      $linethrough If true line through the text.
+     * @param bool      $overline    If true overline the text.
+     * @param bool      $clip        If true activate clipping mode.
+     *
+     * @throws PdfException if the current font does not encode its text as glyph indices.
+     * @throws \Com\Tecnick\Pdf\Font\Exception if a glyph index is outside the font.
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function getOutShapedTextLine(
+        ShapedRun $run,
+        float $posx,
+        float $posy,
+        float $strokewidth,
+        float $rise,
+        bool $fill,
+        bool $stroke,
+        bool $underline,
+        bool $linethrough,
+        bool $overline,
+        bool $clip,
+    ): string {
+        $upem = $this->getShapedRunUnitsPerEm($run);
+        $glyphs = $run->getGlyphs();
+        $widths = [];
+        foreach ($glyphs as $glyph) {
+            $widths[] = (float) $this->font->getCurrentGlyphWidth($glyph->gid);
+        }
+
+        $texts = $run->getGlyphTexts();
+        $codes = [];
+        foreach ($glyphs as $idx => $glyph) {
+            $codes[] = $this->getShapedGlyphCode($glyph->gid, $texts[$idx] ?? '');
+        }
+
+        $curfont = $this->font->getCurrentFont();
+        $this->bbox = $this->getNextBBoxList($this->bbox, [
+            'x' => $posx,
+            'y' => $posy - $this->toUnit($curfont['ascent']),
+            'w' => $this->toUnit(($run->getAdvance() * $curfont['size'] * $curfont['stretching']) / $upem),
+            'h' => $this->toUnit($curfont['height']),
+        ]);
+
+        return $this->getOutTextLineObject(
+            ShapedContent::getOperators($run, $codes, $widths, $upem, $curfont['size'], $this->toPoints($rise)),
+            $posx,
+            $posy,
+            $strokewidth,
+            0,
+            0,
+            0,
+            0,
+            $fill,
+            $stroke,
+            $underline,
+            $linethrough,
+            $overline,
+            $clip,
+        );
+    }
+
+    /**
+     * Returns the run units in one em of a shaped run drawn with the current font.
+     *
+     * @param ShapedRun $run Shaped run.
+     *
+     * @throws PdfException if the current font does not encode its text as glyph indices.
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     */
+    protected function getShapedRunUnitsPerEm(ShapedRun $run): float
+    {
+        if (!$this->font->isCurrentGidEncoded()) {
+            throw new PdfException('Shaped text needs a TrueTypeUnicode font that encodes its text as glyph indices');
+        }
+
+        $upem = $run->getUnitsPerEm();
+
+        return $upem > 0 ? $upem : (float) $this->font->getCurrentUnitsPerEm();
+    }
+
+    /**
+     * Records a glyph of a shaped run with its text and returns its character code,
+     * or null when the glyph is not shown.
+     *
+     * Glyph 0 (.notdef) is not shown when the active conformance mode forbids it.
+     *
+     * @param int    $gid  Glyph index.
+     * @param string $text UTF-8 text the glyph extracts as.
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function getShapedGlyphCode(int $gid, string $text): ?int
+    {
+        if ($gid === 0) {
+            if ($this->forbidsUnmappedGlyphs()) {
+                $this->addWarning(
+                    'The active conformance mode forbids a glyph with no Unicode mapping:'
+                    . ' the glyph 0 (.notdef) of a shaped run was not drawn',
+                );
+                return null;
+            }
+
+            return 0;
+        }
+
+        $ordarr = $text === '' ? [] : \array_values($this->uniconv->strToOrdArr($text));
+        $code = $this->font->addCurrentGlyph($gid, $ordarr);
+        if ($this->font->getCurrentCodeText($code) !== $ordarr) {
+            $this->addWarning(\sprintf(
+                'The current font has no free character code for another text of the glyph %d:'
+                . ' the glyph extracts as the text it was first recorded with',
+                $gid,
+            ));
+        }
+
+        return $code;
     }
 
     /**

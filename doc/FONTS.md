@@ -89,8 +89,12 @@ A `TrueTypeUnicode` font is written as a composite (Type0) font with the `Identi
 Consequences for a document:
 
 - Characters above U+FFFF are rendered, given the font conversion described below.
-- No `CIDToGIDMap` stream is embedded.
+- A glyph drawn for more than one text gets one code per text: the extra codes are mapped to the glyph by a `CIDToGIDMap` stream.
 - The `.ctg.z` file of a font is read when the text is encoded, not only when the font is embedded. It must stay next to the `.json` definition file.
+
+### Shaped Text
+
+Text shaped by an OpenType shaping engine in the application (glyph indices with positions) is drawn with `getShapedTextLine()` and `addShapedTextLine()`. See [SHAPED_TEXT.md](SHAPED_TEXT.md).
 
 ### Supplementary-Plane Characters
 
