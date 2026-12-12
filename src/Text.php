@@ -4016,14 +4016,78 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
 
         $width = $width > 0 ? $width : 0;
         $curfont = $this->font->getCurrentFont();
+        $this->bbox = $this->getNextBBoxList($this->bbox, [
+            'x' => $posx,
+            'y' => $posy - $this->toUnit($curfont['ascent']),
+            'w' => $width,
+            'h' => $this->toUnit($curfont['height']),
+        ]);
+
+        $out = $this->getJustifiedString($txt, $ordarr, $dim, $width);
+
+        return $this->getOutTextLineObject(
+            $out,
+            $posx,
+            $posy,
+            $strokewidth,
+            $wordspacing,
+            $curfont['spacing'],
+            $leading,
+            $rise,
+            $fill,
+            $stroke,
+            $underline,
+            $linethrough,
+            $overline,
+            $clip,
+        );
+    }
+
+    /**
+     * Returns the text object of a line and its decorations.
+     *
+     * The decorations are drawn along the last bounding box.
+     *
+     * @param string $showing     Text showing operators.
+     * @param float  $posx        X position of the baseline start.
+     * @param float  $posy        Y position of the baseline.
+     * @param float  $strokewidth Stroke width.
+     * @param float  $wordspacing Word spacing.
+     * @param float  $charspacing Character spacing in points.
+     * @param float  $leading     Leading.
+     * @param float  $rise        Text rise.
+     * @param bool   $fill        If true fills the text.
+     * @param bool   $stroke      If true stroke the text.
+     * @param bool   $underline   If true underline the text.
+     * @param bool   $linethrough If true line through the text.
+     * @param bool   $overline    If true overline the text.
+     * @param bool   $clip        If true activate clipping mode.
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    protected function getOutTextLineObject(
+        string $showing,
+        float $posx,
+        float $posy,
+        float $strokewidth,
+        float $wordspacing,
+        float $charspacing,
+        float $leading,
+        float $rise,
+        bool $fill,
+        bool $stroke,
+        bool $underline,
+        bool $linethrough,
+        bool $overline,
+        bool $clip,
+    ): string {
+        $curfont = $this->font->getCurrentFont();
         /**
          * @var array{
-         *     ascent: float,
          *     fakestyle: string,
-         *     height: float,
          *     outraw: string,
          *     size: float,
-         *     spacing: float,
          *     stretching: float,
          *     ut: float,
          * } $curfont
@@ -4037,20 +4101,11 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             $strokewidth = \max($strokewidth, $this->toUnit($curfont['size'] / self::SYNTHETIC_BOLD_DIVISOR));
         }
 
-        $this->bbox = $this->getNextBBoxList($this->bbox, [
-            'x' => $posx,
-            'y' => $posy - $this->toUnit($curfont['ascent']),
-            'w' => $width,
-            'h' => $this->toUnit($curfont['height']),
-        ]);
-
-        $out = $this->getJustifiedString($txt, $ordarr, $dim, $width);
-
         // The glyph origin sits on the baseline, so the shear leans the ascenders to the
         // right and the descenders to the left, as a real italic does.
         $out = $synth['shear'] === 0.0
-            ? $this->getOutTextPosXY($out, $posx, $posy, 'Td')
-            : $this->getOutTextPosMatrix($out, [
+            ? $this->getOutTextPosXY($showing, $posx, $posy, 'Td')
+            : $this->getOutTextPosMatrix($showing, [
                 1.0,
                 0.0,
                 $synth['shear'],
@@ -4063,7 +4118,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
         $out = $this->getOutTextStateOperatorw($out, $this->toPoints($strokewidth), $stroke);
         $out = $this->getOutTextStateOperatorTr($out, $trmode);
         $out = $this->getOutTextStateOperatorTw($out, $this->toPoints($wordspacing));
-        $out = $this->getOutTextStateOperatorTc($out, $curfont['spacing']);
+        $out = $this->getOutTextStateOperatorTc($out, $charspacing);
         $out = $this->getOutTextStateOperatorTz($out, $curfont['stretching']);
         $out = $this->getOutTextStateOperatorTL($out, $this->toPoints($leading));
         $out = $this->getOutTextStateOperatorTs($out, $this->toPoints($rise));
