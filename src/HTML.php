@@ -153,7 +153,8 @@ namespace Com\Tecnick\Pdf;
  *     frag?: THTMLRowFragment|null,
  *     framecontinued?: bool,
  *     bordermodel?: string,
- *     frame?: THTMLEdgeWidths
+ *     frame?: THTMLEdgeWidths,
+ *     frameoff?: list<int>
  * }
  * @phpstan-type THTMLTableCellContext array{
  *     originx: float,
@@ -243,6 +244,7 @@ namespace Com\Tecnick\Pdf;
  *     'pendinggrid'?: array<int, array{0: int, 1: int}>,
  *     'pendingbordermodel'?: string,
  *     'pendingframe'?: THTMLEdgeWidths,
+ *     'pendingframeoff'?: list<int>,
  *     'pendingcellborders'?: array<int, THTMLTableCellBorder>,
  *     'position': string,
  *     'quotes': string,

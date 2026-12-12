@@ -37,6 +37,7 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @phpstan-import-type THTMLAttrib from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLDOMNode from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type BorderStyleOpt from \Com\Tecnick\Pdf\CSS
  */
 trait FormImage
 {
@@ -929,7 +930,8 @@ trait FormImage
         }
 
         if ($isButtonTag && isset($elm['cssdata']) && \is_array($elm['cssdata']) && $elm['cssdata'] !== []) {
-            $this->applyHTMLButtonCSSJSProperties($jsp, $elm['cssdata']);
+            $textColor = isset($jsp['textColor']) && \is_string($jsp['textColor']) ? $jsp['textColor'] : 'black';
+            $this->applyHTMLButtonCSSJSProperties($jsp, $elm['cssdata'], $textColor);
         }
 
         if (isset($elm['border']) && \is_array($elm['border']) && $elm['border'] !== []) {
@@ -957,8 +959,9 @@ trait FormImage
      *
      * @param array<string, mixed> $jsp
      * @param array<array-key, mixed> $cssdata CSS rules that apply to the button.
+     * @param string $currentColor Text color of the button.
      */
-    protected function applyHTMLButtonCSSJSProperties(array &$jsp, array $cssdata): void
+    protected function applyHTMLButtonCSSJSProperties(array &$jsp, array $cssdata, string $currentColor = 'black'): void
     {
         $bestSpec = -1;
         $best = null;
@@ -982,7 +985,7 @@ trait FormImage
                 continue;
             }
 
-            $style = $this->getHTMLButtonCSSDeclStyle($cssentry['c']);
+            $style = $this->getHTMLButtonCSSDeclStyle($cssentry['c'], $currentColor);
             if ($style !== null && $specificity > $bestSpec) {
                 $bestSpec = $specificity;
                 $best = $style;
@@ -1013,10 +1016,11 @@ trait FormImage
      * style that a CSS declaration block sets on a button, or null when it sets none.
      *
      * @param string $css CSS declaration block.
+     * @param string $currentColor Text color of the button.
      *
      * @return ?array{0: string, 1: string, 2: ?int, 3: string}
      */
-    protected function getHTMLButtonCSSDeclStyle(string $css): ?array
+    protected function getHTMLButtonCSSDeclStyle(string $css, string $currentColor = 'black'): ?array
     {
         $decl = $this->parseHTMLStyleDeclarationMap($css);
         if ($decl === []) {
@@ -1040,7 +1044,7 @@ trait FormImage
 
         if (isset($decl['border']) && $decl['border'] !== '') {
             try {
-                $bstyle = $this->getCSSBorderStyle($decl['border']);
+                $bstyle = $this->getCSSBorderStyle($decl['border'], $currentColor);
                 if ($bstyle['lineColor'] !== '') {
                     $entryLineColor = $bstyle['lineColor'];
                 }
@@ -1079,13 +1083,22 @@ trait FormImage
         if (isset($border['LTRB']) && $border['LTRB'] !== '' && \is_array($border['LTRB'])) {
             $candidate = $border['LTRB'];
         } else {
+            // The first renderable side, or the first side when none is renderable.
             foreach (['L', 'R', 'T', 'B'] as $side) {
                 if (!(isset($border[$side]) && \is_array($border[$side]) && $border[$side] !== [])) {
                     continue;
                 }
 
-                $candidate = $border[$side];
-                break;
+                /** @var BorderStyleOpt $sideStyle */
+                $sideStyle = $border[$side];
+                if ($candidate === []) {
+                    $candidate = $sideStyle;
+                }
+
+                if ($this->isHTMLRenderableBorderStyle($sideStyle)) {
+                    $candidate = $sideStyle;
+                    break;
+                }
             }
         }
 

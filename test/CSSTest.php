@@ -94,9 +94,9 @@ class CSSTest extends TestUtil
         $obj = $this->getInternalTestObject();
 
         $this->assertSame(0.0, $obj->exposeGetCSSBorderWidthPoints(''));
-        $this->assertSame(2.0, $obj->exposeGetCSSBorderWidthPoints('thin'));
-        $this->assertSame(4.0, $obj->exposeGetCSSBorderWidthPoints('medium'));
-        $this->assertSame(6.0, $obj->exposeGetCSSBorderWidthPoints('thick'));
+        $this->assertSame(0.75, $obj->exposeGetCSSBorderWidthPoints('thin'));
+        $this->assertSame(2.25, $obj->exposeGetCSSBorderWidthPoints('medium'));
+        $this->assertSame(3.75, $obj->exposeGetCSSBorderWidthPoints('thick'));
         $this->assertGreaterThan(0.0, $obj->exposeGetCSSBorderWidthPoints('8px'));
     }
 

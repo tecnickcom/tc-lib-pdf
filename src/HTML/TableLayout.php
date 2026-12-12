@@ -310,6 +310,7 @@ trait TableLayout
         $elm['pendingbordermodel'] = $model;
         $elm['pendingframe'] = $borders['frame'];
         $elm['pendingcellborders'] = $borders['cells'];
+        $elm['pendingframeoff'] = $borders['frameoff'];
         $availableForCols = \max(
             0.0,
             $tableWidth - ($effectiveCellSpacing * \max(0, $tableCols + 1)) - $borders['frame']['L']

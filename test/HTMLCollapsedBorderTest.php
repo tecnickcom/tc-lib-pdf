@@ -308,6 +308,30 @@ class HTMLCollapsedBorderTest extends HTMLBorderTestCase
     /**
      * @throws \Throwable
      */
+    public function testWiderFrameCoversTheNarrowerCellEdgesAtTheJunctions(): void
+    {
+        $cell = '<td style="border:0.5mm solid #0000ff">';
+        $out = $this->renderHTML(
+            '<table cellpadding="2" style="border-collapse:collapse;border:1.5mm solid #333">'
+            . '<tr>'
+            . $cell
+            . 'Bin</td>'
+            . $cell
+            . 'Lid</td></tr></table>',
+        );
+        $stream = \implode('', $this->getPageStreams($out));
+        $frame = \strrpos($stream, "\n" . self::GREY . "\n");
+        $cells = \strrpos($stream, "\n0.000000 0.000000 1.000000 rg\n");
+        $this->assertNotFalse($frame);
+        $this->assertNotFalse($cells);
+
+        // The frame is painted after the narrower cell edges that end on it.
+        $this->assertGreaterThan($cells, $frame);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testHiddenEdgeReservesNoSpaceInEitherCell(): void
     {
         self::setUpFontsPath();

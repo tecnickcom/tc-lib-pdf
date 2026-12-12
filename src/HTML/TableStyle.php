@@ -36,6 +36,7 @@ namespace Com\Tecnick\Pdf\HTML;
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type BorderStyleOpt from \Com\Tecnick\Pdf\CSS
  * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLTableState from \Com\Tecnick\Pdf\HTML
  */
 trait TableStyle
 {
@@ -689,5 +690,42 @@ trait TableStyle
         \usort($list, static fn(array $first, array $second): int => $first[0] <=> $second[0]);
 
         return \implode('', \array_column($list, 1));
+    }
+
+    /**
+     * Returns the PDF code of a table frame followed by a cell border list. In the
+     * collapse and legacy models the frame is sorted with the cell borders by its widest
+     * painted side, before the cell borders of the same width.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param THTMLTableState $table Table state.
+     * @param int $tablekey DOM index of the opening table tag.
+     * @param string $frame PDF code of the table frame.
+     * @param array<int, array{0: float, 1: string}> $list Cell border list.
+     */
+    protected function getHTMLTableFrameBorderCode(
+        array &$hrc,
+        array $table,
+        int $tablekey,
+        string $frame,
+        array $list,
+    ): string {
+        if ($frame === '' || ($table['bordermodel'] ?? 'separate') === 'separate') {
+            return $frame . $this->getHTMLSortedBorderCode($list);
+        }
+
+        $frameoff = $table['frameoff'] ?? [];
+        $width = 0.0;
+        foreach ($this->getHTMLBorderSideMap($this->getHTMLTableCellBorderStyles($hrc, $tablekey)) as $side => $style) {
+            if (\in_array($side, $frameoff, true) || !$this->isHTMLRenderableBorderStyle($style)) {
+                continue;
+            }
+
+            $width = \max($width, $style['lineWidth']);
+        }
+
+        \array_unshift($list, [$width, $frame]);
+
+        return $this->getHTMLSortedBorderCode($list);
     }
 }

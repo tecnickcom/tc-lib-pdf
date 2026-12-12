@@ -905,8 +905,19 @@ trait PageFlow
             $hrc['tablestack'][$tableidx] = $table;
             $pageout =
                 $fills
-                . $this->renderHTMLTableFrame($hrc, $tableidx, $bottom, $dx, $seg === 0 ? null : $segment['tabletop'])
-                . $this->getHTMLSortedBorderCode($borders);
+                . $this->getHTMLTableFrameBorderCode(
+                    $hrc,
+                    $table,
+                    $table['domkey'],
+                    $this->renderHTMLTableFrame(
+                        $hrc,
+                        $tableidx,
+                        $bottom,
+                        $dx,
+                        $seg === 0 ? null : $segment['tabletop'],
+                    ),
+                    $borders,
+                );
             $hrc['pageout'][] = ['pid' => $segment['pid'], 'out' => $pageout];
         }
 
@@ -1221,7 +1232,8 @@ trait PageFlow
      * frame is painted inside the table box, without the top side on a part that
      * continues the table and without the bottom side on a part the table continues
      * from. In the collapse and legacy models it is centered on the edges of the cell
-     * grid, inset from the table box by the frame widths of the table.
+     * grid, inset from the table box by the frame widths of the table, without the
+     * sides the cells paint (frameoff).
      *
      * @param THTMLRenderContext $hrc HTML render context.
      * @param THTMLTableState $table Table state.
@@ -1262,6 +1274,12 @@ trait PageFlow
             $outset = $this->getHTMLEdgeWidths($this->getHTMLBorderSideMap($styles));
             foreach ($outset as $edge => $half) {
                 $outset[$edge] = $half / 2;
+            }
+
+            $frameoff = $table['frameoff'] ?? [];
+            if ($frameoff !== []) {
+                // The cells paint these sides.
+                $styles = \array_diff_key($this->getHTMLBorderSideMap($styles), \array_flip($frameoff));
             }
         }
 
@@ -1526,8 +1544,8 @@ trait PageFlow
 
         // The rows of the outermost table are already on the page; the rows of a
         // nested table are still in the buffer of the enclosing cell, so its cell
-        // borders are kept for its closing tag. Each frame is painted before the
-        // cell borders that are written with it.
+        // borders are kept for its closing tag. Each frame is written with the cell
+        // borders of its part.
         $frames = [];
         foreach ($hrc['tablestack'] as $tidx => $table) {
             $domkey = $table['domkey'];
@@ -1565,7 +1583,7 @@ trait PageFlow
      *
      * @param THTMLRenderContext $hrc HTML render context.
      * @param int $tidx Index of the table in the table stack.
-     * @param string $frame PDF code of the table frame, written before the cell borders.
+     * @param string $frame PDF code of the table frame, written with the cell borders.
      *
      * @throws \Com\Tecnick\Pdf\Font\Exception
      */
@@ -1614,7 +1632,7 @@ trait PageFlow
             $table['rowspans'][$sidx] = $cell;
         }
 
-        $out = $parts . $frame . $this->getHTMLSortedBorderCode($partborders);
+        $out = $parts . $this->getHTMLTableFrameBorderCode($hrc, $table, $table['domkey'], $frame, $partborders);
         $table['borderbuf'] = [];
         $hrc['tablestack'][$tidx] = $table;
 

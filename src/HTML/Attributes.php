@@ -35,6 +35,7 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  *
  * @phpstan-import-type THTMLAttrib from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLDOMNode from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  */
 trait Attributes
 {
@@ -125,14 +126,63 @@ trait Attributes
      */
     protected function parseHTMLAttributesBorderProperty(array &$dom, int $key): void
     {
-        if (
-            isset($dom[$key]['attribute']['border'])
-            && \is_string($dom[$key]['attribute']['border'])
-            && $dom[$key]['attribute']['border'] !== ''
-        ) {
-            $borderstyle = $this->getCSSBorderStyle($dom[$key]['attribute']['border'] . ' solid black');
-            $dom[$key]['border']['LTRB'] = $borderstyle;
+        if (!\is_array($dom[$key] ?? null) || isset($dom[$key]['border']['LTRB'])) {
+            return;
         }
+
+        $attr = $dom[$key]['attribute']['border'] ?? '';
+        if (\is_string($attr) && $attr !== '') {
+            $dom[$key]['border']['LTRB'] = $this->getCSSBorderStyle($attr . ' solid black');
+        }
+    }
+
+    /**
+     * Returns the border style set by the border attribute of an element or, for a
+     * table cell without one, by the border attribute of its table; null when none is set.
+     *
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     * @param int $key Current element ID.
+     *
+     * @return ?BorderStyle
+     *
+     * @throws PdfException
+     */
+    protected function getHTMLBorderAttributeStyle(array &$dom, int $key): ?array
+    {
+        $node = $dom[$key] ?? null;
+        if (!\is_array($node)) {
+            return null;
+        }
+
+        $attr = $node['attribute']['border'] ?? '';
+        if (\is_string($attr) && $attr !== '') {
+            return $this->getCSSBorderStyle($attr . ' solid black');
+        }
+
+        if ($node['value'] !== 'td' && $node['value'] !== 'th') {
+            return null;
+        }
+
+        $tableParent = $node['parent'];
+        while (
+            isset($dom[$tableParent]['value'])
+            && !\in_array($dom[$tableParent]['value'], ['table', 'tablehead'], true)
+            && isset($dom[$tableParent]['parent'])
+            && $dom[$tableParent]['parent'] !== $tableParent
+        ) {
+            $tableParent = $dom[$tableParent]['parent'];
+        }
+
+        $tableAttr = $dom[$tableParent]['attribute']['border'] ?? '';
+        if (
+            !\in_array($dom[$tableParent]['value'] ?? '', ['table', 'tablehead'], true)
+            || !\is_string($tableAttr)
+            || $tableAttr === ''
+        ) {
+            return null;
+        }
+
+        return $this->getCSSBorderStyle($tableAttr . ' solid black');
     }
 
     /**
@@ -730,38 +780,12 @@ trait Attributes
                 $parentNode['cols'] = ($parentNode['cols'] ?? 0) + \intval($colspan);
             }
 
-            // The table border attribute propagates to cells when no explicit
-            // cell border is provided.
-            if (
-                (!isset($attributes['border']) || $attributes['border'] === '')
-                && !isset($styles['border'])
-                && !isset($styles['border-width'])
-                && !isset($styles['border-style'])
-                && !isset($styles['border-top'])
-                && !isset($styles['border-right'])
-                && !isset($styles['border-bottom'])
-                && !isset($styles['border-left'])
-            ) {
-                $tableParent = $parent;
-                while (
-                    // @mago-expect analysis:redundant-condition-given-docblock-type
-                    isset($dom[$tableParent]['value'])
-                    && !\in_array($dom[$tableParent]['value'], ['table', 'tablehead'], true)
-                    && isset($dom[$tableParent]['parent'])
-                    && $dom[$tableParent]['parent'] !== $tableParent
-                ) {
-                    $tableParent = $dom[$tableParent]['parent'];
-                }
-
-                $tableParentNode = $this->getHTMLDOMNode($dom, $tableParent);
-                if (
-                    \is_array($tableParentNode)
-                    && isset($tableParentNode['attribute']['border'])
-                    && \is_string($tableParentNode['attribute']['border'])
-                    && $tableParentNode['attribute']['border'] !== ''
-                ) {
-                    $borderStyle = $this->getCSSBorderStyle($tableParentNode['attribute']['border'] . ' solid black');
-                    $node['border']['LTRB'] = $borderStyle;
+            // The table border attribute propagates to cells without CSS borders.
+            if (!isset($node['border']['LTRB'])) {
+                unset($node);
+                $borderStyle = $this->getHTMLBorderAttributeStyle($dom, $key);
+                if ($borderStyle !== null) {
+                    $dom[$key]['border']['LTRB'] = $borderStyle;
                 }
             }
         }

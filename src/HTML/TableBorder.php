@@ -90,7 +90,10 @@ trait TableBorder
      * collapse model, none for a legacy grid) and, by cell DOM key, the border inset of the cell content,
      * the half widths of the collapsed edges around the cell, and the outer sides of the
      * cell resolved against the table border (null where the table frame paints them).
-     * A repeated table head (data-tcpdf-headreplay) has no bottom frame.
+     * In the collapse and legacy models, the frame sides with a hidden cell edge
+     * (frameoff) are painted by the cells, segment by segment.
+     * A repeated table head (data-tcpdf-headreplay) has no bottom frame, and its bottom
+     * cell edges are not resolved against the table border.
      *
      * @param array<int, THTMLDOMNode> $dom
      * @param int $tablekey DOM index of the opening table tag.
@@ -99,7 +102,7 @@ trait TableBorder
      * @param array<int, array{0: int, 1: int}> $grid First column and column span of each cell.
      * @param int $cols Number of columns.
      *
-     * @return array{frame: THTMLEdgeWidths, cells: array<int, THTMLTableCellBorder>}
+     * @return array{frame: THTMLEdgeWidths, cells: array<int, THTMLTableCellBorder>, frameoff: list<int>}
      *
      * @throws \Com\Tecnick\Pdf\Exception
      */
@@ -113,7 +116,7 @@ trait TableBorder
     ): array {
         $zero = ['T' => 0.0, 'R' => 0.0, 'B' => 0.0, 'L' => 0.0];
         $tableSides = $this->getHTMLBorderSideMap($this->getHTMLDOMBorderStyles($dom, $tablekey));
-        $layout = ['frame' => $zero, 'cells' => []];
+        $layout = ['frame' => $zero, 'cells' => [], 'frameoff' => []];
         $headreplay = ($elm['attribute']['data-tcpdf-headreplay'] ?? '') === '1';
         // Cells with equal borders share one record.
         $shared = [];
@@ -135,6 +138,11 @@ trait TableBorder
             }
 
             return $layout;
+        }
+
+        if ($headreplay) {
+            // The last head row continues into the body: its bottom edge is an inner edge.
+            unset($tableSides[2]);
         }
 
         $rows = $this->getHTMLTableCellRows($dom, $tablekey);
@@ -160,23 +168,21 @@ trait TableBorder
         }
 
         $legacy = $model === 'legacy' ? $this->getHTMLTableLegacyBorderWidth($elm) : 0.0;
+        $frameoff = $this->getHTMLTableFrameOffSides($boxes, $sides, $tableSides, $cols, $nrows);
         $frame = $zero;
         foreach ($boxes as $ckey => $box) {
             $ext = $zero;
             $outer = [];
             foreach (['T' => 0, 'R' => 1, 'B' => 2, 'L' => 3] as $edge => $side) {
                 $own = $sides[$ckey][$side] ?? null;
-                $outerEdge = match ($side) {
-                    0 => $box[0] === 0,
-                    1 => $box[3] >= ($cols - 1),
-                    2 => $box[2] >= ($nrows - 1),
-                    default => $box[1] === 0,
-                };
-                if ($outerEdge) {
+                if ($this->isHTMLTableOuterEdge($box, $side, $cols, $nrows)) {
                     $resolved = $this->getHTMLCollapsedEdgeStyle($own, $tableSides[$side] ?? null);
                     if (isset($tableSides[$side])) {
-                        // The table frame paints the edges where the table border wins.
-                        $outer[$side] = $resolved === $tableSides[$side] ? null : $resolved;
+                        // The table frame paints the edges where the table border wins,
+                        // except on the sides the cells paint.
+                        $outer[$side] = $resolved === $tableSides[$side] && !\in_array($side, $frameoff, true)
+                            ? null
+                            : $resolved;
                     }
 
                     $ext[$edge] = $this->getHTMLRenderableBorderWidth($resolved) / 2;
@@ -219,7 +225,72 @@ trait TableBorder
             }
         }
 
+        $layout['frameoff'] = $frameoff;
+
         return $layout;
+    }
+
+    /**
+     * Returns the sides of a collapsed table frame where a cell edge resolves to hidden
+     * while the table side is painted.
+     *
+     * @param array<int, array{0: int, 1: int, 2: int, 3: int}> $boxes Cell boxes by DOM key.
+     * @param array<int, array<int, BorderStyle>> $sides Cell border styles by DOM key and side.
+     * @param array<int, BorderStyle> $tableSides Table border styles by side.
+     * @param int $cols Number of columns.
+     * @param int $nrows Number of rows.
+     *
+     * @return list<int>
+     */
+    protected function getHTMLTableFrameOffSides(
+        array $boxes,
+        array $sides,
+        array $tableSides,
+        int $cols,
+        int $nrows,
+    ): array {
+        $frameoff = [];
+        foreach ($tableSides as $side => $tableStyle) {
+            if ($this->getHTMLRenderableBorderWidth($tableStyle) <= 0.0) {
+                continue;
+            }
+
+            foreach ($boxes as $ckey => $box) {
+                $own = $sides[$ckey][$side] ?? null;
+                if (
+                    $own === null
+                    || $this->getHTMLCollapsedBorderStyleName($own) !== 'hidden'
+                    || !$this->isHTMLTableOuterEdge($box, $side, $cols, $nrows)
+                ) {
+                    continue;
+                }
+
+                $frameoff[] = $side;
+                break;
+            }
+        }
+
+        \sort($frameoff);
+
+        return $frameoff;
+    }
+
+    /**
+     * Returns true when a side of a cell box lies on the table edge.
+     *
+     * @param array{0: int, 1: int, 2: int, 3: int} $box First row, first column, last row and last column.
+     * @param int $side Side: 0 top, 1 right, 2 bottom, 3 left.
+     * @param int $cols Number of columns.
+     * @param int $nrows Number of rows.
+     */
+    protected function isHTMLTableOuterEdge(array $box, int $side, int $cols, int $nrows): bool
+    {
+        return match ($side) {
+            0 => $box[0] === 0,
+            1 => $box[3] >= ($cols - 1),
+            2 => $box[2] >= ($nrows - 1),
+            default => $box[1] === 0,
+        };
     }
 
     /**

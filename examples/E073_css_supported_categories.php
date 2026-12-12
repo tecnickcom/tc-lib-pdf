@@ -517,6 +517,29 @@ $html = <<<HTML
         <code>background: silver;</code>
         Block should render with named color fill.
       </div>
+
+      <div class="nf-case">
+        <strong>Case G: border-style without a width</strong>
+        <code>border-style: solid; color: #00796b;</code>
+        <div style="border-style:solid;color:#00796b;padding:2pt">Medium (3px) border in the teal text color.</div>
+      </div>
+
+      <div class="nf-case">
+        <strong>Case H: currentColor</strong>
+        <code>border: 1.2pt solid; border-left-color: currentColor;</code>
+        <div style="border:1.2pt solid #c62828;border-left-color:currentColor;color:#6a1b9a;padding:2pt">
+          Red border with a purple left side.</div>
+      </div>
+
+      <div class="nf-case">
+        <strong>Case I: border-style: hidden in a collapsed table</strong>
+        <code>table: border-style: hidden; middle cells: border-left-style: hidden;</code>
+        <table cellpadding="2" style="border-collapse:collapse;border-style:hidden">
+          <tr><td style="border:0.8pt solid #455a64">North</td><td style="border:0.8pt solid #455a64;border-left-style:hidden">South</td><td style="border:0.8pt solid #455a64">East</td></tr>
+          <tr><td style="border:0.8pt solid #455a64">West</td><td style="border:0.8pt solid #455a64;border-left-style:hidden">Center</td><td style="border:0.8pt solid #455a64">Edge</td></tr>
+        </table>
+        No outer edges and no line between the first two columns.
+      </div>
     </div>
 
     <div class="page-break"></div>

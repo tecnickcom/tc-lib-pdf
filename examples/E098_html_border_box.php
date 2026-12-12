@@ -7,7 +7,8 @@ declare(strict_types=1);
  *
  * Visual inspection sheet for the borders of HTML boxes: border styles painted inside
  * the border box, the space that borders reserve around the content, the border models
- * of tables and the border slices of a box split over two pages. Each case states the
+ * of tables, the border slices of a box split over two pages, and the cascade of hidden
+ * sides, initial values, currentColor and the border attribute. Each case states the
  * expected result.
  *
  * @category    Library
@@ -309,6 +310,78 @@ $pdf->addHTMLCell(
     10,
     $posy + 160,
     190,
+);
+
+// ----------
+// Part 5: border cascade.
+// ----------
+
+$posy = $drawTitle(
+    'Border cascade',
+    'hidden edges are never painted and win over the neighbour and table edges; a border style without a'
+    . ' width is medium (3px) in the text color; a width without a style draws nothing; CSS overrides the'
+    . ' border attribute and applies on top of the grid of a border="1" table.',
+);
+
+$seeds =
+    '<tr><td>Packet</td><td>Variety</td><td>Sown</td></tr>'
+    . '<tr><td>A12</td><td>Runner bean</td><td>April</td></tr>'
+    . '<tr><td>B07</td><td>Sweet pea</td><td>March</td></tr>';
+$seedCell = 'td { border:0.6mm solid #37474f; }';
+
+$posy = $drawTable(
+    'collapse: border-left-style:hidden on the second column; no line between the first two columns',
+    '<style>'
+    . $seedCell
+    . ' td.gap { border-left-style:hidden; }</style><table cellpadding="2" style="border-collapse:collapse">'
+    . '<tr><td>Packet</td><td class="gap">Variety</td><td>Sown</td></tr>'
+    . '<tr><td>A12</td><td class="gap">Runner bean</td><td>April</td></tr></table>',
+    $posy,
+);
+$posy = $drawTable(
+    'collapse: border-top-style:hidden on the first cell; no frame above it',
+    '<table cellpadding="2" style="border-collapse:collapse;border:1mm solid #1565c0">'
+    . '<tr><td style="border-top-style:hidden">Packet</td><td>Variety</td><td>Sown</td></tr>'
+    . '<tr><td>A12</td><td>Runner bean</td><td>April</td></tr></table>',
+    $posy,
+);
+$posy = $drawTable(
+    'collapse: table border-style:hidden; no outer edges, the inner grid stays',
+    '<style>'
+    . $seedCell
+    . '</style><table cellpadding="2" style="border-collapse:collapse;border-style:hidden">'
+    . $seeds
+    . '</table>',
+    $posy,
+);
+$posy = $drawTable(
+    'border-style:solid alone: a medium (3px) border in the text color',
+    '<div style="border-style:solid;color:#00796b;padding:2mm">Seed tray, teal text and border</div>',
+    $posy,
+);
+$posy = $drawTable(
+    'border-width:1mm alone: no border',
+    '<div style="border-width:1mm;padding:2mm">Seed tray without a border</div>',
+    $posy,
+);
+$posy = $drawTable(
+    'currentColor: border without a color and border-left-color:currentColor',
+    '<div style="border:1mm solid;color:#8e24aa;padding:2mm;margin-bottom:2mm">Purple text, purple border</div>'
+    . '<div style="border:1mm solid #c62828;border-left-color:currentColor;color:#2e7d32;padding:2mm">'
+    . 'Red border with a green left side</div>',
+    $posy,
+);
+$posy = $drawTable(
+    'border="1" grid: red border-color, 3px border-left-width, 2px blue border-left',
+    '<table border="1" cellpadding="2"><tr><td style="border-color:#c62828">Packet</td>'
+    . '<td style="border-left-width:3px">Variety</td><td style="border-left:2px solid #1565c0">Sown</td></tr>'
+    . '<tr><td>A12</td><td>Runner bean</td><td>April</td></tr></table>',
+    $posy,
+);
+$drawTable(
+    'border="1" overridden by a 1 mm green CSS frame',
+    '<table border="1" cellpadding="2" style="border:1mm solid #2e7d32">' . $seeds . '</table>',
+    $posy,
 );
 
 // ----------

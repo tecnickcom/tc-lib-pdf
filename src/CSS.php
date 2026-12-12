@@ -252,11 +252,12 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      */
     protected function getCSSBorderWidthPoints(string $width): float
     {
+        // The keywords are 1px, 3px and 5px.
         return match ($width) {
             '' => 0.0,
-            'thin' => 2.0,
-            'medium' => 4.0,
-            'thick' => 6.0,
+            'thin' => 0.75,
+            'medium' => 2.25,
+            'thick' => 3.75,
             default => $this->getUnitValuePoints($width),
         };
     }
@@ -352,12 +353,13 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      * Returns the border style array from CSS border properties.
      *
      * @param string $cssborder border properties.
+     * @param string $currentColor Color used for a missing, currentColor or unknown border color.
      *
      * @return BorderStyle border properties.
      *
      * @throws \Com\Tecnick\Pdf\Exception
      */
-    protected function getCSSBorderStyle(string $cssborder): array
+    protected function getCSSBorderStyle(string $cssborder, string $currentColor = 'black'): array
     {
         $border = $this->getCSSDefaultBorderStyle();
         $bprop = $this->splitCSSWhitespaceTokens($cssborder);
@@ -401,18 +403,35 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
             $style = 'solid';
         }
 
-        if ($color === '') {
-            $color = 'black';
-        }
-
         $border = $this->applyCSSBorderStyleKeyword($border, $style);
         if (($border['cssBorderStyle'] ?? '') === 'none' || ($border['cssBorderStyle'] ?? '') === 'hidden') {
             return $border;
         }
         $border['lineWidth'] = $this->getCSSBorderWidth($width);
-        $resolved = $this->getCSSColor($color);
-        $border['lineColor'] = $resolved === '' ? 'black' : $resolved;
+        $border['lineColor'] = $this->getCSSBorderColor($color, $currentColor, $currentColor);
         return $border;
+    }
+
+    /**
+     * Returns a CSS border color: the current color for currentColor or an empty value,
+     * the fallback for an unknown color.
+     *
+     * @param string $color CSS color value.
+     * @param string $currentColor Current text color.
+     * @param string $fallback Color returned for an unknown value.
+     */
+    protected function getCSSBorderColor(string $color, string $currentColor, string $fallback): string
+    {
+        $color = \trim($color);
+        if ($color === '' || \strtolower($color) === 'currentcolor') {
+            $resolved = $this->getCSSColor($currentColor);
+
+            return $resolved === '' ? $currentColor : $resolved;
+        }
+
+        $resolved = $this->getCSSColor($color);
+
+        return $resolved === '' ? $fallback : $resolved;
     }
 
     /**

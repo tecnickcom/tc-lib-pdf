@@ -1641,4 +1641,17 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
             \max(1, $grid['cols']),
         );
     }
+
+    /**
+     * @param array<array-key, mixed> $border
+     *
+     * @return array<string, mixed>
+     */
+    public function exposeApplyHTMLFormFieldBorderJSProperties(array $border): array
+    {
+        $jsp = [];
+        $this->applyHTMLFormFieldBorderJSProperties($jsp, $border);
+
+        return $jsp;
+    }
 }

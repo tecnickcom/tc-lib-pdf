@@ -654,7 +654,7 @@ trait TagClose
         }
 
         // The frame and the cell borders are written after every cell fill of the table.
-        $out .= $frame . $this->getHTMLSortedBorderCode($borders);
+        $out .= $this->getHTMLTableFrameBorderCode($hrc, $table, $tablekey, $frame, $borders);
 
         if (
             isset($hrc['dom'][$tablekey]['caption-bottom-html'])

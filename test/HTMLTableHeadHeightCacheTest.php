@@ -174,11 +174,11 @@ class HTMLTableHeadHeightCacheTest extends TestUtil
      */
     public static function replayBottomFrameProvider(): array
     {
-        // 6px = 1.5875 mm: the separate frame is the table border, the collapsed frame
-        // half of the outer edge.
+        // 6px = 1.5875 mm: the separate frame is the table border; in the collapse model
+        // the replayed head has no bottom outer edge (frame half and cell half).
         return [
             'separate' => ['border-bottom:6px solid #000', 1.5875],
-            'collapse' => ['border-collapse:collapse;border-bottom:6px solid #000', 0.79375],
+            'collapse' => ['border-collapse:collapse;border-bottom:6px solid #000', 1.5875],
         ];
     }
 

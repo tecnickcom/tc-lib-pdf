@@ -1453,6 +1453,7 @@ trait TagOpen
             'frag' => null,
             'bordermodel' => $elm['pendingbordermodel'] ?? 'separate',
             'frame' => $frame,
+            'frameoff' => $elm['pendingframeoff'] ?? [],
         ];
 
         $tpy += $frame['T'] + $cellspacingv;
