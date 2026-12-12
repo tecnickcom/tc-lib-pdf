@@ -306,7 +306,17 @@ class BaseTest extends TestUtil
             \unlink($real . '/' . $entry);
         }
         \rmdir($real);
-        \is_link($link) && \unlink($link);
+        if (!\is_link($link)) {
+            return;
+        }
+
+        // Windows removes directory symlinks with rmdir.
+        if (\PHP_OS_FAMILY === 'Windows') {
+            \rmdir($link);
+            return;
+        }
+
+        \unlink($link);
     }
 
     /** @throws \Throwable */
