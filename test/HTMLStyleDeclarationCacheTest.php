@@ -47,6 +47,16 @@ class HTMLStyleDeclarationCacheTest extends TestUtil
     }
 
     /** @throws \Throwable */
+    public function testStoredMapIsServedFromTheCache(): void
+    {
+        $obj = $this->getObject();
+        $obj->exposeParseHTMLStyleDeclarationMap('color:navy');
+        $this->setObjectProperty($obj, 'htmlStyleDeclarationCache', ['color:navy' => ['color' => 'stored']]);
+
+        $this->assertSame(['color' => 'stored'], $obj->exposeParseHTMLStyleDeclarationMap('color:navy'));
+    }
+
+    /** @throws \Throwable */
     public function testDistinctListsKeepTheirOwnMaps(): void
     {
         $obj = $this->getObject();
@@ -74,6 +84,27 @@ class HTMLStyleDeclarationCacheTest extends TestUtil
         $this->assertSame(1, $obj->exposeHTMLStyleDeclarationCacheCount());
         $this->assertSame('1px', $obj->exposeParseHTMLStyleDeclarationMap($long)['width'] ?? '');
         $this->assertSame(1, $obj->exposeHTMLStyleDeclarationCacheCount());
+    }
+
+    /** @throws \Throwable */
+    public function testCacheIsBoundedBySize(): void
+    {
+        $obj = $this->getObject();
+        for ($idx = 0; $idx < 40; ++$idx) {
+            $style = 'order:' . $idx . ';content:"' . \str_repeat('w', 900) . '"';
+            $this->assertSame((string) $idx, $obj->exposeParseHTMLStyleDeclarationMap($style)['order'] ?? '');
+
+            /** @var array<string, mixed> $cache */
+            $cache = $this->getObjectProperty($obj, 'htmlStyleDeclarationCache');
+            $total = 0;
+            foreach (\array_keys($cache) as $key) {
+                $total += \strlen($key);
+            }
+
+            $this->assertGreaterThan(0, $total);
+            $this->assertLessThanOrEqual(16_384, $total);
+            $this->assertSame($total, $this->getObjectProperty($obj, 'htmlStyleDeclarationBytes'));
+        }
     }
 
     /** @throws \Throwable */

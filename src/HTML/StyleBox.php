@@ -1888,7 +1888,7 @@ trait StyleBox
      *
      * This parser keeps semicolons and colons inside quoted strings and
      * parenthesized expressions (for example `url(data:image/...;base64,...)`).
-     * Maps of short lists are cached by list.
+     * Maps are cached by list (see storeHTMLStyleDeclarationMap()).
      *
      * @return array<string, string>
      */
@@ -1904,15 +1904,37 @@ trait StyleBox
             $this->addHTMLStyleDeclaration($out, $decl);
         }
 
-        if (\strlen($style) <= self::HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH) {
-            if (\count($this->htmlStyleDeclarationCache) >= self::HTML_STYLE_DECLARATION_CACHE_SIZE) {
-                $this->htmlStyleDeclarationCache = [];
-            }
-
-            $this->htmlStyleDeclarationCache[$style] = $out;
-        }
+        $this->storeHTMLStyleDeclarationMap($style, $out);
 
         return $out;
+    }
+
+    /**
+     * Store the property map of a declaration list. Lists longer than
+     * HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH are not stored; the cache is emptied before
+     * it exceeds HTML_STYLE_DECLARATION_CACHE_SIZE entries or
+     * HTML_STYLE_DECLARATION_CACHE_BYTES list bytes.
+     *
+     * @param string $style CSS declaration list.
+     * @param array<string, string> $map Property map.
+     */
+    protected function storeHTMLStyleDeclarationMap(string $style, array $map): void
+    {
+        $size = \strlen($style);
+        if ($size > self::HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH) {
+            return;
+        }
+
+        if (
+            \count($this->htmlStyleDeclarationCache) >= self::HTML_STYLE_DECLARATION_CACHE_SIZE
+            || ($this->htmlStyleDeclarationBytes + $size) > self::HTML_STYLE_DECLARATION_CACHE_BYTES
+        ) {
+            $this->htmlStyleDeclarationCache = [];
+            $this->htmlStyleDeclarationBytes = 0;
+        }
+
+        $this->htmlStyleDeclarationCache[$style] = $map;
+        $this->htmlStyleDeclarationBytes += $size;
     }
 
     /**

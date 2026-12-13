@@ -660,6 +660,11 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected array $htmlStyleDeclarationCache = [];
 
     /**
+     * Total length, in bytes, of the declaration lists in the declaration list cache.
+     */
+    protected int $htmlStyleDeclarationBytes = 0;
+
+    /**
      * Rule index of the last stylesheet (see getHTMLCSSRuleIndex()).
      *
      * @var ?THTMLCSSRuleIndex
@@ -757,6 +762,11 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * Maximum length, in bytes, of a declaration list stored in the declaration list cache.
      */
     protected const HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH = 1024;
+
+    /**
+     * Maximum total length, in bytes, of the declaration lists in the declaration list cache.
+     */
+    protected const HTML_STYLE_DECLARATION_CACHE_BYTES = 16_384;
 
     /**
      * Lowest list counter value: two above the integer limit,
