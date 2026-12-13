@@ -675,6 +675,9 @@ trait Document
     /**
      * Create the SVG object of an image from its data and return its object ID.
      *
+     * A drawing placed again with the same aspect ratio is painted from a Form XObject
+     * template built on its second placement (see getSVGTemplateKey()).
+     *
      * @param string $data SVG data.
      * @param string $imgdir Directory that the relative image references resolve against.
      * @param float $posx X position in user units.
@@ -717,6 +720,197 @@ trait Document
             $height = ($width * $size['height']) / $size['width'];
         }
 
+        $tkey = $this->getSVGTemplateKey($data, $imgdir, $useMarkupResources, $width, $height);
+        $tid = $tkey === '' ? null : $this->svgtemplates[$tkey] ?? null;
+        if ($tid === null) {
+            if ($tkey !== '') {
+                if (\count($this->svgtemplates) >= self::SVGTEMPLATESIZE) {
+                    $this->svgtemplates = [];
+                }
+
+                $this->svgtemplates[$tkey] = false;
+            }
+
+            return $this->addSVGDataPlacement(
+                $data,
+                $imgdir,
+                $size,
+                [$posx, $posy, $width, $height],
+                $pageheight,
+                $this->page->getPage()['width'],
+                $useMarkupResources,
+                $level,
+            );
+        }
+
+        if ($tid === false) {
+            $tid = $this->addSVGTemplate($data, $imgdir, $size, $width, $height, $useMarkupResources, $level);
+            $this->svgtemplates[$tkey] = $tid;
+        }
+
+        return $this->addSVGTemplatePlacement($tid, $posx, $posy, $width, $height, $pageheight);
+    }
+
+    /**
+     * Return the template key of an SVG drawing: the data, the image directory, the
+     * resource mode and the aspect ratio of the placement.
+     *
+     * Returns an empty string for a drawing that is not painted from a template: a
+     * drawing with links (annotations are placed on the page), a placement inside an
+     * XObject template, or inside a transformation (this includes nested images).
+     *
+     * @param string $data SVG data.
+     * @param string $imgdir Directory that the relative image references resolve against.
+     * @param bool $useMarkupResources True to resolve resources as markup resources.
+     * @param float $width Width in user units.
+     * @param float $height Height in user units.
+     */
+    protected function getSVGTemplateKey(
+        string $data,
+        string $imgdir,
+        bool $useMarkupResources,
+        float $width,
+        float $height,
+    ): string {
+        if ($this->xobjtid !== '') {
+            return '';
+        }
+
+        foreach ($this->graph->getTransformStack() as $matrices) {
+            if ($matrices !== []) {
+                return '';
+            }
+        }
+
+        if (\preg_match('/<(?:[A-Za-z_][A-Za-z0-9_.-]*:)?[aA][\t\n\r >\/]/', $data) === 1) {
+            return '';
+        }
+
+        return \implode("\x1F", [
+            \hash('xxh128', $data),
+            $imgdir,
+            $useMarkupResources ? 'M' : 'F',
+            \sprintf('%.6F', $width / $height),
+        ]);
+    }
+
+    /**
+     * Parse an SVG drawing into a Form XObject template of the given size and return
+     * the template ID. The drawing is parsed as placed at the origin of a page of the
+     * template size.
+     *
+     * @param string $data SVG data.
+     * @param string $imgdir Directory that the relative image references resolve against.
+     * @param TSVGSize $size SVG size from getSVGSize().
+     * @param float $width Width in user units.
+     * @param float $height Height in user units.
+     * @param bool $useMarkupResources True to resolve resources as markup resources.
+     * @param int $level Graph transformation index before the image.
+     *
+     * @throws PdfException If SVG data is invalid or parsing fails.
+     */
+    protected function addSVGTemplate(
+        string $data,
+        string $imgdir,
+        array $size,
+        float $width,
+        float $height,
+        bool $useMarkupResources,
+        int $level,
+    ): string {
+        $prevPageHeight = $this->graph->setPageHeight($height);
+        try {
+            $soid = $this->addSVGDataPlacement(
+                $data,
+                $imgdir,
+                $size,
+                [0.0, 0.0, $width, $height],
+                $height,
+                $width,
+                $useMarkupResources,
+                $level,
+            );
+        } finally {
+            $this->graph->setPageHeight($prevPageHeight);
+        }
+
+        $svgobj = &$this->getSVGObjRef($soid);
+        $stream = $svgobj['out'];
+        $svgobj['out'] = '';
+        unset($svgobj);
+        return $this->addSVGFormXObject($stream, [0.0, 0.0, $width, $height], null);
+    }
+
+    /**
+     * Create the SVG object of a placement of an SVG template and return its object ID.
+     *
+     * @param string $tid Template ID from addSVGTemplate().
+     * @param float $posx X position in user units.
+     * @param float $posy Y position in user units.
+     * @param float $width Width in user units.
+     * @param float $height Height in user units.
+     * @param float $pageheight Page height in user units.
+     */
+    protected function addSVGTemplatePlacement(
+        string $tid,
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        float $pageheight,
+    ): int {
+        $twidth = $this->xobjects[$tid]['w'] ?? $width;
+        $theight = $this->xobjects[$tid]['h'] ?? $height;
+        $ctm = [
+            0 => $twidth > 0.0 ? $width / $twidth : 1.0,
+            1 => 0.0,
+            2 => 0.0,
+            3 => $theight > 0.0 ? $height / $theight : 1.0,
+            4 => $this->toPoints($posx),
+            5 => $this->toPoints($pageheight - $posy - $height),
+        ];
+
+        $soid = (int) \array_key_last($this->svgobjs);
+        $soid++;
+        $this->svgobjs[$soid] = self::SVGDEFOBJ;
+        $this->svgobjs[$soid]['out'] =
+            $this->graph->getStartTransform()
+            . $this->graph->getTransformation($ctm)
+            . '/'
+            . $tid
+            . ' Do'
+            . "\n"
+            . $this->graph->getStopTransform();
+
+        return $soid;
+    }
+
+    /**
+     * Parse an SVG drawing into the output of a new SVG object at the given box and
+     * return the object ID.
+     *
+     * @param string $data SVG data.
+     * @param string $imgdir Directory that the relative image references resolve against.
+     * @param TSVGSize $size SVG size from getSVGSize().
+     * @param array{0: float, 1: float, 2: float, 3: float} $box X, Y, width and height in user units.
+     * @param float $pageheight Page height in user units.
+     * @param float $pagewidth Page width in user units.
+     * @param bool $useMarkupResources True to resolve resources as markup resources.
+     * @param int $level Graph transformation index before the image.
+     *
+     * @throws PdfException If SVG data is invalid or parsing fails.
+     */
+    protected function addSVGDataPlacement(
+        string $data,
+        string $imgdir,
+        array $size,
+        array $box,
+        float $pageheight,
+        float $pagewidth,
+        bool $useMarkupResources,
+        int $level,
+    ): int {
+        [$posx, $posy, $width, $height] = $box;
         // The viewBox origin is mapped to the top-left corner of the image box.
         $originX = 0.0;
         $originY = 0.0;
@@ -748,7 +942,15 @@ trait Document
         $soid = (int) \array_key_last($this->svgobjs);
         $soid++;
 
-        $this->initSVGObject($soid, $imgdir, $useMarkupResources, $pageheight, $size['width'], $size['height']);
+        $this->initSVGObject(
+            $soid,
+            $imgdir,
+            $useMarkupResources,
+            $pageheight,
+            $size['width'],
+            $size['height'],
+            $pagewidth,
+        );
 
         $out = '';
         $out .= $this->graph->getStartTransform();
@@ -903,8 +1105,7 @@ trait Document
      * @param float $pageheight Page height in user units.
      * @param float $vbw ViewBox width.
      * @param float $vbh ViewBox height.
-     *
-     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @param float $pagewidth Page width in user units.
      */
     protected function initSVGObject(
         int $soid,
@@ -913,12 +1114,13 @@ trait Document
         float $pageheight,
         float $vbw,
         float $vbh,
+        float $pagewidth,
     ): void {
         $this->svgobjs[$soid] = self::SVGDEFOBJ;
         $this->svgobjs[$soid]['dir'] = $imgdir;
         $this->svgobjs[$soid]['markupresources'] = $useMarkupResources;
         $this->svgobjs[$soid]['pageheight'] = $pageheight;
-        $this->svgobjs[$soid]['refunitval']['page']['width'] = $this->toPoints($this->page->getPage()['width']);
+        $this->svgobjs[$soid]['refunitval']['page']['width'] = $this->toPoints($pagewidth);
         $this->svgobjs[$soid]['refunitval']['page']['height'] = $this->toPoints($pageheight);
         // The viewBox is the viewport the relative units resolve against.
         $this->svgobjs[$soid]['refunitval']['viewport']['width'] = $this->toPoints($vbw);

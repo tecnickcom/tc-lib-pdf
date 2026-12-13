@@ -109,6 +109,27 @@ class SVGNestedImageTest extends TestUtil
     }
 
     /**
+     * Return the content with each painted Form XObject replaced by its content stream.
+     *
+     * @throws \Throwable
+     */
+    private function getPaintedContent(\Com\Tecnick\Pdf\Tcpdf $obj, string $out): string
+    {
+        /** @var array<string, array{outdata: string}> $xobjects */
+        $xobjects = $this->getObjectProperty($obj, 'xobjects');
+
+        return (string) \preg_replace_callback(
+            '/\/(XT[0-9]+) Do/',
+            /** @param array<array-key, string> $match */
+            static function (array $match) use ($xobjects): string {
+                $key = $match[1] ?? '';
+                return isset($xobjects[$key]) ? $xobjects[$key]['outdata'] : $match[0] ?? '';
+            },
+            $out,
+        );
+    }
+
+    /**
      * Add the SVG, check that the Graph transformation level is unchanged and return its object ID.
      *
      * @throws \Throwable
@@ -344,7 +365,7 @@ class SVGNestedImageTest extends TestUtil
         );
         $obj = $this->newDoc(new TestableSVGNestLimits());
         $first = $obj->getSetSVG($this->add($obj, $parent));
-        $second = $obj->getSetSVG($this->add($obj, $parent));
+        $second = $this->getPaintedContent($obj, $obj->getSetSVG($this->add($obj, $parent)));
         $this->assertSame(10, \substr_count($first, self::BADGE_FILL));
         $this->assertSame(10, \substr_count($second, self::BADGE_FILL));
         $this->assertSame([], $obj->getWarnings());

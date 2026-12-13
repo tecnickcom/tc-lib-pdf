@@ -804,7 +804,7 @@ trait Shape
             $renderY,
             $renderW,
             $renderH,
-            $this->page->getPage()['height'],
+            $this->svgobjs[$soid]['pageheight'] ?? $this->page->getPage()['height'],
         );
         $out .= $this->graph->getStopTransform();
         return $out;

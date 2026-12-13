@@ -30,6 +30,16 @@ namespace Test;
  */
 class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
 {
+    public function exposeGetSVGTemplateKey(
+        string $data,
+        string $imgdir,
+        bool $useMarkupResources,
+        float $width,
+        float $height,
+    ): string {
+        return $this->getSVGTemplateKey($data, $imgdir, $useMarkupResources, $width, $height);
+    }
+
     /** @phpstan-return array<float> */
     public function exposeParseSVGTMtranslate(string $val): array
     {

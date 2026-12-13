@@ -35,6 +35,7 @@ use TSVGStyle;
  *
  * @phpstan-import-type TTMatrix from \Com\Tecnick\Pdf\Graph\Base
  * @phpstan-import-type TRefUnitValues from \Com\Tecnick\Pdf\Base
+ * @phpstan-import-type TGTransparency from \Com\Tecnick\Pdf\Base
  *
  * @phpstan-type TSVGTextPathState array{
  *    'x': float,
@@ -753,6 +754,11 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
     protected const SVGNESTBYTES = 'nested image size limit';
 
     /**
+     * Maximum number of entries of the SVG template registry ($svgtemplates).
+     */
+    protected const SVGTEMPLATESIZE = 256;
+
+    /**
      * Default state of the nested SVG image chain.
      *
      * @var TSVGNest
@@ -1096,7 +1102,54 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      */
     protected array $svgnest = self::SVGNESTDEF;
 
+    /**
+     * Form XObject template IDs of SVG drawings by getSVGTemplateKey(); false for a
+     * drawing placed once.
+     *
+     * @var array<string, string|false>
+     */
+    protected array $svgtemplates = [];
+
     // ----------------------------------------
+
+    /**
+     * Register a Form XObject with the resources referenced by its content stream and
+     * return its ID.
+     *
+     * @param string $stream Content stream.
+     * @param array{0: float, 1: float, 2: float, 3: float} $bbox X, Y, width and height in user units.
+     * @param ?TGTransparency $transparency Transparency group attributes.
+     */
+    protected function addSVGFormXObject(string $stream, array $bbox, ?array $transparency): string
+    {
+        $oid = ++$this->pon;
+        $tid = 'XT' . $oid;
+        $keys = $this->getSVGStreamResourceKeys($stream);
+
+        $this->xobjects[$tid] = [
+            'spot_colors' => $keys['spot_colors'],
+            'extgstate' => $keys['extgstate'],
+            'gsnames' => $keys['gsnames'],
+            'gradient' => $keys['gradient'],
+            'pattern' => $keys['pattern'],
+            'font' => $keys['font'],
+            'image' => $keys['image'],
+            'xobject' => $keys['xobject'],
+            'annotations' => [],
+            'transparency' => $transparency,
+            'id' => $tid,
+            'n' => $oid,
+            'outdata' => $stream,
+            'x' => $bbox[0],
+            'y' => $bbox[1],
+            'w' => $bbox[2],
+            'h' => $bbox[3],
+            'pheight' => 0.0,
+            'gheight' => 0.0,
+        ];
+
+        return $tid;
+    }
 
     /**
      * Register an SVG group as a transparency-group Form XObject and return the
@@ -1115,38 +1168,13 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
             return '';
         }
 
-        $oid = ++$this->pon;
-        $tid = 'XT' . $oid;
-        $bbox = $this->getSVGGroupBBox($soid);
-        $keys = $this->getSVGStreamResourceKeys($stream);
-
-        $this->xobjects[$tid] = [
-            'spot_colors' => $keys['spot_colors'],
-            'extgstate' => $keys['extgstate'],
-            'gsnames' => $keys['gsnames'],
-            'gradient' => $keys['gradient'],
-            'pattern' => $keys['pattern'],
-            'font' => $keys['font'],
-            'image' => $keys['image'],
-            'xobject' => $keys['xobject'],
-            'annotations' => [],
-            'transparency' => [
-                // The blending space follows the colour policy of the document:
-                // a PDF/X mode with a CMYK output intent admits no DeviceRGB.
-                'CS' => $this->color->isForceDeviceCmyk() ? 'DeviceCMYK' : 'DeviceRGB',
-                'I' => true,
-                'K' => false,
-            ],
-            'id' => $tid,
-            'n' => $oid,
-            'outdata' => $stream,
-            'x' => $bbox[0],
-            'y' => $bbox[1],
-            'w' => $bbox[2],
-            'h' => $bbox[3],
-            'pheight' => 0.0,
-            'gheight' => 0.0,
-        ];
+        $tid = $this->addSVGFormXObject($stream, $this->getSVGGroupBBox($soid), [
+            // The blending space follows the colour policy of the document:
+            // a PDF/X mode with a CMYK output intent admits no DeviceRGB.
+            'CS' => $this->color->isForceDeviceCmyk() ? 'DeviceCMYK' : 'DeviceRGB',
+            'I' => true,
+            'K' => false,
+        ]);
 
         return (
             $this->graph->getStartTransform()
