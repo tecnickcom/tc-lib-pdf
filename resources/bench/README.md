@@ -44,6 +44,10 @@ Results:
 - `render_compare.sh`: renders every example with two trees, normalizes the PDF files with `qpdf`
   (dates, IDs and UUIDs blanked) and lists the changed examples. Tree A is rendered twice to
   detect non-deterministic examples.
+- `image_backends.php`: splits the alpha channel of PNG images (the `pngalpha` and `pngpal` images,
+  or the files given) with every available tc-lib-pdf-image backend (`--runs`, `--level`) and
+  prints the best time, the plain PNG size and whether the mask and the plain pixels match the
+  first backend: `XDEBUG_MODE=off php resources/bench/image_backends.php`.
 - `phpmode.sh`: PHP command line options of a mode.
 - `report.php`: Markdown table of the `run.php` output.
 
