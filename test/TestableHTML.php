@@ -211,6 +211,11 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
         return \count($this->htmlDOMCache);
     }
 
+    public function exposeHTMLStyleDeclarationCacheCount(): int
+    {
+        return \count($this->htmlStyleDeclarationCache);
+    }
+
     /**
      * @phpstan-return array<int, THTMLDOMNode>
      * @throws \Throwable

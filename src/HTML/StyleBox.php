@@ -1888,14 +1888,28 @@ trait StyleBox
      *
      * This parser keeps semicolons and colons inside quoted strings and
      * parenthesized expressions (for example `url(data:image/...;base64,...)`).
+     * Maps of short lists are cached by list.
      *
      * @return array<string, string>
      */
     protected function parseHTMLStyleDeclarationMap(string $style): array
     {
+        $cached = $this->htmlStyleDeclarationCache[$style] ?? null;
+        if ($cached !== null) {
+            return $cached;
+        }
+
         $out = [];
         foreach ($this->splitCSSDeclarations($style) as $decl) {
             $this->addHTMLStyleDeclaration($out, $decl);
+        }
+
+        if (\strlen($style) <= self::HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH) {
+            if (\count($this->htmlStyleDeclarationCache) >= self::HTML_STYLE_DECLARATION_CACHE_SIZE) {
+                $this->htmlStyleDeclarationCache = [];
+            }
+
+            $this->htmlStyleDeclarationCache[$style] = $out;
         }
 
         return $out;

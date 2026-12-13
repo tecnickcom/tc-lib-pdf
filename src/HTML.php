@@ -653,6 +653,13 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected array $htmlSelectorParseCache = [];
 
     /**
+     * Property maps by CSS declaration list (see parseHTMLStyleDeclarationMap()).
+     *
+     * @var array<string, array<string, string>>
+     */
+    protected array $htmlStyleDeclarationCache = [];
+
+    /**
      * Rule index of the last stylesheet (see getHTMLCSSRuleIndex()).
      *
      * @var ?THTMLCSSRuleIndex
@@ -735,6 +742,16 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * Maximum markup length, in bytes, of a DOM stored in the DOM cache.
      */
     protected const HTML_DOM_CACHE_MAX_LENGTH = 4096;
+
+    /**
+     * Maximum number of entries of the declaration list cache (see parseHTMLStyleDeclarationMap()).
+     */
+    protected const HTML_STYLE_DECLARATION_CACHE_SIZE = 256;
+
+    /**
+     * Maximum length, in bytes, of a declaration list stored in the declaration list cache.
+     */
+    protected const HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH = 1024;
 
     /**
      * Lowest list counter value: two above the integer limit,
