@@ -62,7 +62,7 @@ function benchImagePixels(string $png): string
     $out = '';
     for ($ypx = 0, $height = \imagesy($img); $ypx < $height; ++$ypx) {
         for ($xpx = 0, $width = \imagesx($img); $xpx < $width; ++$xpx) {
-            $out .= \pack('N', ((int) \imagecolorat($img, $xpx, $ypx)) & 0xFF_FFFF);
+            $out .= \pack('N', (int) \imagecolorat($img, $xpx, $ypx) & 0xFF_FFFF);
         }
     }
 

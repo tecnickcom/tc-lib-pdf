@@ -29,10 +29,11 @@ class SVGTemplateTest extends TestUtil
     /**
      * Sailboat drawing: a hull and a sail.
      */
-    private const SAILBOAT = '@<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40">'
-        . '<path d="M8 28 L72 28 L62 38 L18 38 Z" fill="#8b4513"/>'
-        . '<polygon points="40,4 40,26 62,26" fill="#f5f5dc" stroke="#555555" stroke-width="0.5"/>'
-        . '</svg>';
+    private const SAILBOAT =
+        '@<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40">'
+            . '<path d="M8 28 L72 28 L62 38 L18 38 Z" fill="#8b4513"/>'
+            . '<polygon points="40,4 40,26 62,26" fill="#f5f5dc" stroke="#555555" stroke-width="0.5"/>'
+            . '</svg>';
 
     /** @throws \Throwable */
     private function newDoc(): \Com\Tecnick\Pdf\Tcpdf
@@ -285,10 +286,7 @@ class SVGTemplateTest extends TestUtil
 
         $pdf = $obj->getOutPDFString();
         $this->assertMatchesRegularExpression('/\/' . $placement[1] . ' [0-9]+ 0 R/', $pdf);
-        $this->assertMatchesRegularExpression(
-            '/\/BBox \[0\.000000 0\.000000 113\.385827 56\.692913\]/',
-            $pdf,
-        );
+        $this->assertMatchesRegularExpression('/\/BBox \[0\.000000 0\.000000 113\.385827 56\.692913\]/', $pdf);
     }
 
     /**
@@ -299,7 +297,11 @@ class SVGTemplateTest extends TestUtil
     public function testGroupBoxOfATemplateIsTheTemplatePage(): void
     {
         $obj = $this->newDoc();
-        $faded = \str_replace('<polygon', '<g opacity="0.5"><circle cx="70" cy="8" r="5"/></g><polygon', self::SAILBOAT);
+        $faded = \str_replace(
+            '<polygon',
+            '<g opacity="0.5"><circle cx="70" cy="8" r="5"/></g><polygon',
+            self::SAILBOAT,
+        );
         $this->place($obj, $faded, 10, 10, 40, 20);
         $placement = $this->getPlacement($this->place($obj, $faded, 60, 10, 40, 20));
 
@@ -309,8 +311,8 @@ class SVGTemplateTest extends TestUtil
         $group = $xobjects[$match[1] ?? ''] ?? null;
         $this->assertNotNull($group);
         // The template page (40 x 20 mm) in the user space of the drawing (80 x 40 px).
-        $this->assertEqualsWithDelta(80 * 25.4 / 96, $group['w'], 1e-6);
-        $this->assertEqualsWithDelta(40 * 25.4 / 96, $group['h'], 1e-6);
+        $this->assertEqualsWithDelta((80 * 25.4) / 96, $group['w'], 1e-6);
+        $this->assertEqualsWithDelta((40 * 25.4) / 96, $group['h'], 1e-6);
     }
 
     /**
@@ -322,12 +324,19 @@ class SVGTemplateTest extends TestUtil
     {
         $obj = $this->newDoc();
         $png = \base64_encode((string) \file_get_contents(__DIR__ . '/../examples/images/200x100_GRAY.png'));
-        $svg = '@<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">'
-            . '<image x="0" y="0" width="40" height="20" href="data:image/png;base64,' . $png . '"/></svg>';
+        $svg =
+            '@<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">'
+            . '<image x="0" y="0" width="40" height="20" href="data:image/png;base64,'
+            . $png
+            . '"/></svg>';
         $out = $obj->getSetSVG($obj->addSVG($svg, 0, 0, 40, 20, 50));
 
         $match = [];
-        $this->assertSame(1, \preg_match('/ (-?[0-9.]+) 0 0 (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) cm \/IMG/', $out, $match));
+        $this->assertSame(1, \preg_match(
+            '/ (-?[0-9.]+) 0 0 (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) cm \/IMG/',
+            $out,
+            $match,
+        ));
         $height = \floatval($match[2] ?? '0');
         $posy = \floatval($match[4] ?? '0');
         $this->assertEqualsWithDelta(50 * $obj->toPoints(1.0), $posy + $height, 1e-3);

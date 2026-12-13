@@ -685,10 +685,10 @@ trait StyleBox
                 $dom[$key]['border'] = $parentNode['border'];
             }
         } else {
-            $dom[$key]['border']['LTRB'] = $this->getHTMLBorderStyle(
-                $border,
-                $this->getHTMLBorderCurrentColor($dom, $key),
-            );
+            $dom[$key]['border']['LTRB'] = $this->getHTMLBorderStyle($border, $this->getHTMLBorderCurrentColor(
+                $dom,
+                $key,
+            ));
         }
     }
 
