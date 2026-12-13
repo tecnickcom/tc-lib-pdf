@@ -685,7 +685,8 @@ trait Dom
     }
 
     /**
-     * Parse and returs the HTML DOM array,
+     * Returns the HTML DOM array of the markup, from the DOM cache when the same
+     * markup was parsed in the same context.
      *
      * @param string $html HTML code to parse.
      *
@@ -696,6 +697,96 @@ trait Dom
      * @throws PdfException
      */
     protected function getHTMLDOM(string $html): array
+    {
+        $cachekey = $this->getHTMLDOMCacheKey($html);
+        if ($cachekey === '') {
+            return $this->buildHTMLDOM($html);
+        }
+
+        /** @var ?array<int, THTMLDOMNode> $cached */
+        $cached = $this->htmlDOMCache[$cachekey] ?? null;
+        if ($cached !== null) {
+            $this->htmlDOMViewCache = [];
+            return $cached;
+        }
+
+        $dom = $this->buildHTMLDOM($html);
+        if (\count($this->htmlDOMCache) >= self::HTML_DOM_CACHE_SIZE) {
+            $this->htmlDOMCache = [];
+        }
+
+        $this->htmlDOMCache[$cachekey] = $dom;
+
+        return $dom;
+    }
+
+    /**
+     * Returns the DOM cache key of the markup: the markup and every document
+     * setting the DOM build reads (current font, default direction, region width,
+     * default cell spacing, global CSS and the DOM build options).
+     *
+     * Returns an empty string for markup that is not cached: longer than
+     * HTML_DOM_CACHE_MAX_LENGTH, or holding <tcpdf> tags (per-instance payloads),
+     * \@import rules (file reads) or spot colours (read from and added to the
+     * document colour registry).
+     *
+     * @param string $html HTML code to parse.
+     */
+    protected function getHTMLDOMCacheKey(string $html): string
+    {
+        if (
+            \strlen($html) > self::HTML_DOM_CACHE_MAX_LENGTH
+            || \stripos($html, '<tcpdf') !== false
+            || \stripos($html, '@import') !== false
+            || \stripos($html, 'spot') !== false
+        ) {
+            return '';
+        }
+
+        try {
+            $font = $this->font->getCurrentFont();
+        } catch (\Com\Tecnick\Pdf\Font\Exception) {
+            return '';
+        }
+
+        try {
+            $regionWidth = (string) $this->page->getRegion()['RW'];
+        } catch (\Com\Tecnick\Pdf\Page\Exception) {
+            $regionWidth = '';
+        }
+
+        return \implode("\x1F", [
+            $font['key'],
+            $font['style'],
+            (string) $font['size'],
+            (string) $font['spacing'],
+            (string) $font['stretching'],
+            $this->rtl ? 'R' : 'L',
+            $regionWidth,
+            \implode(',', $this->defCSSCellMargin),
+            \implode(',', $this->defCSSCellPadding),
+            \implode(',', $this->defCSSBorderSpacing),
+            $this->globalCSS === '' ? '' : \hash('xxh128', $this->globalCSS),
+            $this->htmlSlimDOM ? 'S' : 'F',
+            $this->htmlAlwaysRecomputeCSS ? 'A' : 'N',
+            $this->monospaceFontName,
+            $this->encoding,
+            $html,
+        ]);
+    }
+
+    /**
+     * Parse and returs the HTML DOM array.
+     *
+     * @param string $html HTML code to parse.
+     *
+     * @return array<int, THTMLDOMNode> HTML DOM Array
+     *
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws PdfException
+     */
+    protected function buildHTMLDOM(string $html): array
     {
         $css = [];
         // Table captions and repeated headers are re-parsed as standalone

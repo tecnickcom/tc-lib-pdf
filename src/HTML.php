@@ -666,6 +666,14 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected bool $htmlAlwaysRecomputeCSS = false;
 
     /**
+     * DOM arrays built by getHTMLDOM(), by markup and build context
+     * (see getHTMLDOMCacheKey()).
+     *
+     * @var array<string, array<int, array<string, mixed>>>
+     */
+    protected array $htmlDOMCache = [];
+
+    /**
      * Page and ordinate (user units) of the bottom of the last block rendered by
      * getHTMLCell() or addHTMLCell(); the page is -1 before the first call.
      *
@@ -717,6 +725,16 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * @var int
      */
     protected const LIST_COUNTER_MAX = PHP_INT_MAX - 1;
+
+    /**
+     * Maximum number of entries of the DOM cache (see getHTMLDOM()).
+     */
+    protected const HTML_DOM_CACHE_SIZE = 32;
+
+    /**
+     * Maximum markup length, in bytes, of a DOM stored in the DOM cache.
+     */
+    protected const HTML_DOM_CACHE_MAX_LENGTH = 4096;
 
     /**
      * Lowest list counter value: two above the integer limit,

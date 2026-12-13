@@ -201,6 +201,20 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
      * @phpstan-return array<int, THTMLDOMNode>
      * @throws \Throwable
      */
+    public function exposeBuildHTMLDOM(string $html): array
+    {
+        return $this->buildHTMLDOM($html);
+    }
+
+    public function exposeHTMLDOMCacheCount(): int
+    {
+        return \count($this->htmlDOMCache);
+    }
+
+    /**
+     * @phpstan-return array<int, THTMLDOMNode>
+     * @throws \Throwable
+     */
     public function exposeGetHTMLStoredDOM(string $html, bool $slim = true): array
     {
         $prev = $this->htmlSlimDOM;
