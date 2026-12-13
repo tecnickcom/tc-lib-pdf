@@ -100,6 +100,18 @@ PHPDOC=$(shell which phpDocumentor)
 # veraPDF binary path (can be overridden, e.g. make verapdf-ua VERAPDF_BIN=/opt/verapdf/bin/verapdf)
 VERAPDF_BIN?=$(shell command -v verapdf 2>/dev/null)
 
+# Benchmark PHP modes: off, opcache, jit or all
+MODE?=all
+
+# Benchmark cases (comma-separated names or all)
+CASE?=all
+
+# Git reference compared by bench-compare and bench-render
+REF?=main
+
+# Temporary worktree of REF used by bench-compare and bench-render
+BENCHREF=$(TARGETDIR)/bench/ref
+
 # --- MAKE TARGETS ---
 
 # Display general help about this command
@@ -294,6 +306,52 @@ verapdf-ua: ensuretarget
 	done; \
 	echo "veraPDF reports written to $(TARGETDIR)/report/*.verapdf.txt"; \
 	exit $$fail
+
+## Run the benchmark cases on the working tree (MODE=off|opcache|jit|all, CASE=a,b|all)
+.PHONY: bench
+bench: ensuretarget
+	@mkdir -p "$(TARGETDIR)/report" "$(TARGETDIR)/bench"
+	@: > "$(TARGETDIR)/report/bench.json"
+	@for mode in $$(bash resources/bench/phpmode.sh --list "$(MODE)"); do \
+		args=$$(bash resources/bench/phpmode.sh "$$mode") || { echo "PHP mode $$mode skipped: opcache not available"; continue; }; \
+		echo "== $$mode"; \
+		XDEBUG_MODE=off $(PHP) $$args -d memory_limit=-1 resources/bench/run.php --case="$(CASE)" \
+			| sed "s/^{/{\"mode\":\"$$mode\",/" | tee -a "$(TARGETDIR)/report/bench.json"; \
+	done
+	@$(PHP) resources/bench/report.php "$(TARGETDIR)/report/bench.json" > "$(TARGETDIR)/report/bench.md"
+	@cat "$(TARGETDIR)/report/bench.md"
+
+## Compare the benchmark cases and examples E004, E093 of a git reference with the working tree (REF, MODE, CASE)
+.PHONY: bench-compare
+bench-compare: ensuretarget
+	@git worktree remove --force "$(BENCHREF)" 2>/dev/null || true; git worktree prune
+	@git worktree add --detach "$(BENCHREF)" "$(REF)" >/dev/null
+	@cp -a vendor "$(BENCHREF)/vendor"
+	@status=0; for mode in $$(bash resources/bench/phpmode.sh --list "$(MODE)"); do \
+		args=$$(bash resources/bench/phpmode.sh "$$mode") || { echo "PHP mode $$mode skipped: opcache not available"; continue; }; \
+		echo "== $$mode"; \
+		$(PHP) resources/bench/compare.php --a="$(BENCHREF)" --b=. --case="$(CASE)" --examples=E004,E093 \
+			--php-args="$$args" --markdown="$(TARGETDIR)/report/bench-compare-$$mode.md" || status=$$?; \
+	done; \
+	git worktree remove --force "$(BENCHREF)"; exit $$status
+
+## Profile one benchmark case with Xdebug and print the summary (CASE=table)
+.PHONY: bench-profile
+bench-profile: ensuretarget
+	@mkdir -p "$(TARGETDIR)/bench"
+	XDEBUG_MODE=profile $(PHP) -d memory_limit=-1 -d xdebug.output_dir="$(CURDIR)/$(TARGETDIR)/bench" \
+		-d xdebug.profiler_output_name=cachegrind.out.bench -d xdebug.use_compression=1 \
+		resources/bench/run.php --case=$(if $(filter all,$(CASE)),table,$(CASE)) --runs=1 >/dev/null
+	$(PHP) resources/bench/profile.php "$(TARGETDIR)/bench/cachegrind.out.bench.gz"
+
+## Render every example with a git reference and the working tree and list the differences (REF=main)
+.PHONY: bench-render
+bench-render: ensuretarget
+	@git worktree remove --force "$(BENCHREF)" 2>/dev/null || true; git worktree prune
+	@git worktree add --detach "$(BENCHREF)" "$(REF)" >/dev/null
+	@cp -a vendor "$(BENCHREF)/vendor"
+	@status=0; bash resources/bench/render_compare.sh "$(BENCHREF)" . "$(TARGETDIR)/bench/render" || status=$$?; \
+	git worktree remove --force "$(BENCHREF)"; exit $$status
 
 ## Build the RPM package for RedHat-like Linux distributions
 .PHONY: rpm
