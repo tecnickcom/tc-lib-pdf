@@ -441,6 +441,8 @@ trait Defs
         $useStyle = $defStyle;
 
         $useStyle = $this->getSVGUseSymbolStyle($useStyle, $symAttr, $svglikeAttr);
+        // every entry of the style stack is normalized (see resolveSVGTagStyle())
+        $this->normalizeSVGStyleArray($useStyle);
 
         /** @var TSVGStyle $useStyleTyped */
         $useStyleTyped = $useStyle;

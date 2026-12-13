@@ -256,6 +256,24 @@ trait Marker
     }
 
     /**
+     * Returns true when a marker property of the style is set to a value other than
+     * none.
+     *
+     * @param TSVGStyle $svgstyle SVG style.
+     */
+    protected function hasSVGMarker(array $svgstyle): bool
+    {
+        foreach (['marker', 'marker-start', 'marker-mid', 'marker-end'] as $key) {
+            $value = $svgstyle[$key];
+            if ($value !== '' && $value !== 'none') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Build drawable segment anchors from an SVG path string for marker placement.
      *
      * @param int $soid SVG object ID.
