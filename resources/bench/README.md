@@ -18,7 +18,13 @@ make bench-render REF=main         # render every example with REF and the worki
 `MODE` is `off` (opcache disabled), `opcache` (opcache without JIT), `jit` (opcache with
 `opcache.jit=tracing`) or `all`. A mode that needs opcache is skipped when opcache is not
 available. `bench-compare` and `bench-render` check out `REF` in a temporary git worktree
-under `target/bench/ref` with a copy of `vendor/`.
+under `target/bench/ref` with a copy of `REFVENDOR` (default `vendor/`). To measure a change
+in a dependency installed in `vendor/`, set `REFVENDOR` to a directory with the dependencies
+before the change:
+
+```bash
+make bench-compare REFVENDOR=/path/to/vendor-before
+```
 
 Results:
 

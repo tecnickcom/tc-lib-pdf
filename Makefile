@@ -112,6 +112,9 @@ REF?=main
 # Temporary worktree of REF used by bench-compare and bench-render
 BENCHREF=$(TARGETDIR)/bench/ref
 
+# Dependencies copied into the REF worktree by bench-compare and bench-render
+REFVENDOR?=vendor
+
 # --- MAKE TARGETS ---
 
 # Display general help about this command
@@ -326,7 +329,7 @@ bench: ensuretarget
 bench-compare: ensuretarget
 	@git worktree remove --force "$(BENCHREF)" 2>/dev/null || true; git worktree prune
 	@git worktree add --detach "$(BENCHREF)" "$(REF)" >/dev/null
-	@cp -a vendor "$(BENCHREF)/vendor"
+	@cp -a "$(REFVENDOR)" "$(BENCHREF)/vendor"
 	@status=0; for mode in $$(bash resources/bench/phpmode.sh --list "$(MODE)"); do \
 		args=$$(bash resources/bench/phpmode.sh "$$mode") || { echo "PHP mode $$mode skipped: opcache not available"; continue; }; \
 		echo "== $$mode"; \
@@ -349,7 +352,7 @@ bench-profile: ensuretarget
 bench-render: ensuretarget
 	@git worktree remove --force "$(BENCHREF)" 2>/dev/null || true; git worktree prune
 	@git worktree add --detach "$(BENCHREF)" "$(REF)" >/dev/null
-	@cp -a vendor "$(BENCHREF)/vendor"
+	@cp -a "$(REFVENDOR)" "$(BENCHREF)/vendor"
 	@status=0; bash resources/bench/render_compare.sh "$(BENCHREF)" . "$(TARGETDIR)/bench/render" || status=$$?; \
 	git worktree remove --force "$(BENCHREF)"; exit $$status
 
