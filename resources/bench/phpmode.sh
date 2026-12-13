@@ -5,6 +5,9 @@
 # Usage:
 #   phpmode.sh MODE          options for MODE (off, opcache or jit); exit 1 when opcache is missing
 #   phpmode.sh --list MODE   the modes selected by MODE (all = off opcache jit)
+#
+# The opcache modes disable opcache.file_update_protection so that files of a
+# freshly created reference worktree are cached from the first run.
 
 set -u
 
@@ -29,11 +32,11 @@ case "${1:-off}" in
 		;;
 	opcache)
 		has_opcache || exit 1
-		echo "-d opcache.enable_cli=1 -d opcache.jit=disable"
+		echo "-d opcache.enable_cli=1 -d opcache.file_update_protection=0 -d opcache.jit=disable"
 		;;
 	jit)
 		has_opcache || exit 1
-		echo "-d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M"
+		echo "-d opcache.enable_cli=1 -d opcache.file_update_protection=0 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M"
 		;;
 	*)
 		echo "unknown mode: $1" >&2
