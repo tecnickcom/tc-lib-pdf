@@ -374,6 +374,27 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     protected array $stringWidthCache = [];
 
     /**
+     * Maximum number of entries of the prepared text cache.
+     */
+    protected const PREPARED_TEXT_CACHE_SIZE = 64;
+
+    /**
+     * Results of prepareText(): cleaned text, codepoints, dimensions, base direction, Bidi
+     * levels and the warnings raised, indexed by getPreparedTextKey().
+     *
+     * @var array<string, array{string, array<int, int>, TTextDims, bool, TBidiLevels, list<string>}>
+     */
+    protected array $preparedText = [];
+
+    /**
+     * Warning messages recorded since a capture started (see prepareText()), or null when
+     * no capture is active.
+     *
+     * @var ?list<string>
+     */
+    protected ?array $warningCapture = null;
+
+    /**
      * Default value for $dim array.
      *
      * @var TTextDims
@@ -3528,6 +3549,10 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      * reordering, $bidi holds the embedding levels used to reorder each line
      * after line breaking (see getVisualLineOrdArr()).
      *
+     * The result is cached by getPreparedTextKey(). A cached result repeats the warnings
+     * raised when it was computed. The codepoints added to the font subset are not added
+     * again: the key holds the font key, and they are recorded on that font.
+     *
      * @param string          $txt      Clean text string to be processed.
      * @param array<int, int> $ordarr   Array of UTF-8 codepoints (integer values).
      * @param TTextDims $dim Array of dimensions
@@ -3557,18 +3582,119 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             return;
         }
 
+        $key = $this->getPreparedTextKey($txt, $forcedir);
+        $cached = $this->preparedText[$key] ?? null;
+        if ($cached !== null) {
+            [$txt, $ordarr, $dim, $baseRtl, $bidi, $warnings] = $cached;
+            foreach ($warnings as $warning) {
+                $this->addWarning($warning);
+            }
+
+            return;
+        }
+
+        $outer = $this->warningCapture;
+        $this->warningCapture = [];
+        try {
+            $this->buildPreparedText($txt, $ordarr, $dim, $forcedir, $baseRtl, $bidi);
+            $warnings = $this->warningCapture ?? [];
+        } finally {
+            $captured = $this->warningCapture ?? [];
+            $this->warningCapture = $outer === null ? null : [...$outer, ...$captured];
+        }
+
+        if (\count($this->preparedText) >= self::PREPARED_TEXT_CACHE_SIZE) {
+            $this->preparedText = [];
+        }
+
+        $this->preparedText[$key] = [$txt, $ordarr, $dim, $baseRtl, $bidi, $warnings];
+    }
+
+    /**
+     * Record a conformance warning, ignoring duplicates, and add it to the active capture.
+     */
+    #[\Override]
+    protected function addWarning(string $message): void
+    {
+        if ($message !== '' && $this->warningCapture !== null) {
+            $this->warningCapture[] = $message;
+        }
+
+        parent::addWarning($message);
+    }
+
+    /**
+     * Returns the key of the prepareText() result: the text, the forced and default
+     * directions, the cleanup state, the Unicode mode, the unmapped glyph mode and the
+     * current font, size, spacing and stretching. The other settings that change the
+     * result clear the cache when they change.
+     *
+     * @param string $txt      Text to prepare.
+     * @param string $forcedir Forced direction.
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     */
+    protected function getPreparedTextKey(string $txt, string $forcedir): string
+    {
+        $font = $this->font->getCurrentFont();
+        return (
+            $font['key']
+            . '|'
+            . $font['size']
+            . '|'
+            . $font['spacing']
+            . '|'
+            . $font['stretching']
+            . '|'
+            . $forcedir
+            . '|'
+            . ($this->rtl ? 'R' : 'L')
+            . ($this->isunicode ? 'U' : 'B')
+            . ($this->dropsUnmappedOrds() ? 'D' : 'K')
+            . $this->getTextCleanupKey()
+            . '|'
+            . $txt
+        );
+    }
+
+    /**
+     * Computes the prepareText() result.
+     *
+     * @param string          $txt      Text string to be processed.
+     * @param array<int, int> $ordarr   Out-param: codepoints in logical order.
+     * @param TTextDims       $dim      Out-param: dimensions.
+     * @param string          $forcedir If 'R' forces RTL, if 'L' forces LTR.
+     * @param bool            $baseRtl  Out-param: true when the paragraph base direction is RTL.
+     * @param TBidiLevels     $bidi     Out-param: Bidi levels of $ordarr.
+     *
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function buildPreparedText(
+        string &$txt,
+        array &$ordarr,
+        array &$dim,
+        string $forcedir,
+        bool &$baseRtl,
+        array &$bidi,
+    ): void {
         $txt = $this->cleanupText($txt);
         /** @var array<int, int> $ordarr */
         $ordarr = \array_values($this->uniconv->strToOrdArr($txt));
 
         if ($this->isunicode && !$this->font->isCurrentByteFont()) {
             $baseRtl = $this->isOrdArrBaseRtl($ordarr, $forcedir);
-            // the line break controls stay in the text, for the line breaking
-            $bidiobj = new Bidi($txt, null, $ordarr, $forcedir, true, true);
-            /** @var array<int, int> $ordarr */
-            $ordarr = \array_values($bidiobj->getLogicalOrdArray());
-            $bidi = $this->getPageAliasBidiLevels($ordarr, $this->getTextBidiLevels($bidiobj));
-            [$ordarr, $bidi] = $this->mapOrdArrByLevelRun($ordarr, $bidi, $this->replaceUnicodeChars(...));
+            if (Bidi::isLtrIdentity($ordarr, $forcedir, true)) {
+                // the bidirectional algorithm would return the text with every level at 0
+                $ordarr = \array_values($this->replaceUnicodeChars($ordarr));
+            } else {
+                // the line break controls stay in the text, for the line breaking
+                $bidiobj = new Bidi($txt, null, $ordarr, $forcedir, true, true);
+                /** @var array<int, int> $ordarr */
+                $ordarr = \array_values($bidiobj->getLogicalOrdArray());
+                $bidi = $this->getPageAliasBidiLevels($ordarr, $this->getTextBidiLevels($bidiobj));
+                [$ordarr, $bidi] = $this->mapOrdArrByLevelRun($ordarr, $bidi, $this->replaceUnicodeChars(...));
+            }
         }
 
         if ($this->dropsUnmappedOrds()) {
@@ -5459,6 +5585,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->hyphen_patterns = $patterns;
         $this->stringWidthCache = [];
+        $this->preparedText = [];
     }
 
     /**
@@ -5528,6 +5655,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->autozerowidthbreaks = $enabled;
         $this->stringWidthCache = [];
+        $this->preparedText = [];
     }
 
     /**
@@ -5540,6 +5668,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->ideographicbreaks = $enabled;
         $this->stringWidthCache = [];
+        $this->preparedText = [];
     }
 
     /**
@@ -5552,6 +5681,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->hyphenbreaks = $enabled;
         $this->stringWidthCache = [];
+        $this->preparedText = [];
     }
 
     /**

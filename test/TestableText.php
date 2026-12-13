@@ -240,6 +240,18 @@ class TestableText extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /**
+     * @phpstan-return array{0: string, 1: array<int, int>, 2: TTextDims}
+     * @throws \Throwable
+     */
+    public function exposePrepareHTMLText(string $txt): array
+    {
+        $ordarr = [];
+        $dim = self::DIM_DEFAULT;
+        $this->prepareHTMLText($txt, $ordarr, $dim);
+        return [$txt, $ordarr, $dim];
+    }
+
+    /**
      * @phpstan-return array{0: string, 1: array<int, int>, 2: TTextDims, 3: bool}
      * @throws \Throwable
      */
