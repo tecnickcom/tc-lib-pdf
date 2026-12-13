@@ -1775,13 +1775,15 @@ trait TagOpen
         int $colindex,
         int $colspan,
     ): array {
-        $expandedStyles = $this->getHTMLCollapsedTableCellBorderStyles($rawStyles, true, true);
+        $cellbstyles = $this->getHTMLCollapsedTableCellBorderStyles($rawStyles, true, true);
         $keepTop = $table['rowtop'] <= ($table['originy'] + self::WIDTH_TOLERANCE);
-        if (!$keepTop && isset($expandedStyles[0])) {
-            $keepTop = $this->keepHTMLCollapsedCellTopBorder($table, $expandedStyles[0], $colindex, $colspan);
+        if (!$keepTop && isset($cellbstyles[0])) {
+            $keepTop = $this->keepHTMLCollapsedCellTopBorder($table, $cellbstyles[0], $colindex, $colspan);
         }
 
-        $cellbstyles = $this->getHTMLCollapsedTableCellBorderStyles($rawStyles, $keepTop, true);
+        if (!$keepTop) {
+            unset($cellbstyles[0]);
+        }
         if ($colindex > 0) {
             $this->shareHTMLCollapsedCellLeftBorder($table, $cellbstyles[3] ?? null, $colindex);
             // Shared vertical edge is drawn only once by the leading cell.

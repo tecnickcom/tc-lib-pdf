@@ -459,6 +459,37 @@ class HTMLBorderCascadeTest extends HTMLBorderTestCase
     }
 
     /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function repeatedBorderValueProvider(): array
+    {
+        return [
+            'border shorthand' => ['border:1mm solid', 'LTRB'],
+            'side shorthand' => ['border-left:1mm solid', 'L'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('repeatedBorderValueProvider')]
+    public function testRepeatedBorderValueFollowsEachTextColor(string $style, string $side): void
+    {
+        $html =
+            '<p style="'
+            . $style
+            . ';color:#008000">Sage</p><p style="'
+            . $style
+            . ';color:#0000ff">Thyme</p><p style="'
+            . $style
+            . ';color:#008000">Basil</p>';
+
+        $this->assertSame('rgb(0,128,0)', $this->getNodeBorder($html, 'p', 0)[$side]['lineColor'] ?? '');
+        $this->assertSame('rgb(0,0,255)', $this->getNodeBorder($html, 'p', 1)[$side]['lineColor'] ?? '');
+        $this->assertSame('rgb(0,128,0)', $this->getNodeBorder($html, 'p', 2)[$side]['lineColor'] ?? '');
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testUnknownBorderColorKeepsTheCurrentColor(): void

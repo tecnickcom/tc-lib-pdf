@@ -684,17 +684,34 @@ trait StyleBox
             if (\is_array($parentNode)) {
                 $dom[$key]['border'] = $parentNode['border'];
             }
-        } elseif ($this->htmlDOMBorderStyles !== null) {
-            $color = $this->getHTMLBorderCurrentColor($dom, $key);
-            $ckey = $color . "\n" . $border;
-            $this->htmlDOMBorderStyles[$ckey] ??= $this->getCSSBorderStyle($border, $color);
-            $dom[$key]['border']['LTRB'] = $this->htmlDOMBorderStyles[$ckey];
         } else {
-            $dom[$key]['border']['LTRB'] = $this->getCSSBorderStyle($border, $this->getHTMLBorderCurrentColor(
-                $dom,
-                $key,
-            ));
+            $dom[$key]['border']['LTRB'] = $this->getHTMLBorderStyle(
+                $border,
+                $this->getHTMLBorderCurrentColor($dom, $key),
+            );
         }
+    }
+
+    /**
+     * Return the border style of a CSS border shorthand value, cached per DOM build.
+     *
+     * @param string $border Trimmed border shorthand value.
+     * @param string $color Current text color.
+     *
+     * @return BorderStyle
+     *
+     * @throws PdfException
+     */
+    protected function getHTMLBorderStyle(string $border, string $color): array
+    {
+        if ($this->htmlDOMBorderStyles === null) {
+            return $this->getCSSBorderStyle($border, $color);
+        }
+
+        $ckey = $color . "\n" . $border;
+        $this->htmlDOMBorderStyles[$ckey] ??= $this->getCSSBorderStyle($border, $color);
+
+        return $this->htmlDOMBorderStyles[$ckey];
     }
 
     /**
@@ -1073,7 +1090,7 @@ trait StyleBox
                 $brdr[$bsk] = $parentSideBorder;
             }
         } else {
-            $brdr[$bsk] = $this->getCSSBorderStyle($sideBorder, $this->getHTMLBorderCurrentColor($dom, $key));
+            $brdr[$bsk] = $this->getHTMLBorderStyle($sideBorder, $this->getHTMLBorderCurrentColor($dom, $key));
         }
     }
 
