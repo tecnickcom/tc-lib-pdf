@@ -2102,6 +2102,19 @@ abstract class Base
     }
 
     /**
+     * Set the Flate compression level of the PNG image streams encoded by the image
+     * layer: re-encoded and resized images, and the plain image and soft mask of an
+     * image with an alpha channel. Applies to the images imported afterwards.
+     *
+     * @param int $level Compression level, from 0 (none) to 9 (smallest output, default).
+     */
+    public function setImageFlateLevel(int $level): static
+    {
+        $this->image->setFlateLevel($level);
+        return $this;
+    }
+
+    /**
      * Initialize dependencies class objects.
      *
      * @param ?ObjEncrypt $objEncrypt  Encryption object.

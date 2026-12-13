@@ -88,6 +88,22 @@ class BaseTest extends TestUtil
     }
 
     /** @throws \Throwable */
+    public function testSetImageFlateLevelCompressesTheSoftMask(): void
+    {
+        $png = '@' . (string) \file_get_contents(__DIR__ . '/../examples/images/200x100_RGBALPHA.png');
+        $headers = [];
+        foreach ([1, 9] as $level) {
+            $obj = $this->getTestObject();
+            $this->assertSame($obj, $obj->setImageFlateLevel($level));
+            $obj->image->add($png);
+            $mask = $obj->image->getImageDataByKey($obj->image->getKey($png))['mask'] ?? [];
+            $headers[] = \bin2hex(\substr($mask['data'] ?? '', 0, 2));
+        }
+
+        $this->assertSame(['7801', '78da'], $headers);
+    }
+
+    /** @throws \Throwable */
     #[DataProvider('unitValueConversionProvider')]
     public function testGetUnitValuePointsConvertsCommonUnits(string $input, float $expected, float $delta): void
     {

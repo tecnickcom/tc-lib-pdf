@@ -37,7 +37,7 @@
     "ext-zlib": "*",
     "tecnickcom/tc-lib-barcode": "^2.17",
     "tecnickcom/tc-lib-color": "^3.2",
-    "tecnickcom/tc-lib-pdf-image": "^3.15",
+    "tecnickcom/tc-lib-pdf-image": "^3.16",
     "tecnickcom/tc-lib-pdf-font": "^4.13",
     "tecnickcom/tc-lib-file": "^3.9",
     "tecnickcom/tc-lib-pdf-encrypt": "^2.12",
