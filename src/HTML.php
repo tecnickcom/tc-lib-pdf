@@ -744,6 +744,11 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected const HTML_DOM_CACHE_MAX_LENGTH = 4096;
 
     /**
+     * Maximum total number of DOM nodes stored in the DOM cache.
+     */
+    protected const HTML_DOM_CACHE_NODES = 2048;
+
+    /**
      * Maximum number of entries of the declaration list cache (see parseHTMLStyleDeclarationMap()).
      */
     protected const HTML_STYLE_DECLARATION_CACHE_SIZE = 256;

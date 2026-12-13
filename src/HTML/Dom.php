@@ -686,8 +686,7 @@ trait Dom
 
     /**
      * Returns the HTML DOM array of the markup, from the DOM cache when the same
-     * markup was parsed in the same context. A DOM is stored when its markup is
-     * parsed for the second time, so markup parsed once is not kept.
+     * markup was parsed in the same context (see storeHTMLDOMCache()).
      *
      * @param string $html HTML code to parse.
      *
@@ -712,13 +711,41 @@ trait Dom
         }
 
         $dom = $this->buildHTMLDOM($html);
-        if ($cached === null && \count($this->htmlDOMCache) >= self::HTML_DOM_CACHE_SIZE) {
+        $this->storeHTMLDOMCache($cachekey, $dom, $cached === false);
+
+        return $dom;
+    }
+
+    /**
+     * Stores a false marker on the first parse of the markup and the DOM on the second
+     * parse. The cache is emptied before it exceeds HTML_DOM_CACHE_SIZE entries or
+     * HTML_DOM_CACHE_NODES nodes.
+     *
+     * @param string $cachekey DOM cache key.
+     * @param array<int, THTMLDOMNode> $dom DOM array.
+     * @param bool $seen True when the markup was parsed before.
+     */
+    protected function storeHTMLDOMCache(string $cachekey, array $dom, bool $seen): void
+    {
+        if (!$seen) {
+            if (\count($this->htmlDOMCache) >= self::HTML_DOM_CACHE_SIZE) {
+                $this->htmlDOMCache = [];
+            }
+
+            $this->htmlDOMCache[$cachekey] = false;
+            return;
+        }
+
+        $nodes = \count($dom);
+        foreach ($this->htmlDOMCache as $entry) {
+            $nodes += \is_array($entry) ? \count($entry) : 0;
+        }
+
+        if ($nodes > self::HTML_DOM_CACHE_NODES) {
             $this->htmlDOMCache = [];
         }
 
-        $this->htmlDOMCache[$cachekey] = $cached === null ? false : $dom;
-
-        return $dom;
+        $this->htmlDOMCache[$cachekey] = $dom;
     }
 
     /**

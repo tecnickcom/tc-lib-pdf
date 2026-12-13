@@ -379,12 +379,22 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     protected const PREPARED_TEXT_CACHE_SIZE = 64;
 
     /**
+     * Maximum total key length, in bytes, of the prepared text cache.
+     */
+    protected const PREPARED_TEXT_CACHE_BYTES = 16_384;
+
+    /**
      * Results of prepareText(): cleaned text, codepoints, dimensions, base direction, Bidi
      * levels and the warnings raised, indexed by getPreparedTextKey().
      *
      * @var array<string, array{string, array<int, int>, TTextDims, bool, TBidiLevels, list<string>}>
      */
     protected array $preparedText = [];
+
+    /**
+     * Total key length, in bytes, of the prepared text cache.
+     */
+    protected int $preparedTextBytes = 0;
 
     /**
      * Warning messages recorded since a capture started (see prepareText()), or null when
@@ -3603,11 +3613,42 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
             $this->warningCapture = $outer === null ? null : [...$outer, ...$captured];
         }
 
-        if (\count($this->preparedText) >= self::PREPARED_TEXT_CACHE_SIZE) {
-            $this->preparedText = [];
+        $this->storePreparedText($key, [$txt, $ordarr, $dim, $baseRtl, $bidi, $warnings]);
+    }
+
+    /**
+     * Store a prepareText() result. The cache is emptied before it exceeds
+     * PREPARED_TEXT_CACHE_SIZE entries or PREPARED_TEXT_CACHE_BYTES key bytes;
+     * a longer key is not stored.
+     *
+     * @param string $key Key from getPreparedTextKey().
+     * @param array{string, array<int, int>, TTextDims, bool, TBidiLevels, list<string>} $entry Result.
+     */
+    protected function storePreparedText(string $key, array $entry): void
+    {
+        $size = \strlen($key);
+        if ($size > self::PREPARED_TEXT_CACHE_BYTES) {
+            return;
         }
 
-        $this->preparedText[$key] = [$txt, $ordarr, $dim, $baseRtl, $bidi, $warnings];
+        if (
+            \count($this->preparedText) >= self::PREPARED_TEXT_CACHE_SIZE
+            || ($this->preparedTextBytes + $size) > self::PREPARED_TEXT_CACHE_BYTES
+        ) {
+            $this->resetPreparedTextCache();
+        }
+
+        $this->preparedText[$key] = $entry;
+        $this->preparedTextBytes += $size;
+    }
+
+    /**
+     * Empty the prepared text cache.
+     */
+    protected function resetPreparedTextCache(): void
+    {
+        $this->preparedText = [];
+        $this->preparedTextBytes = 0;
     }
 
     /**
@@ -5585,7 +5626,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->hyphen_patterns = $patterns;
         $this->stringWidthCache = [];
-        $this->preparedText = [];
+        $this->resetPreparedTextCache();
     }
 
     /**
@@ -5655,7 +5696,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->autozerowidthbreaks = $enabled;
         $this->stringWidthCache = [];
-        $this->preparedText = [];
+        $this->resetPreparedTextCache();
     }
 
     /**
@@ -5668,7 +5709,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->ideographicbreaks = $enabled;
         $this->stringWidthCache = [];
-        $this->preparedText = [];
+        $this->resetPreparedTextCache();
     }
 
     /**
@@ -5681,7 +5722,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     {
         $this->hyphenbreaks = $enabled;
         $this->stringWidthCache = [];
-        $this->preparedText = [];
+        $this->resetPreparedTextCache();
     }
 
     /**

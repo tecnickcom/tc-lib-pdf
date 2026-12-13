@@ -211,4 +211,72 @@ class PreparedTextCacheTest extends TestUtil
         $this->assertLessThanOrEqual(64, \count($cache));
         $this->assertNotSame([], $cache);
     }
+
+    /**
+     * Return the total key length of the prepared text cache and its recorded total.
+     *
+     * @return array{int, int}
+     *
+     * @throws \Throwable
+     */
+    private function getCacheBytes(TestableText $pdf): array
+    {
+        /** @var array<string, mixed> $cache */
+        $cache = $this->getObjectProperty($pdf, 'preparedText');
+        $total = 0;
+        foreach (\array_keys($cache) as $key) {
+            $total += \strlen($key);
+        }
+
+        /** @var int $recorded */
+        $recorded = $this->getObjectProperty($pdf, 'preparedTextBytes');
+
+        return [$total, $recorded];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testCacheIsBoundedBySize(): void
+    {
+        $pdf = $this->getDocument();
+        $line = \str_repeat('Meadow larks sing at dawn. ', 110);
+        for ($idx = 0; $idx < 12; ++$idx) {
+            $pdf->exposePrepareText($idx . ' ' . $line);
+            [$total, $recorded] = $this->getCacheBytes($pdf);
+            $this->assertSame($total, $recorded);
+            $this->assertLessThanOrEqual(16384, $total);
+            $this->assertGreaterThan(0, $total);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testLongTextIsNotCached(): void
+    {
+        $pdf = $this->getDocument();
+        $pdf->exposePrepareText('short');
+        $text = \str_repeat('Granite cliffs above the bay. ', 600);
+        $first = $pdf->exposePrepareText($text);
+
+        /** @var array<string, mixed> $cache */
+        $cache = $this->getObjectProperty($pdf, 'preparedText');
+        $this->assertCount(1, $cache);
+        $this->assertStringEndsWith('|short', (string) \array_key_first($cache));
+        $this->assertSame($first, $pdf->exposePrepareText($text));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testSettingChangeResetsTheCacheSize(): void
+    {
+        $pdf = $this->getDocument();
+        $pdf->exposePrepareText('river stones');
+        $this->assertGreaterThan(0, $this->getCacheBytes($pdf)[1]);
+
+        $pdf->enableHyphenBreaks(false);
+        $this->assertSame([0, 0], $this->getCacheBytes($pdf));
+    }
 }

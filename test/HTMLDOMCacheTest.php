@@ -172,6 +172,53 @@ class HTMLDOMCacheTest extends TestUtil
     }
 
     /**
+     * Return markup of about the given number of DOM nodes.
+     */
+    private function getNodeMarkup(string $label, int $nodes): string
+    {
+        return '<p>' . $label . \str_repeat('<i>v</i>', \max(0, \intdiv($nodes, 3))) . '</p>';
+    }
+
+    /**
+     * Return the number of nodes of the stored DOMs.
+     *
+     * @throws \Throwable
+     */
+    private function getCacheNodes(TestableHTML $obj): int
+    {
+        /** @var array<string, false|array<int, mixed>> $cache */
+        $cache = $this->getObjectProperty($obj, 'htmlDOMCache');
+        $total = 0;
+        foreach ($cache as $entry) {
+            $total += \is_array($entry) ? \count($entry) : 0;
+        }
+
+        return $total;
+    }
+
+    /**
+     * The stored DOMs hold at most 2048 nodes in total.
+     *
+     * @throws \Throwable
+     */
+    public function testCacheNodesAreBounded(): void
+    {
+        $obj = $this->getObject();
+        $total = 0;
+        foreach (['alpha', 'beta', 'gamma'] as $label) {
+            $html = $this->getNodeMarkup($label, 900);
+            $obj->exposeGetHTMLStoredDOM($html);
+            $obj->exposeGetHTMLStoredDOM($html);
+
+            $total = $this->getCacheNodes($obj);
+            $this->assertGreaterThan(0, $total);
+            $this->assertLessThanOrEqual(2048, $total);
+        }
+
+        $this->assertSame(1, $obj->exposeHTMLDOMCacheStoredCount());
+    }
+
+    /**
      * Repeated cells render the same content with and without the cache.
      *
      * @throws \Throwable
