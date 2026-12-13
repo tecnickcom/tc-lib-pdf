@@ -686,7 +686,8 @@ trait Dom
 
     /**
      * Returns the HTML DOM array of the markup, from the DOM cache when the same
-     * markup was parsed in the same context.
+     * markup was parsed in the same context. A DOM is stored when its markup is
+     * parsed for the second time, so markup parsed once is not kept.
      *
      * @param string $html HTML code to parse.
      *
@@ -703,19 +704,19 @@ trait Dom
             return $this->buildHTMLDOM($html);
         }
 
-        /** @var ?array<int, THTMLDOMNode> $cached */
+        /** @var null|false|array<int, THTMLDOMNode> $cached */
         $cached = $this->htmlDOMCache[$cachekey] ?? null;
-        if ($cached !== null) {
+        if (\is_array($cached)) {
             $this->htmlDOMViewCache = [];
             return $cached;
         }
 
         $dom = $this->buildHTMLDOM($html);
-        if (\count($this->htmlDOMCache) >= self::HTML_DOM_CACHE_SIZE) {
+        if ($cached === null && \count($this->htmlDOMCache) >= self::HTML_DOM_CACHE_SIZE) {
             $this->htmlDOMCache = [];
         }
 
-        $this->htmlDOMCache[$cachekey] = $dom;
+        $this->htmlDOMCache[$cachekey] = $cached === null ? false : $dom;
 
         return $dom;
     }

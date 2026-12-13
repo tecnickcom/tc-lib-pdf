@@ -674,9 +674,9 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
 
     /**
      * DOM arrays built by getHTMLDOM(), by markup and build context
-     * (see getHTMLDOMCacheKey()).
+     * (see getHTMLDOMCacheKey()); false for markup parsed once.
      *
-     * @var array<string, array<int, array<string, mixed>>>
+     * @var array<string, false|array<int, array<string, mixed>>>
      */
     protected array $htmlDOMCache = [];
 

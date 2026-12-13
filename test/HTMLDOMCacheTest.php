@@ -34,18 +34,36 @@ class HTMLDOMCacheTest extends TestUtil
     }
 
     /** @throws \Throwable */
-    public function testRepeatedMarkupIsBuiltOnce(): void
+    public function testRepeatedMarkupIsStoredOnItsSecondParse(): void
     {
         $obj = $this->getObject();
         $html = '<p style="color:#336699">Quarterly <b>notes</b></p>';
 
         $first = $obj->exposeGetHTMLStoredDOM($html);
         $this->assertSame(1, $obj->exposeHTMLDOMCacheCount());
+        $this->assertSame(0, $obj->exposeHTMLDOMCacheStoredCount());
 
         $second = $obj->exposeGetHTMLStoredDOM($html);
         $this->assertSame(1, $obj->exposeHTMLDOMCacheCount());
+        $this->assertSame(1, $obj->exposeHTMLDOMCacheStoredCount());
         $this->assertSame($first, $second);
         $this->assertSame($obj->exposeBuildHTMLDOM($html), $second);
+    }
+
+    /** @throws \Throwable */
+    public function testStoredDOMIsServedFromTheCache(): void
+    {
+        $obj = $this->getObject();
+        $html = '<p>Ledger <i>entry</i></p>';
+        $obj->exposeGetHTMLStoredDOM($html);
+        $obj->exposeGetHTMLStoredDOM($html);
+
+        /** @var array<string, mixed> $cache */
+        $cache = $this->getObjectProperty($obj, 'htmlDOMCache');
+        $marker = [0 => ['value' => 'stored-marker']];
+        $this->setObjectProperty($obj, 'htmlDOMCache', \array_map(static fn(): array => $marker, $cache));
+
+        $this->assertSame($marker, $obj->exposeGetHTMLStoredDOM($html));
     }
 
     /**
@@ -72,6 +90,7 @@ class HTMLDOMCacheTest extends TestUtil
     public function testSettingChangeIsNotServedFromTheCache(string $setting, string $html): void
     {
         $obj = $this->getObject();
+        $obj->exposeGetHTMLStoredDOM($html);
         $before = $obj->exposeGetHTMLStoredDOM($html);
 
         $slim = true;
@@ -130,7 +149,8 @@ class HTMLDOMCacheTest extends TestUtil
     }
 
     /**
-     * The cache holds at most 32 entries and is emptied when full.
+     * The cache holds at most 32 entries and is emptied when full; a second parse
+     * of a listed markup stores its DOM without emptying the cache.
      *
      * @throws \Throwable
      */
@@ -142,6 +162,10 @@ class HTMLDOMCacheTest extends TestUtil
         }
 
         $this->assertSame(32, $obj->exposeHTMLDOMCacheCount());
+
+        $obj->exposeGetHTMLStoredDOM('<p>entry 0</p>');
+        $this->assertSame(32, $obj->exposeHTMLDOMCacheCount());
+        $this->assertSame(1, $obj->exposeHTMLDOMCacheStoredCount());
 
         $obj->exposeGetHTMLStoredDOM('<p>entry 32</p>');
         $this->assertSame(1, $obj->exposeHTMLDOMCacheCount());
