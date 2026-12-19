@@ -6201,6 +6201,7 @@ class SVGTest extends TestUtil
         $this->assertNotEmpty($masks, 'svgmasks must contain the registered mask');
 
         $maskKey = \array_key_first($masks);
+        $this->assertIsString($maskKey);
 
         $this->assertStringContainsString($maskKey, $out);
         $this->assertStringStartsWith('MSK_', $maskKey);
