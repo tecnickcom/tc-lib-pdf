@@ -845,6 +845,11 @@ trait Paint
                 }
             }
 
+            if ($clip_fnc === '') {
+                // a gradient is painted inside the outline of a shape only
+                return $out;
+            }
+
             try {
                 return $out
                 . $this->parseSVGStyleGradient(

@@ -251,4 +251,27 @@ class SVGGradientCoordinateTest extends TestUtil
 
         $this->assertStringNotContainsString(' sh', $raw);
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testGroupGradientFillIsPaintedInsideEachShapeOnly(): void
+    {
+        $raw = $this->render(
+            '<linearGradient id="g"><stop offset="0" stop-color="#2d6a4f"/>'
+            . '<stop offset="1" stop-color="#1d3557"/></linearGradient>',
+            'mm',
+            '<g fill="url(#g)"><rect x="10" y="10" width="40" height="40"/><circle cx="80" cy="30" r="15"/></g>',
+        );
+
+        $this->assertSame(2, \substr_count($raw, ' sh'));
+        $this->assertStringContainsString(
+            "30.000000 0.000000 0.000000 -30.000000 7.500000 834.390000 cm\n/Sh1 sh",
+            $raw,
+        );
+        $this->assertStringContainsString(
+            "22.500000 0.000000 0.000000 -22.500000 48.750000 830.640000 cm\n/Sh2 sh",
+            $raw,
+        );
+    }
 }
