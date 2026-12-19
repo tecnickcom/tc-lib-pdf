@@ -44,9 +44,9 @@ Requires:  php-composer(%{c_vendor}/tc-lib-unicode-data) >= 3.1.8
 Requires:  php-composer(%{c_vendor}/tc-lib-unicode) < 4.0.0
 Requires:  php-composer(%{c_vendor}/tc-lib-unicode) >= 3.4.0
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-page) < 5.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-page) >= 4.19.3
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-page) >= 4.20.0
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-graph) < 3.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-graph) >= 2.19.2
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-graph) >= 2.20.0
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-parser) < 4.0.0
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-parser) >= 3.16.13
 
