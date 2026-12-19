@@ -92,12 +92,7 @@ trait Path
         }
 
         $paths = [];
-        \preg_match_all(
-            '/([ACHLMQSTVZachlmqstvz])[\t\n\x0B\f\r ]*+([^ACHLMQSTVZachlmqstvz\"]*+)/s',
-            $attrd,
-            $paths,
-            PREG_SET_ORDER,
-        );
+        \preg_match_all(self::SVGPATHCMDREGEX, $attrd, $paths, PREG_SET_ORDER);
 
         // initialize variables
         $out = '';

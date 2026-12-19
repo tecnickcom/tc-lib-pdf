@@ -653,6 +653,13 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
     protected const SVGNUMREGEX = '/' . self::SVGNUMPATTERN . '/';
 
     /**
+     * Regular expression matching one path command letter and its parameter text.
+     *
+     * @var string
+     */
+    protected const SVGPATHCMDREGEX = '/([ACHLMQSTVZachlmqstvz])[\t\n\x0B\f\r ]*+([^ACHLMQSTVZachlmqstvz\"]*+)/s';
+
+    /**
      * Regular expression matching one parameter set of a path 'A' command:
      * rx, ry, x-axis-rotation, large-arc-flag, sweep-flag, x, y.
      *

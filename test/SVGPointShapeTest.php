@@ -191,4 +191,17 @@ class SVGPointShapeTest extends TestUtil
         $this->assertStringContainsString('Tj', $separated);
         $this->assertSame($separated, $packed);
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTextPathOnAPathWithPackedArcFlags(): void
+    {
+        $text = '<text font-size="6" fill="#2d6a4f"><textPath href="#arc">Ring road stops</textPath></text>';
+        $packed = $this->renderOut('<defs><path id="arc" d="M10,80a40,40 0 0180,0"/></defs>' . $text);
+        $separated = $this->renderOut('<defs><path id="arc" d="M10,80 a40,40 0 0 1 80,0"/></defs>' . $text);
+
+        $this->assertGreaterThan(1, \substr_count($separated, 'Tj'));
+        $this->assertSame($separated, $packed);
+    }
 }

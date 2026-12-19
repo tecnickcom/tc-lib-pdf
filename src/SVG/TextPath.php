@@ -156,9 +156,21 @@ trait TextPath
      */
     protected function getTextPathPointsFromPathData(int $soid, string $pathData): ?array
     {
-        $tokenMatch = [];
-        \preg_match_all('/[MmLlHhVvCcSsQqTtAaZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/', $pathData, $tokenMatch);
-        $tokens = \array_values($tokenMatch[0] ?? []);
+        // the commands and their parameters are split as for drawing the path
+        $paths = [];
+        \preg_match_all(self::SVGPATHCMDREGEX, $pathData, $paths, PREG_SET_ORDER);
+        $tokens = [];
+        foreach ($paths as $path) {
+            if (!isset($path[1], $path[2])) {
+                continue;
+            }
+
+            $tokens[] = $path[1];
+            foreach ($this->getSVGPathParams($path[1], $path[2]) as $param) {
+                $tokens[] = $param;
+            }
+        }
+
         if ($tokens === []) {
             return null;
         }
