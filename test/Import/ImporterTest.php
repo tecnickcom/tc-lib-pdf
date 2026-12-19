@@ -462,8 +462,9 @@ class ImporterTest extends TestCase
         $warnings = $importer->getWarnings();
 
         $this->assertCount(1, $warnings);
-        $this->assertStringContainsString('was not fully resolved while parsing', $warnings[0] ?? '');
-        $this->assertStringContainsString('resolution depth limit (4)', $warnings[0] ?? '');
+        $warning = $warnings[0] ?? '';
+        $this->assertStringContainsString('was not fully resolved while parsing', $warning);
+        $this->assertStringContainsString('resolution depth limit (4)', $warning);
     }
 
     /** @throws \Throwable */

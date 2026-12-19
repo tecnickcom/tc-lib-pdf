@@ -907,7 +907,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
             }
             // Extract media type: everything before the first 'and' keyword or feature '('
             $parts = \preg_split('/(?<![0-9A-Za-z_])and(?![0-9A-Za-z_])/', $condition, 2);
-            $mediaType = \trim($parts[0] ?? '');
+            $mediaType = \is_array($parts) ? \trim($parts[0]) : '';
             // Feature-only query (starts with '('): no media type means 'all'
             if ($mediaType === '' || $mediaType[0] === '(') {
                 if (!$negated) {
@@ -1555,7 +1555,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
             return null;
         }
 
-        if (!isset($parts[0], $parts[1], $parts[2], $parts[3])) {
+        if (!isset($parts[1], $parts[2], $parts[3])) {
             return null;
         }
 
@@ -1585,7 +1585,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
             return null;
         }
 
-        if (!isset($parts[0], $parts[1], $parts[2])) {
+        if (!isset($parts[1], $parts[2])) {
             return null;
         }
 

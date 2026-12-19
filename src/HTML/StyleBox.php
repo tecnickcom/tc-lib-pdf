@@ -649,19 +649,13 @@ trait StyleBox
         }
 
         foreach (\array_keys($brdr) as $bsk) {
-            if (isset($keyBorderLTRB['lineWidth'])) {
-                $brdr[$bsk]['lineWidth'] = $keyBorderLTRB['lineWidth'];
-            }
+            $brdr[$bsk]['lineWidth'] = $keyBorderLTRB['lineWidth'];
 
             if (isset($keyBorderLTRB['cssBorderStyle'])) {
-                $sideBorder = $brdr[$bsk] ?? null;
-                $sideStyle = \is_array($sideBorder) ? $sideBorder : [];
-                $brdr[$bsk] = $this->applyCSSBorderStyleKeyword($sideStyle, $keyBorderLTRB['cssBorderStyle']);
+                $brdr[$bsk] = $this->applyCSSBorderStyleKeyword($brdr[$bsk], $keyBorderLTRB['cssBorderStyle']);
             }
 
-            if (isset($keyBorderLTRB['lineColor'])) {
-                $brdr[$bsk]['lineColor'] = $keyBorderLTRB['lineColor'];
-            }
+            $brdr[$bsk]['lineColor'] = $keyBorderLTRB['lineColor'];
         }
     }
 
@@ -787,7 +781,7 @@ trait StyleBox
     protected function expandHTMLBorderQuadValues(string $value): array
     {
         $tokens = \preg_split('/[\t\n\x0B\f\r ]+/', \trim($value));
-        if ($tokens === false || $tokens === []) {
+        if ($tokens === false) {
             return [];
         }
 

@@ -226,7 +226,7 @@ class TextTest extends TestUtil
         $page = $obj->setCurrentPage($firstPid);
 
         $this->assertSame($firstPid, $page['pid']);
-        if (!isset($first['width'], $first['height'], $page['width'], $page['height'])) {
+        if (!isset($first['width'], $first['height'])) {
             $this->fail('Expected page width/height to be available after setCurrentPage().');
         }
 

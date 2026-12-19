@@ -76,7 +76,7 @@ class HTMLLinkDescriptionTest extends TestUtil
                     't' => "\t",
                     'b' => "\x08",
                     'f' => "\x0c",
-                    '(', ')', '\\' => $esc[1] ?? '',
+                    '(', ')', '\\' => $esc[1],
                     default => \chr((int) \octdec($esc[1] ?? '0')),
                 },
                 $literal,

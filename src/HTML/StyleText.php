@@ -1509,8 +1509,9 @@ trait StyleText
      */
     protected function parseHTMLStyleColorProperty(array &$dom, int $key, int $parentkey): void
     {
-        if (isset($dom[$key]['style']['color']) && $dom[$key]['style']['color'] !== '') {
-            $fontColor = \trim($dom[$key]['style']['color']);
+        $styleColor = $dom[$key]['style']['color'] ?? '';
+        if ($styleColor !== '') {
+            $fontColor = \trim($styleColor);
             if (\strtolower($fontColor) === 'inherit') {
                 if (isset($dom[$parentkey]['fgcolor']) && $dom[$parentkey]['fgcolor'] !== '') {
                     $dom[$key]['fgcolor'] = $dom[$parentkey]['fgcolor'];
@@ -1523,7 +1524,7 @@ trait StyleText
             } else {
                 $dom[$key]['fgcolor'] = $this->getCSSColor($fontColor);
             }
-        } elseif ($dom[$key]['value'] === 'a') {
+        } elseif (($dom[$key]['value'] ?? '') === 'a') {
             $dom[$key]['fgcolor'] = 'blue';
         }
     }

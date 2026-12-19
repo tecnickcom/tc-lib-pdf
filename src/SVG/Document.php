@@ -125,7 +125,6 @@ trait Document
         if (
             !\is_array($vals)
             || \count($vals) !== 4
-            || !isset($vals[0], $vals[1], $vals[2], $vals[3])
             || !\is_numeric($vals[0])
             || !\is_numeric($vals[1])
             || !\is_numeric($vals[2])
@@ -225,7 +224,7 @@ trait Document
         }
 
         $asr = \preg_split('/[\t\n\x0B\f\r ]+/s', $aspectRatio);
-        if (!\is_array($asr) || \count($asr) < 1) {
+        if (!\is_array($asr)) {
             return $out;
         }
         switch (\count($asr)) {
@@ -236,7 +235,7 @@ trait Document
                 }
                 break;
             case 2:
-                if (isset($asr[0], $asr[1])) {
+                if (isset($asr[1])) {
                     $out['ar_align'] = $asr[0];
                     $out['ar_ms'] = $asr[1];
                 }

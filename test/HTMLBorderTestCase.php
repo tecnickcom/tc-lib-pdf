@@ -125,6 +125,7 @@ abstract class HTMLBorderTestCase extends TestUtil
      */
     protected function getFilledPaths(string $out, string $color): array
     {
+        /** @var list<array{points: list<array{0: float, 1: float}>, op: string, starts: list<bool>}> $paths */
         $paths = [];
         $lines = \explode("\n", $out);
         $offsets = $this->getLineOffsets($lines);

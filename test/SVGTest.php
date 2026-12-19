@@ -6192,9 +6192,6 @@ class SVGTest extends TestUtil
         $this->assertNotEmpty($masks, 'svgmasks must contain the registered mask');
 
         $maskKey = \array_key_first($masks);
-        if (!\is_string($maskKey)) {
-            $this->fail('Expected non-empty svgmasks key to be a string');
-        }
 
         $this->assertStringContainsString($maskKey, $out);
         $this->assertStringStartsWith('MSK_', $maskKey);
@@ -10611,7 +10608,7 @@ class SVGTest extends TestUtil
             }
         }
 
-        if (!isset($boxes[0], $boxes[1])) {
+        if (!isset($boxes[1])) {
             $this->fail('Both SVG images must be rendered.');
         }
 

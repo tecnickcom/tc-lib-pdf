@@ -703,7 +703,6 @@ trait Attributes
             } else {
                 $parent = $node['parent'];
                 while (
-                    // @mago-expect analysis:redundant-condition-given-docblock-type
                     isset($dom[$parent]['value'])
                     && !\in_array($dom[$parent]['value'], ['table', 'tablehead'], true)
                     && isset($dom[$parent]['parent'])
@@ -821,10 +820,7 @@ trait Attributes
             && $dom[$key]['attribute']['color'] !== ''
         ) {
             $dom[$key]['fgcolor'] = $this->getCSSColor($dom[$key]['attribute']['color']);
-        } elseif (
-            (!isset($dom[$key]['style']['color']) || $dom[$key]['style']['color'] === '')
-            && $dom[$key]['value'] === 'a'
-        ) {
+        } elseif (($dom[$key]['style']['color'] ?? '') === '' && ($dom[$key]['value'] ?? '') === 'a') {
             $dom[$key]['fgcolor'] = 'blue';
         }
     }
