@@ -718,4 +718,71 @@ class SVGPointShapeTest extends TestUtil
         $this->assertCount(1, $this->filterWarnings($warnings, 'evenodd clip-rule is not applied'));
         $this->assertSame([], $this->filterWarnings($warnings, 'different transforms'));
     }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function emptyClipImageProvider(): array
+    {
+        $svg = \base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
+        . '<rect width="10" height="10" fill="#bc4749"/></svg>');
+
+        return [
+            'raster image' => [
+                'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFklEQVQImWPUzfJnYGBgYmBgYGBgAAAK0ADq5EPEggAAAABJRU5ErkJggg==',
+            ],
+            'svg image' => ['data:image/svg+xml;base64,' . $svg],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('emptyClipImageProvider')]
+    public function testImageWithAnEmptyClipRegionIsNotPainted(string $href): void
+    {
+        $out = $this->renderOut(
+            '<defs><clipPath id="c"><circle cx="50" cy="50" r="0"/></clipPath></defs>'
+            . '<image x="10" y="10" width="40" height="40" clip-path="url(#c)" href="'
+            . $href
+            . '"/>',
+        );
+
+        $this->assertStringNotContainsString(' Do', $out);
+        $this->assertStringNotContainsString(self::RED_FILL, $out);
+        [$saves, $restores] = $this->countGraphicStates($out);
+        $this->assertSame($saves, $restores);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function markedShapeProvider(): array
+    {
+        return [
+            'polyline' => ['<polyline points="10,10 50,50 90,10"'],
+            'polygon' => ['<polygon points="10,10 50,50 90,10"'],
+            'path' => ['<path d="M10 10 L50 50 L90 10"'],
+            'line' => ['<line x1="10" y1="10" x2="90" y2="90"'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('markedShapeProvider')]
+    public function testMarkersOfAnElementWithAnEmptyClipRegionAreNotPainted(string $shape): void
+    {
+        $out = $this->renderOut(
+            '<defs><clipPath id="c"><circle cx="5" cy="5" r="0"/></clipPath>'
+            . '<marker id="dot" markerWidth="4" markerHeight="4" refX="2" refY="2">'
+            . '<circle cx="2" cy="2" r="2" fill="#bc4749"/></marker></defs>'
+            . $shape
+            . ' fill="none" stroke="#2d6a4f" clip-path="url(#c)"'
+            . ' marker-start="url(#dot)" marker-mid="url(#dot)" marker-end="url(#dot)"/>',
+        );
+
+        $this->assertStringNotContainsString(self::GREEN_STROKE, $out);
+        $this->assertStringNotContainsString(self::RED_FILL, $out);
+    }
 }

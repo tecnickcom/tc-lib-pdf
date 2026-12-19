@@ -107,6 +107,7 @@ trait Shape
             $paintstyle['fill'] = 'none';
         }
         $obstyle = '';
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
@@ -120,6 +121,11 @@ trait Shape
             'getSVGPath',
             [$soid, $ptd, 'CNZ'],
         );
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
 
         if ($obstyle !== '') {
             $out .= $this->getSVGPath($soid, $ptd, $obstyle);
@@ -197,6 +203,7 @@ trait Shape
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
         $obstyle = '';
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
@@ -210,6 +217,12 @@ trait Shape
             'getRoundedRect',
             [$posx, $posy, $width, $height, $prx, $pry, '1111', 'CNZ'],
         );
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
+
         if ($obstyle !== '') {
             $out .= $this->graph->getRoundedRect($posx, $posy, $width, $height, $prx, $pry, '1111', $obstyle);
         }
@@ -285,6 +298,7 @@ trait Shape
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
         $obstyle = '';
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
@@ -298,6 +312,12 @@ trait Shape
             'getCircle',
             [$ctx, $cty, $crr, 0, 360, 'CNZ'],
         );
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
+
         if ($obstyle !== '') {
             $out .= $this->graph->getCircle($ctx, $cty, $crr, 0, 360, $obstyle, [], 8);
         }
@@ -384,6 +404,7 @@ trait Shape
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
         $obstyle = '';
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
@@ -397,6 +418,12 @@ trait Shape
             'getEllipse',
             [$ecx, $ecy, $erx, $ery, 0, 0, 360, 'CNZ'],
         );
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
+
         if ($obstyle !== '') {
             $out .= $this->graph->getEllipse($ecx, $ecy, $erx, $ery, 0, 0, 360, $obstyle, [], 8);
         }
@@ -459,6 +486,7 @@ trait Shape
         $paintstyle = $svgstyle;
         $paintstyle['fill'] = 'none';
         $obstyle = '';
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
@@ -472,6 +500,12 @@ trait Shape
             'getLine',
             [$posx1, $posy1, $posx2, $posy2],
         );
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
+
         $out .= $this->graph->getLine($posx1, $posy1, $posx2, $posy2);
         $out .= $this->parseSVGLineMarkers($parser, $soid, $svgstyle, $posx1, $posy1, $posx2, $posy2);
         $out .= $this->graph->getStopTransform();
@@ -557,6 +591,7 @@ trait Shape
             $paintstyle['fill'] = 'none';
         }
         $obstyle = '';
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
@@ -570,6 +605,12 @@ trait Shape
             'getPolygon',
             [$pset, 'CNZ'],
         );
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
+
         if ($obstyle !== '') {
             $mode = $isPolyline ? $obstyle : $this->graph->getModeWithClose($obstyle);
             $out .= $this->graph->getPolygon($pset, $mode);
@@ -1007,7 +1048,13 @@ trait Shape
         $out = '';
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, $width, $height);
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
 
         try {
             $child = $this->addSVG($img, $posx, $posy, $width, $height, $pageheight, $markup);
@@ -1075,7 +1122,14 @@ trait Shape
         $out = '';
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        $emptyclips = $this->svgemptyclips;
         $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, $width, $height);
+        if ($this->svgemptyclips !== $emptyclips) {
+            // an empty clipping region hides the element
+            $this->graph->getStopTransform();
+            return '';
+        }
+
         // Honour preserveAspectRatio for raster images.
         $renderX = $posx;
         $renderY = $posy;
