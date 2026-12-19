@@ -288,26 +288,25 @@ trait Paint
                     $coords[3] = $gyb;
                     $coords[4] = $grr;
                 }
-                // convert SVG coordinates to user units
-                $coords[0] = $this->svgUnitToUnit($coords[0], $soid);
-                $coords[1] = $this->svgUnitToUnit($coords[1], $soid);
-                $coords[2] = $this->svgUnitToUnit($coords[2], $soid);
-                $coords[3] = $this->svgUnitToUnit($coords[3], $soid);
-                $coords[4] = $this->svgUnitToUnit($coords[4], $soid);
                 if ($grw <= $this->svgminunitlen) {
                     $grw = $this->svgminunitlen;
                 }
                 if ($grh <= $this->svgminunitlen) {
                     $grh = $this->svgminunitlen;
                 }
-                // shift units
                 if ($units === 'objectBoundingBox') {
-                    // convert to SVG coordinate system
-                    $coords[0] += $grx;
-                    $coords[1] += $gry;
-                    $coords[2] += $grx;
-                    $coords[3] += $gry;
+                    // numbers are already fractions of the bounding box
+                    foreach ($coords as $key => $val) {
+                        $coords[$key] = \floatval($val);
+                    }
+                    break;
                 }
+                // convert SVG coordinates to user units
+                $coords[0] = $this->svgUnitToUnit($coords[0], $soid);
+                $coords[1] = $this->svgUnitToUnit($coords[1], $soid);
+                $coords[2] = $this->svgUnitToUnit($coords[2], $soid);
+                $coords[3] = $this->svgUnitToUnit($coords[3], $soid);
+                $coords[4] = $this->svgUnitToUnit($coords[4], $soid);
                 // calculate percentages
                 $coords[0] = ($coords[0] - $grx) / $grw;
                 $coords[1] = ($coords[1] - $gry) / $grh;

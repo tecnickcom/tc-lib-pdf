@@ -1,0 +1,79 @@
+<?php
+
+/**
+ * SVGGradientCoordinateTest.php
+ *
+ * @category    Library
+ * @package     Pdf
+ * @author      Nicola Asuni <info@tecnick.com>
+ * @copyright   2002-2026 Nicola Asuni - Tecnick.com LTD
+ * @license     https://www.gnu.org/copyleft/lesser.html GNU-LGPL v3 (see LICENSE)
+ * @link        https://github.com/tecnickcom/tc-lib-pdf
+ *
+ * This file is part of tc-lib-pdf software library.
+ */
+
+namespace Test;
+
+/**
+ * SVG gradient vectors.
+ *
+ * @category    Library
+ * @package     Pdf
+ * @author      Nicola Asuni <info@tecnick.com>
+ * @copyright   2002-2026 Nicola Asuni - Tecnick.com LTD
+ * @license     https://www.gnu.org/copyleft/lesser.html GNU-LGPL v3 (see LICENSE)
+ * @link        https://github.com/tecnickcom/tc-lib-pdf
+ */
+class SVGGradientCoordinateTest extends TestUtil
+{
+    public static function setUpBeforeClass(): void
+    {
+        self::setUpFontsPath();
+    }
+
+    /**
+     * Render a rect filled with a gradient and return the PDF document.
+     *
+     * @throws \Throwable
+     */
+    private function render(string $gradient, string $unit = 'mm'): string
+    {
+        $pdf = new \Com\Tecnick\Pdf\Tcpdf($unit, true, false, false);
+        $page = $this->initFontAndPage($pdf);
+        $svg =
+            '@<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">'
+            . '<defs>'
+            . $gradient
+            . '</defs><rect x="10" y="10" width="90" height="40" fill="url(#g)"/></svg>';
+        $pdf->page->addContent($pdf->getSetSVG($pdf->addSVG($svg, 0, 0, 120, 60, $page['height'])));
+
+        return $pdf->getOutPDFString();
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testBoundingBoxGradientNumbersAreFractions(): void
+    {
+        $raw = $this->render(
+            '<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+            . '<stop offset="0" stop-color="#2d6a4f"/><stop offset="1" stop-color="#1d3557"/></linearGradient>',
+        );
+
+        $this->assertStringContainsString('/Coords [0.000000 1.000000 1.000000 0.000000]', $raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testUserSpaceGradientSpansItsVector(): void
+    {
+        $raw = $this->render(
+            '<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="30" x2="100" y2="30">'
+            . '<stop offset="0" stop-color="#2d6a4f"/><stop offset="1" stop-color="#bc4749"/></linearGradient>',
+        );
+
+        $this->assertStringContainsString('/Coords [0.000000 0.500000 1.000000 0.500000]', $raw);
+    }
+}
