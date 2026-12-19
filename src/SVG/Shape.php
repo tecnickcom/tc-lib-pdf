@@ -95,7 +95,7 @@ trait Shape
             }
 
             $out .= $this->getOutSVGTransformation($tmx, $soid);
-            $out .= $this->getSVGPath($soid, $ptd, 'CNZ');
+            $out .= $this->getSVGPath($soid, $ptd, $this->getSVGClipMode($svgstyle));
             return $out;
         }
 
@@ -182,7 +182,16 @@ trait Shape
         $out = '';
         if ($svgobj['clipmode']) {
             $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
-            $out .= $this->graph->getRoundedRect($posx, $posy, $width, $height, $prx, $pry, '1111', 'CNZ');
+            $out .= $this->graph->getRoundedRect(
+                $posx,
+                $posy,
+                $width,
+                $height,
+                $prx,
+                $pry,
+                '1111',
+                $this->getSVGClipMode($svgstyle),
+            );
             return $out;
         }
         $out .= $this->graph->getStartTransform();
@@ -270,7 +279,7 @@ trait Shape
         $out = '';
         if ($svgobj['clipmode']) {
             $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
-            $out .= $this->graph->getCircle($ctx, $cty, $crr, 0, 360, 'CNZ', [], 8);
+            $out .= $this->graph->getCircle($ctx, $cty, $crr, 0, 360, $this->getSVGClipMode($svgstyle), [], 8);
             return $out;
         }
         $out .= $this->graph->getStartTransform();
@@ -358,7 +367,18 @@ trait Shape
         $out = '';
         if ($svgobj['clipmode']) {
             $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
-            $out .= $this->graph->getEllipse($ecx, $ecy, $erx, $ery, 0, 0, 360, 'CNZ', [], 8);
+            $out .= $this->graph->getEllipse(
+                $ecx,
+                $ecy,
+                $erx,
+                $ery,
+                0,
+                0,
+                360,
+                $this->getSVGClipMode($svgstyle),
+                [],
+                8,
+            );
             return $out;
         }
         $out .= $this->graph->getStartTransform();
@@ -526,7 +546,7 @@ trait Shape
             }
 
             $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
-            $out .= $this->graph->getPolygon($pset, 'CNZ');
+            $out .= $this->graph->getPolygon($pset, $this->getSVGClipMode($svgstyle));
             return $out;
         }
         $out .= $this->graph->getStartTransform();
@@ -593,6 +613,16 @@ trait Shape
         }
 
         return $pset;
+    }
+
+    /**
+     * Returns the graph clipping mode for the computed clip-rule of a style.
+     *
+     * @param TSVGStyle $svgstyle Computed SVG style.
+     */
+    protected function getSVGClipMode(array $svgstyle): string
+    {
+        return $svgstyle['clip-rule'] === 'evenodd' ? 'CEO' : 'CNZ';
     }
 
     /**

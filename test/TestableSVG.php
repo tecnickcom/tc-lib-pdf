@@ -513,6 +513,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
             'placement' => self::TMXID,
             'defs' => [],
             'cliptm' => self::TMXID,
+            'cliprule' => 'nonzero',
             'styles' => [self::DEFSVGSTYLE],
             'xmldepth' => 0,
             'switchstack' => [],

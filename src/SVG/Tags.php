@@ -539,6 +539,12 @@ trait Tags
             return;
         }
 
+        // The children inherit the clipping rule of the clipPath element, not the
+        // one of the element that references it.
+        if (!isset($attr['clip-rule']) || $attr['clip-rule'] === '' || $attr['clip-rule'] === 'inherit') {
+            $attr['clip-rule'] = $svgobj['cliprule'];
+        }
+
         $clipid = (string) $svgobj['clipid'];
         $clipKey = 'CP_' . (string) (\count($svgobj['clippaths'][$clipid] ?? []) + 1);
         $svgobj['clippaths'][$clipid][$clipKey] = [
@@ -747,7 +753,7 @@ trait Tags
     ): string {
         return match ($name) {
             'defs' => $this->setSVGDefsMode($soid, true),
-            'clipPath' => $this->parseSVGTagSTARTclipPath($soid, $tmx, $attr),
+            'clipPath' => $this->parseSVGTagSTARTclipPath($soid, $tmx, $attr, $svgstyle['clip-rule']),
             'svg' => $this->parseSVGTagSTARTsvg($parser, $soid, $attr, $svgstyle, $prev_svgstyle),
             'g' => $this->parseSVGTagSTARTg($parser, $soid, $attr, $svgstyle, $prev_svgstyle),
             'linearGradient' => $this->parseSVGTagSTARTlinearGradient($soid, $attr),

@@ -465,8 +465,9 @@ trait ClipMask
      *
      * Each fragment is one transformation, the geometry, and one clipping
      * operator. No transformation may stand between the segments of a path, so
-     * the merge is possible only when every fragment carries the same one, and
-     * the same clipping rule.
+     * the merge is possible only when every fragment carries the same one. A
+     * single fragment keeps its clipping rule; several fragments are merged with
+     * the nonzero rule, under which their union is exact.
      *
      * @param array<int, string> $fragments Clipping fragments of the children.
      *
@@ -481,6 +482,8 @@ trait ClipMask
         $ctm = '';
         $operator = '';
         $geometry = '';
+        $shapes = 0;
+        $evenodd = 0;
         foreach ($fragments as $fragment) {
             $lines = \explode("\n", \trim($fragment));
             if (\trim($fragment) === '') {
@@ -503,15 +506,25 @@ trait ClipMask
                 $operator = $tail;
             }
 
-            if ($head !== $ctm || $tail !== $operator) {
+            if ($head !== $ctm) {
                 return '';
             }
 
             $geometry .= \implode("\n", $lines) . "\n";
+            $evenodd += $tail === 'W* n' ? 1 : 0;
+            ++$shapes;
         }
 
         if ($geometry === '') {
             return '';
+        }
+
+        if ($shapes > 1) {
+            if ($evenodd > 0) {
+                $this->addWarning('SVG: the evenodd clip-rule is not applied to a clipPath with several shapes');
+            }
+
+            $operator = 'W n';
         }
 
         // The clipping region belongs to the graphics state and outlives the
@@ -588,11 +601,16 @@ trait ClipMask
      * @param int $soid ID of the current SVG object.
      * @param array<float> $tmx Current transformation matrix (optional).
      * @param TSVGAttributes $attr SVG attributes (optional).
+     * @param string $cliprule Computed clip-rule of the clipPath element.
      *
      * @return string
      */
-    protected function parseSVGTagSTARTclipPath(int $soid, array $tmx = [], array $attr = []): string
-    {
+    protected function parseSVGTagSTARTclipPath(
+        int $soid,
+        array $tmx = [],
+        array $attr = [],
+        string $cliprule = 'nonzero',
+    ): string {
         $svgobjs = &$this->svgobjs;
         if (!isset($svgobjs[$soid])) {
             return '';
@@ -612,6 +630,7 @@ trait ClipMask
         $svgobj['clippaths'][$clipid] ??= [];
         $svgobj['clipmode'] = true;
         $svgobj['cliptm'] = $tmx === [] ? self::TMXID : $tmx;
+        $svgobj['cliprule'] = $cliprule;
         return '';
     }
 }

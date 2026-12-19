@@ -18,7 +18,7 @@ namespace Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * SVG point lists and shapes without interior.
+ * SVG point lists, shapes without interior and clipping rules.
  *
  * @category    Library
  * @package     Pdf
@@ -405,5 +405,114 @@ class SVGPointShapeTest extends TestUtil
 
         $this->assertStringNotContainsString(self::RED_STROKE, $out);
         $this->assertStringNotContainsString(self::RED_FILL, $out);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function evenOddClipShapeProvider(): array
+    {
+        return [
+            'path' => ['<path d="M0,0 H60 V60 H0 Z M10,10 H50 V50 H10 Z"%s/>'],
+            'rect' => ['<rect x="10" y="10" width="60" height="60"%s/>'],
+            'circle' => ['<circle cx="50" cy="50" r="30"%s/>'],
+            'ellipse' => ['<ellipse cx="50" cy="50" rx="30" ry="20"%s/>'],
+            'polygon' => ['<polygon points="0,0 60,0 60,60 0,60"%s/>'],
+        ];
+    }
+
+    /**
+     * Render a rect clipped by a clipPath and return the content stream and
+     * the warnings.
+     *
+     * @return array{0: string, 1: array<int, string>}
+     *
+     * @throws \Throwable
+     */
+    private function renderClipped(string $clipPathAttr, string $children, string $rectAttr = ''): array
+    {
+        return $this->render(
+            '<defs><clipPath id="c"'
+            . $clipPathAttr
+            . '>'
+            . $children
+            . '</clipPath></defs>'
+            . '<rect x="0" y="0" width="100" height="100" fill="#2d6a4f" clip-path="url(#c)"'
+            . $rectAttr
+            . '/>',
+        );
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('evenOddClipShapeProvider')]
+    public function testClipRuleAttributeOfAClipPathChild(string $shape): void
+    {
+        [$out] = $this->renderClipped('', \sprintf($shape, ' clip-rule="evenodd"'));
+
+        $this->assertStringContainsString("\nW* n\n", $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('evenOddClipShapeProvider')]
+    public function testClipRuleStylePropertyOfAClipPathChild(string $shape): void
+    {
+        [$out] = $this->renderClipped('', \sprintf($shape, ' style="clip-rule:evenodd"'));
+
+        $this->assertStringContainsString("\nW* n\n", $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('evenOddClipShapeProvider')]
+    public function testClipRuleInheritedFromTheClipPathElement(string $shape): void
+    {
+        [$out] = $this->renderClipped(' clip-rule="evenodd"', \sprintf($shape, ''));
+
+        $this->assertStringContainsString("\nW* n\n", $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testChildClipRuleOverridesTheClipPathElement(): void
+    {
+        [$out] = $this->renderClipped(
+            ' clip-rule="evenodd"',
+            '<rect x="10" y="10" width="60" height="60" clip-rule="nonzero"/>',
+        );
+
+        $this->assertStringNotContainsString("\nW* n\n", $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testClipRuleOfTheReferencingElementIsNotInherited(): void
+    {
+        [$out] = $this->renderClipped('', '<rect x="10" y="10" width="60" height="60"/>', ' clip-rule="evenodd"');
+
+        $this->assertStringNotContainsString("\nW* n\n", $out);
+        $this->assertSame(2, \substr_count($out, "\nW n\n"));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testClipPathWithSeveralShapesUsesTheNonzeroRule(): void
+    {
+        [$out, $warnings] = $this->renderClipped(
+            '',
+            '<path d="M0,0 H60 V60 H0 Z M10,10 H50 V50 H10 Z" clip-rule="evenodd"/>'
+            . '<rect x="0" y="70" width="60" height="10"/>',
+        );
+
+        $this->assertStringNotContainsString("\nW* n\n", $out);
+        $this->assertCount(1, $this->filterWarnings($warnings, 'evenodd clip-rule is not applied'));
+        $this->assertSame([], $this->filterWarnings($warnings, 'different transforms'));
     }
 }
