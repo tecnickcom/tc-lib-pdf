@@ -82,73 +82,42 @@ trait Paint
         }
         $gradient = $this->resolveSVGGradientRef($gradients, $gradient);
 
-        $gradient['coords'] = [
-            0 => $gradient['coords'][0] ?? 0.0,
-            1 => $gradient['coords'][1] ?? 0.0,
-            2 => $gradient['coords'][2] ?? 0.0,
-            3 => $gradient['coords'][3] ?? 0.0,
-            4 => $gradient['coords'][4] ?? 0.0,
-        ];
         $gradientType = $gradient['type'];
+        $isbox = $gradient['gradientUnits'] !== 'userSpaceOnUse';
 
         $out = '';
         $out .= $this->graph->getStartTransform();
 
         if ($clip_fnc !== '') {
-            $out .= $this->applySVGGradientClip($clip_fnc, $clip_par, $gradientType, $grx, $gry, $grw, $grh);
+            $out .= $this->applySVGGradientClip($clip_fnc, $clip_par, $grx, $gry, $grw, $grh);
         }
 
-        $gradient['coords'] = $this->getSVGGradientCoords(
+        $gmx = $this->getSVGGradientMatrix(
             $soid,
-            $gradient['coords'],
-            $gradient['mode'],
             $gradient['gradientTransform'] ?? null,
-            $gradient['gradientUnits'],
+            $isbox,
             $grx,
             $gry,
             $grw,
             $grh,
         );
+        $stops = \array_values($gradient['stops']);
+        $last = $stops[\count($stops) - 1] ?? null;
+        if ($gmx !== null && $last !== null && \count($stops) > 1) {
+            $coords = $this->getSVGGradientCoords($soid, $gradient['coords'], $gradientType, $isbox);
+            if (
+                $gradientType === 2
+                    ? (\abs($coords[0] - $coords[2]) + \abs($coords[1] - $coords[3])) <= self::SVGMINFLOATDIFF
+                    : $coords[4] <= self::SVGMINFLOATDIFF
+            ) {
+                // a gradient without length paints the color of its last stop
+                $gradientType = 2;
+                $coords = [0.0, 0.0, 1.0, 0.0, 0.0];
+                $stops = [$last, $last];
+            }
 
-        if (
-            $gradientType === 2
-            && $gradient['coords'][0] === $gradient['coords'][2]
-            && $gradient['coords'][1] === $gradient['coords'][3]
-        ) {
-            // single color (no shading)
-            $gradient['coords'][0] = 1;
-            $gradient['coords'][1] = 0;
-            $gradient['coords'][2] = 0.999;
-            $gradient['coords'][3] = 0;
-        }
-
-        // swap Y coordinates
-        $tmp = $gradient['coords'][1];
-        $gradient['coords'][1] = $gradient['coords'][3];
-        $gradient['coords'][3] = $tmp;
-
-        // set transformation map for gradient
-        $gry = $this->toUnit($svgobj['refunitval']['page']['height']) - $gry;
-        if ($gradientType === 3) {
-            // circular gradient
-            $gry -= $gradient['coords'][1] * ($grw + $grh);
-            $maxGradSpan = \max($grw, $grh);
-            $grw = $maxGradSpan;
-            $grh = $maxGradSpan;
-        } else {
-            $gry -= $grh;
-        }
-
-        $out .= \sprintf(
-            "%F 0 0 %F %F %F cm\n",
-            $this->toPoints($grw),
-            $this->toPoints($grh),
-            $this->toPoints($grx),
-            $this->toPoints($gry),
-        );
-
-        if (\count($gradient['stops']) > 1) {
-            $out .= $this->graph->getGradient($gradientType, $gradient['coords'], $gradient['stops'], '', false);
+            $out .= \sprintf("%F %F %F %F %F %F cm\n", $gmx[0], $gmx[1], $gmx[2], $gmx[3], $gmx[4], $gmx[5]);
+            $out .= $this->graph->getGradient($gradientType, $coords, $stops, '', false);
         }
 
         $out .= $this->graph->getStopTransform();
@@ -158,7 +127,7 @@ trait Paint
 
     /**
      * Returns a gradient that references another gradient definition: the referenced
-     * stops with the coordinates, mode, type, units and transform of the referencing
+     * stops with the coordinates, type, units and transform of the referencing
      * gradient.
      *
      * @param array<string, TSVGGradient> $gradients Gradients.
@@ -173,7 +142,6 @@ trait Paint
             // reference to another gradient definition
             $newgradient = $gradients[$gradientXref];
             $newgradient['coords'] = $gradient['coords'];
-            $newgradient['mode'] = $gradient['mode'];
             $newgradient['type'] = $gradient['type'];
             $newgradient['gradientUnits'] = $gradient['gradientUnits'];
             if (isset($gradient['gradientTransform'])) {
@@ -187,11 +155,10 @@ trait Paint
 
     /**
      * Apply the clipping function of a gradient fill and take its bounding box as the
-     * gradient box, except for a radial gradient.
+     * gradient box.
      *
      * @param string $clip_fnc Clipping function name.
      * @param array<mixed> $clip_par Clipping function parameters.
-     * @param int $gradientType Gradient type: 2 linear, 3 radial.
      * @param float $grx X position in user units.
      * @param float $gry Y position in user units.
      * @param float $grw Width in user units.
@@ -203,7 +170,6 @@ trait Paint
     protected function applySVGGradientClip(
         string $clip_fnc,
         array $clip_par,
-        int $gradientType,
         float &$grx,
         float &$gry,
         float &$grw,
@@ -215,7 +181,7 @@ trait Paint
         $bboxid_last = \array_key_last($this->bbox);
         $bboxidLast = \is_int($bboxid_last) ? $bboxid_last : -1;
 
-        if ($bboxidLast > $bboxidStart && isset($this->bbox[$bboxidLast]) && $gradientType !== 3) {
+        if ($bboxidLast > $bboxidStart && isset($this->bbox[$bboxidLast])) {
             $bbox = $this->bbox[$bboxidLast];
             $grx = $bbox['x'];
             $gry = $bbox['y'];
@@ -227,91 +193,128 @@ trait Paint
     }
 
     /**
-     * Returns the coordinates of a gradient as fractions of the gradient box: clamped
-     * percentages, or measures transformed by the gradient transform and converted
-     * from user space or from the bounding box.
+     * Returns the matrix that maps the gradient space to the page, in points.
+     *
+     * The gradient space is the unit square of the gradient box in
+     * objectBoundingBox units and the SVG user space otherwise, followed by the
+     * gradient transform.
      *
      * @param int $soid SVG object ID.
-     * @param array{0: float, 1: float, 2: float, 3: float, 4: float} $coords Gradient coordinates.
-     * @param string $mode Coordinate mode: 'percentage' or 'measure'.
      * @param ?array<array-key, float> $gtm Gradient transform, or null.
-     * @param string $units Gradient units.
+     * @param bool $isbox True for objectBoundingBox units.
      * @param float $grx X position in user units.
      * @param float $gry Y position in user units.
-     * @param float $grw Width in user units, at least the minimum length for measures.
-     * @param float $grh Height in user units, at least the minimum length for measures.
+     * @param float $grw Width in user units.
+     * @param float $grh Height in user units.
      *
-     * @return array{0: float|int, 1: float|int, 2: float|int, 3: float|int, 4: float|int}
+     * @return ?TTMatrix Matrix, or null when it cannot be inverted.
      *
      * @throws \Com\Tecnick\Pdf\Exception
      */
-    protected function getSVGGradientCoords(
+    protected function getSVGGradientMatrix(
         int $soid,
-        array $coords,
-        string $mode,
         ?array $gtm,
-        string $units,
+        bool $isbox,
         float $grx,
         float $gry,
-        float &$grw,
-        float &$grh,
-    ): array {
-        switch ($mode) {
-            case 'percentage':
-                foreach ($coords as $key => $val) {
-                    $coords[$key] = \max(0.0, \min(1.0, \floatval($val) / 100));
-                }
-                break;
-            case 'measure':
-                if ($gtm !== null) {
-                    $gtm0 = $gtm[0] ?? 0.0;
-                    $gtm1 = $gtm[1] ?? 0.0;
-                    $gtm2 = $gtm[2] ?? 0.0;
-                    $gtm3 = $gtm[3] ?? 0.0;
-                    $gtm4 = $gtm[4] ?? 0.0;
-                    $gtm5 = $gtm[5] ?? 0.0;
-                    $coord4 = $coords[4];
-                    // apply transformation matrix
-                    $gxa = ($gtm0 * $coords[0]) + ($gtm2 * $coords[1]) + $gtm4;
-                    $gya = ($gtm1 * $coords[0]) + ($gtm3 * $coords[1]) + $gtm5;
-                    $gxb = ($gtm0 * $coords[2]) + ($gtm2 * $coords[3]) + $gtm4;
-                    $gyb = ($gtm1 * $coords[2]) + ($gtm3 * $coords[3]) + $gtm5;
-                    $grr = \sqrt(($gtm0 * $coord4) ** 2 + ($gtm1 * $coord4) ** 2);
-                    $coords[0] = $gxa;
-                    $coords[1] = $gya;
-                    $coords[2] = $gxb;
-                    $coords[3] = $gyb;
-                    $coords[4] = $grr;
-                }
-                if ($grw <= $this->svgminunitlen) {
-                    $grw = $this->svgminunitlen;
-                }
-                if ($grh <= $this->svgminunitlen) {
-                    $grh = $this->svgminunitlen;
-                }
-                if ($units === 'objectBoundingBox') {
-                    // numbers are already fractions of the bounding box
-                    foreach ($coords as $key => $val) {
-                        $coords[$key] = \floatval($val);
-                    }
-                    break;
-                }
-                // convert SVG coordinates to user units
-                $coords[0] = $this->svgUnitToUnit($coords[0], $soid);
-                $coords[1] = $this->svgUnitToUnit($coords[1], $soid);
-                $coords[2] = $this->svgUnitToUnit($coords[2], $soid);
-                $coords[3] = $this->svgUnitToUnit($coords[3], $soid);
-                $coords[4] = $this->svgUnitToUnit($coords[4], $soid);
-                // calculate percentages
-                $coords[0] = ($coords[0] - $grx) / $grw;
-                $coords[1] = ($coords[1] - $gry) / $grh;
-                $coords[2] = ($coords[2] - $grx) / $grw;
-                $coords[3] = ($coords[3] - $gry) / $grh;
-                $coords[4] /= $grw;
-                break;
+        float $grw,
+        float $grh,
+    ): ?array {
+        $pageh = $this->svgobjs[$soid]['refunitval']['page']['height'] ?? 0.0;
+        if ($isbox) {
+            $base = [
+                $this->toPoints($grw),
+                0.0,
+                0.0,
+                -$this->toPoints($grh),
+                $this->toPoints($grx),
+                $pageh - $this->toPoints($gry),
+            ];
+        } else {
+            $ratio = $this->svgUnitToPoints(1.0, $soid);
+            $base = [$ratio, 0.0, 0.0, -$ratio, 0.0, $pageh];
         }
 
-        return $coords;
+        $gmx = $gtm === null
+            ? $base
+            : $this->graph->getCtmProduct($base, [
+                $gtm[0] ?? 1.0,
+                $gtm[1] ?? 0.0,
+                $gtm[2] ?? 0.0,
+                $gtm[3] ?? 1.0,
+                $gtm[4] ?? 0.0,
+                $gtm[5] ?? 0.0,
+            ]);
+
+        if (\abs(($gmx[0] * $gmx[3]) - ($gmx[1] * $gmx[2])) <= self::SVGMINFLOATDIFF) {
+            return null;
+        }
+
+        return $gmx;
+    }
+
+    /**
+     * Returns the coordinates of a gradient in the gradient space.
+     *
+     * @param int $soid SVG object ID.
+     * @param array<float|string> $coords Gradient coordinates: x1, y1, x2, y2 for
+     *        a linear gradient, cx, cy, fx, fy, r for a radial gradient.
+     * @param int $type Gradient type: 2 linear, 3 radial.
+     * @param bool $isbox True for objectBoundingBox units.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float, 4: float} x1, y1, x2, y2
+     *         and 0 for a linear gradient, fx, fy, cx, cy, r for a radial gradient.
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     */
+    protected function getSVGGradientCoords(int $soid, array $coords, int $type, bool $isbox): array
+    {
+        $px1 = $this->getSVGGradientCoordValue($coords[0] ?? 0.0, $isbox, 'x', $soid);
+        $py1 = $this->getSVGGradientCoordValue($coords[1] ?? 0.0, $isbox, 'y', $soid);
+        $px2 = $this->getSVGGradientCoordValue($coords[2] ?? 0.0, $isbox, 'x', $soid);
+        $py2 = $this->getSVGGradientCoordValue($coords[3] ?? 0.0, $isbox, 'y', $soid);
+        if ($type !== 3) {
+            return [$px1, $py1, $px2, $py2, 0.0];
+        }
+
+        $prr = $this->getSVGGradientCoordValue($coords[4] ?? 0.0, $isbox, 'r', $soid);
+
+        return [$px2, $py2, $px1, $py1, \max(0.0, $prr)];
+    }
+
+    /**
+     * Returns one gradient coordinate in the gradient space: a fraction of the
+     * box in objectBoundingBox units, SVG user units otherwise. A percentage in
+     * SVG user units is relative to the viewport.
+     *
+     * @param float|string $raw Coordinate value.
+     * @param bool $isbox True for objectBoundingBox units.
+     * @param string $axis Axis: 'x', 'y', or 'r' for a radius.
+     * @param int $soid SVG object ID.
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     */
+    protected function getSVGGradientCoordValue(float|string $raw, bool $isbox, string $axis, int $soid): float
+    {
+        $str = \trim((string) $raw);
+        if (!\str_ends_with($str, '%')) {
+            return $isbox ? \floatval($str) : $this->svgLengthToSVGUnit($str, $soid);
+        }
+
+        $frac = \floatval(\substr($str, 0, -1)) / 100;
+        if ($isbox) {
+            return $frac;
+        }
+
+        $vpw = $this->svgobjs[$soid]['refunitval']['viewport']['width'] ?? 0.0;
+        $vph = $this->svgobjs[$soid]['refunitval']['viewport']['height'] ?? 0.0;
+        $dim = match ($axis) {
+            'x' => $vpw,
+            'y' => $vph,
+            default => \sqrt((($vpw * $vpw) + ($vph * $vph)) / 2),
+        };
+
+        return $this->unitToSVGUnit($this->toUnit($frac * $dim), $soid);
     }
 
     /**
@@ -922,27 +925,10 @@ trait Paint
             $svgobj['gradients'][$gid]['gradientUnits'] = 'objectBoundingBox';
         }
         // $attr['spreadMethod']
-        if (
-            !isset($attr['x1']) && !isset($attr['y1']) && !isset($attr['x2']) && !isset($attr['y2'])
-            || (
-                isset($attr['x1'])
-                && \substr($attr['x1'], -1) === '%'
-                || isset($attr['y1'])
-                && \substr($attr['y1'], -1) === '%'
-                || isset($attr['x2'])
-                && \substr($attr['x2'], -1) === '%'
-                || isset($attr['y2'])
-                && \substr($attr['y2'], -1) === '%'
-            )
-        ) {
-            $svgobj['gradients'][$gid]['mode'] = 'percentage';
-        } else {
-            $svgobj['gradients'][$gid]['mode'] = 'measure';
-        }
-        $px1 = $attr['x1'] ?? 0.0;
-        $py1 = $attr['y1'] ?? 0.0;
-        $px2 = $attr['x2'] ?? 100.0;
-        $py2 = $attr['y2'] ?? 0.0;
+        $px1 = $attr['x1'] ?? '0%';
+        $py1 = $attr['y1'] ?? '0%';
+        $px2 = $attr['x2'] ?? '100%';
+        $py2 = $attr['y2'] ?? '0%';
         if (isset($attr['gradientTransform'])) {
             $svgobj['gradients'][$gid]['gradientTransform'] = $this->getSVGTransformMatrix($attr['gradientTransform']);
         }
@@ -990,26 +976,11 @@ trait Paint
             $svgobj['gradients'][$gid]['gradientUnits'] = 'objectBoundingBox';
         }
         // $attr['spreadMethod']
-        if (
-            !isset($attr['cx']) && !isset($attr['cy'])
-            || (
-                isset($attr['cx'])
-                && \substr($attr['cx'], -1) === '%'
-                || isset($attr['cy'])
-                && \substr($attr['cy'], -1) === '%'
-            )
-        ) {
-            $svgobj['gradients'][$gid]['mode'] = 'percentage';
-        } elseif (isset($attr['r']) && \is_numeric($attr['r']) && $attr['r'] <= 1) {
-            $svgobj['gradients'][$gid]['mode'] = 'ratio';
-        } else {
-            $svgobj['gradients'][$gid]['mode'] = 'measure';
-        }
-        $pcx = $attr['cx'] ?? 0.5;
-        $pcy = $attr['cy'] ?? 0.5;
+        $pcx = $attr['cx'] ?? '50%';
+        $pcy = $attr['cy'] ?? '50%';
         $pfx = $attr['fx'] ?? $pcx;
         $pfy = $attr['fy'] ?? $pcy;
-        $grr = $attr['r'] ?? 0.5;
+        $grr = $attr['r'] ?? '50%';
         if (isset($attr['gradientTransform'])) {
             $svgobj['gradients'][$gid]['gradientTransform'] = $this->getSVGTransformMatrix($attr['gradientTransform']);
         }

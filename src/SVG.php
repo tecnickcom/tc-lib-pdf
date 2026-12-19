@@ -109,8 +109,7 @@ use TSVGStyle;
  *    'xref'?: string,
  *    'type': int,
  *    'gradientUnits': string,
- *    'mode': string,
- *    'coords': array<float>,
+ *    'coords': array<float|string>,
  *    'stops': array<int, array{
  *            'color': string,
  *            'exponent'?: float,

@@ -1162,7 +1162,6 @@ class SVGTest extends TestUtil
                 'xref' => '',
                 'type' => 2,
                 'gradientUnits' => 'objectBoundingBox',
-                'mode' => 'measure',
                 'coords' => [0.0, 0.0, 10.0, 0.0, 3.0],
                 'stops' => [
                     ['color' => '#000000', 'opacity' => 1.0, 'offset' => 0.0],
@@ -1174,7 +1173,6 @@ class SVGTest extends TestUtil
                 'xref' => 'base',
                 'type' => 2,
                 'gradientUnits' => 'objectBoundingBox',
-                'mode' => 'measure',
                 'coords' => [1.0, 2.0, 3.0, 4.0, 2.0],
                 'stops' => [],
                 'gradientTransform' => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
@@ -1183,8 +1181,7 @@ class SVGTest extends TestUtil
                 'xref' => '',
                 'type' => 3,
                 'gradientUnits' => 'objectBoundingBox',
-                'mode' => 'percentage',
-                'coords' => [-10.0, 150.0, 50.0, 50.0, 20.0],
+                'coords' => ['-10%', '150%', '50%', '50%', '20%'],
                 'stops' => [
                     ['color' => '#111111', 'opacity' => 1.0, 'offset' => 0.0],
                     ['color' => '#eeeeee', 'opacity' => 1.0, 'offset' => 1.0],
@@ -4065,7 +4062,6 @@ class SVGTest extends TestUtil
                 'xref' => '',
                 'type' => 2,
                 'gradientUnits' => 'objectBoundingBox',
-                'mode' => 'measure',
                 'coords' => [0.0, 0.0, 0.0, 0.0],
                 'stops' => [
                     ['color' => '#000000', 'opacity' => 1.0, 'offset' => 0.0],
@@ -4278,7 +4274,7 @@ class SVGTest extends TestUtil
             'r' => '2',
         ]);
         $svgobj71 = $obj->getSvgObj(71);
-        $this->assertSame('measure', $svgobj71['gradients']['rgm']['mode'] ?? null);
+        $this->assertSame(['2', '3', '2', '3', '2'], $svgobj71['gradients']['rgm']['coords'] ?? null);
 
         $obj->initSvgObjForHandlers(72);
         $styleNoAnchor = $base;
@@ -4338,7 +4334,6 @@ class SVGTest extends TestUtil
                 'xref' => '',
                 'type' => 2,
                 'gradientUnits' => 'objectBoundingBox',
-                'mode' => 'measure',
                 'coords' => [0.0, 0.0, 0.0, 0.0],
                 'stops' => [
                     ['color' => '#000000', 'opacity' => 1.0, 'offset' => 0.0],
