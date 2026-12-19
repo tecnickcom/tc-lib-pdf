@@ -301,10 +301,11 @@ class PageResolver
             throw new ImportCorruptedSourceException('Page is missing /MediaBox.');
         }
 
-        $cropBox = $this->resolveBox($dict['CropBox'] ?? null, $src) ?? $mediaBox;
-        $bleedBox = $this->resolveBox($dict['BleedBox'] ?? null, $src) ?? $cropBox;
-        $trimBox = $this->resolveBox($dict['TrimBox'] ?? null, $src) ?? $cropBox;
-        $artBox = $this->resolveBox($dict['ArtBox'] ?? null, $src) ?? $cropBox;
+        // The other boxes are reduced to their intersection with the MediaBox (ISO 32000-1, 14.11.2).
+        $cropBox = $this->clampToMediaBox($this->resolveBox($dict['CropBox'] ?? null, $src) ?? $mediaBox, $mediaBox);
+        $bleedBox = $this->clampToMediaBox($this->resolveBox($dict['BleedBox'] ?? null, $src) ?? $cropBox, $mediaBox);
+        $trimBox = $this->clampToMediaBox($this->resolveBox($dict['TrimBox'] ?? null, $src) ?? $cropBox, $mediaBox);
+        $artBox = $this->clampToMediaBox($this->resolveBox($dict['ArtBox'] ?? null, $src) ?? $cropBox, $mediaBox);
         $rotate = 0;
         if (isset($dict['Rotate']) && \is_numeric($dict['Rotate'])) {
             $rotate = (int) $dict['Rotate'];
@@ -390,6 +391,27 @@ class PageResolver
         ]);
 
         return [$box['llx'], $box['lly'], $box['urx'], $box['ury']];
+    }
+
+    /**
+     * Clamp a page box inside the MediaBox.
+     *
+     * @param array{0: float, 1: float, 2: float, 3: float} $box   Page box as [x0, y0, x1, y1].
+     * @param array{0: float, 1: float, 2: float, 3: float} $media MediaBox as [x0, y0, x1, y1].
+     *
+     * @phpstan-return PageBox
+     * @return array{0: float, 1: float, 2: float, 3: float}
+     */
+    private function clampToMediaBox(array $box, array $media): array
+    {
+        $clamped = Box::clampBox(['llx' => $box[0], 'lly' => $box[1], 'urx' => $box[2], 'ury' => $box[3]], [
+            'llx' => $media[0],
+            'lly' => $media[1],
+            'urx' => $media[2],
+            'ury' => $media[3],
+        ]);
+
+        return [$clamped['llx'], $clamped['lly'], $clamped['urx'], $clamped['ury']];
     }
 
     /**

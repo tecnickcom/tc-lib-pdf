@@ -1040,6 +1040,38 @@ class ImporterTest extends TestCase
     }
 
     /** @throws \Throwable */
+    public function testImportPageClampsBoxesToTheMediaBox(): void
+    {
+        $data = $this->buildTicketStubPdf('/MediaBox [0 0 420 300] /CropBox [-30 24 450 330] /ArtBox [10 -15 400 280]');
+        $expected = [
+            'CropBox' => [0.0, 24.0, 420.0, 300.0],
+            // the trim box defaults to the clamped crop box
+            'TrimBox' => [0.0, 24.0, 420.0, 300.0],
+            'ArtBox' => [10.0, 0.0, 400.0, 280.0],
+        ];
+        foreach ($expected as $box => $dims) {
+            $importer = $this->makeImporter();
+            $tpl = $importer->importPage($importer->setImportSourceData($data), 1, ['box' => $box]);
+            $this->assertSame($dims, $tpl->getMediaBox(), $box);
+            $this->assertSame([], $importer->getWarnings(), $box);
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testImportPageUsesTheMediaBoxWhenTheSelectedBoxHasNoArea(): void
+    {
+        $data = $this->buildTicketStubPdf('/MediaBox [0 0 420 300] /CropBox [450 320 520 400]');
+        $importer = $this->makeImporter();
+        $tpl = $importer->importPage($importer->setImportSourceData($data), 1);
+
+        $this->assertSame([0.0, 0.0, 420.0, 300.0], $tpl->getMediaBox());
+        $this->assertSame(
+            ['The /CropBox of the imported page 1 has no area inside the /MediaBox: the /MediaBox is used'],
+            $importer->getWarnings(),
+        );
+    }
+
+    /** @throws \Throwable */
     public function testGetSourcePageCountThrowsWhenRootDictionaryHasNoPagesEntry(): void
     {
         $importer = $this->makeImporter();

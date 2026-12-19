@@ -450,6 +450,16 @@ class Importer implements ImporterInterface
         $this->checkImportedFonts($resolved['resources'], $src, $pageNum);
 
         $box = $this->selectBox($resolved, $useBox);
+        if ($box[2] <= $box[0] || $box[3] <= $box[1]) {
+            $box = $this->selectBox($resolved, 'MediaBox');
+            $this->addWarning(
+                'The /'
+                . $useBox
+                . ' of the imported page '
+                . $pageNum
+                . ' has no area inside the /MediaBox: the /MediaBox is used',
+            );
+        }
         $rotate = $respectRotation ? $resolved['rotate'] : 0;
         $map = $this->objectMaps[$sourceId] ?? null;
         if (!$map instanceof ObjectMap) {
