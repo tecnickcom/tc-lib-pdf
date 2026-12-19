@@ -257,6 +257,7 @@ trait TextContent
      * @return string
      *
      * @throws \Com\Tecnick\Unicode\Exception
+     * @throws \Com\Tecnick\Pdf\Exception
      * @throws \Com\Tecnick\Pdf\Page\Exception
      * @throws \Com\Tecnick\Pdf\Font\Exception
      */
@@ -278,11 +279,19 @@ trait TextContent
 
         $out = '';
         if ($rotate !== 0.0) {
-            $rad = \deg2rad(-$rotate);
+            $rad = \deg2rad($rotate);
             $cos = \cos($rad);
             $sin = \sin($rad);
             $out .= $this->graph->getStartTransform();
-            $out .= $this->getOutSVGTransformation([$cos, $sin, -$sin, $cos, $posx, $posy], $soid);
+            // The glyph position is in user units, the matrix takes SVG units.
+            $out .= $this->getOutSVGTransformation([
+                $cos,
+                $sin,
+                -$sin,
+                $cos,
+                $this->unitToSVGUnit($posx, $soid),
+                $this->unitToSVGUnit($posy, $soid),
+            ], $soid);
             $posx = 0.0;
             $posy = 0.0;
         }
