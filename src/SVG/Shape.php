@@ -89,6 +89,11 @@ trait Shape
         $out = '';
 
         if ($svgobj['clipmode']) {
+            if (!$this->hasSVGPathArea($soid, $ptd)) {
+                // geometry without interior adds nothing to a clipping region
+                return '';
+            }
+
             $out .= $this->getOutSVGTransformation($tmx, $soid);
             $out .= $this->getSVGPath($soid, $ptd, 'CNZ');
             return $out;
@@ -96,11 +101,16 @@ trait Shape
 
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($tmx, $soid);
+        $paintstyle = $svgstyle;
+        if ($paintstyle['fill'] !== 'none' && $paintstyle['fill'] !== '' && !$this->hasSVGPathArea($soid, $ptd)) {
+            // geometry without interior is never filled
+            $paintstyle['fill'] = 'none';
+        }
         $obstyle = '';
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
-            $svgstyle,
+            $paintstyle,
             $prev_svgstyle,
             $posx,
             $posy,
@@ -410,11 +420,14 @@ trait Shape
         $out = '';
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        // a line has no interior and is never filled
+        $paintstyle = $svgstyle;
+        $paintstyle['fill'] = 'none';
         $obstyle = '';
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
-            $svgstyle,
+            $paintstyle,
             $prev_svgstyle,
             $posx,
             $posy,
@@ -489,19 +502,30 @@ trait Shape
         $posy = $ymin;
         $width = $xmax - $xmin;
         $height = $ymax - $ymin;
+        $hasArea = $this->hasSVGPointArea($pset);
         $out = '';
         if ($svgobj['clipmode']) {
+            if (!$hasArea) {
+                // geometry without interior adds nothing to a clipping region
+                return '';
+            }
+
             $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
             $out .= $this->graph->getPolygon($pset, 'CNZ');
             return $out;
         }
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        $paintstyle = $svgstyle;
+        if (!$hasArea) {
+            // geometry without interior is never filled
+            $paintstyle['fill'] = 'none';
+        }
         $obstyle = '';
         $out .= $this->parseSVGStyle(
             $parser,
             $soid,
-            $svgstyle,
+            $paintstyle,
             $prev_svgstyle,
             $posx,
             $posy,
@@ -554,6 +578,78 @@ trait Shape
         }
 
         return $pset;
+    }
+
+    /**
+     * Returns true when the points enclose an area, that is when at least three
+     * of them are not on one line.
+     *
+     * @param array<int, float> $pset Coordinates (x0, y0, x1, y1, ...).
+     */
+    protected function hasSVGPointArea(array $pset): bool
+    {
+        $count = \count($pset) - 1;
+        if ($count < 5) {
+            return false;
+        }
+
+        $orgx = $pset[0] ?? 0.0;
+        $orgy = $pset[1] ?? 0.0;
+        $dirx = 0.0;
+        $diry = 0.0;
+        for ($idx = 2; $idx < $count; $idx += 2) {
+            $vecx = ($pset[$idx] ?? 0.0) - $orgx;
+            $vecy = ($pset[$idx + 1] ?? 0.0) - $orgy;
+            if ($dirx === 0.0 && $diry === 0.0) {
+                // the first point away from the origin sets the direction
+                $dirx = $vecx;
+                $diry = $vecy;
+                continue;
+            }
+
+            if (\abs(($dirx * $vecy) - ($diry * $vecx)) > self::SVGMINFLOATDIFF) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns true when the path data encloses an area.
+     * The segment end points are tested first; only when they are on one line
+     * and the path has curves or arcs is the flattened path tested.
+     *
+     * @param int    $soid  ID of the current SVG object.
+     * @param string $attrd Path data.
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     */
+    protected function hasSVGPathArea(int $soid, string $attrd): bool
+    {
+        $pset = [];
+        foreach ($this->getSVGPathMarkerSegments($soid, $attrd) as $seg) {
+            $pset[] = $seg['x1'];
+            $pset[] = $seg['y1'];
+            $pset[] = $seg['x2'];
+            $pset[] = $seg['y2'];
+        }
+
+        if ($this->hasSVGPointArea($pset)) {
+            return true;
+        }
+
+        if (\preg_match('/[CcSsQqTtAa]/', $attrd) !== 1) {
+            return false;
+        }
+
+        $pset = [];
+        foreach ($this->getTextPathPointsFromPathData($soid, $attrd) ?? [] as $point) {
+            $pset[] = $point[0];
+            $pset[] = $point[1];
+        }
+
+        return $this->hasSVGPointArea($pset);
     }
 
     /**

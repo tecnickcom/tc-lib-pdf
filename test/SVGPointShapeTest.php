@@ -18,7 +18,7 @@ namespace Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * SVG point lists.
+ * SVG point lists and shapes without interior.
  *
  * @category    Library
  * @package     Pdf
@@ -278,6 +278,72 @@ class SVGPointShapeTest extends TestUtil
 
         $this->assertStringContainsString('Tj', $separated);
         $this->assertSame($separated, $packed);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function geometryWithoutInteriorProvider(): array
+    {
+        return [
+            'two-point polyline' => ['<polyline points="20,30 70,30" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'two-point polygon' => ['<polygon points="20,30 70,30" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'collinear polyline' => ['<polyline points="10,10 40,40 90,90" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'collinear polygon' => ['<polygon points="10,10 40,40 90,90" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'line' => ['<line x1="20" y1="30" x2="70" y2="80" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'straight path' => ['<path d="M10 10 L60 60" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'closed straight path' => ['<path d="M10 40 H60 Z" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'straight cubic' => ['<path d="M10 10 C20 20 40 40 60 60" stroke="#2d6a4f" fill="url(#X)"/>'],
+            'straight quadratic' => ['<path d="M10 10 Q30 30 60 60" stroke="#2d6a4f" fill="url(#X)"/>'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('geometryWithoutInteriorProvider')]
+    public function testGradientIsNotPaintedOnGeometryWithoutInterior(string $shape): void
+    {
+        $out = $this->renderOut(self::GRADIENT . \str_replace('#X', '#g', $shape));
+
+        $this->assertStringNotContainsString(' sh', $out);
+        $this->assertStringContainsString(self::GREEN_STROKE, $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('geometryWithoutInteriorProvider')]
+    public function testPatternIsNotPaintedOnGeometryWithoutInterior(string $shape): void
+    {
+        $out = $this->renderOut(self::PATTERN . \str_replace('#X', '#p', $shape));
+
+        $this->assertStringNotContainsString('/Pattern cs', $out);
+        $this->assertStringContainsString(self::GREEN_STROKE, $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('geometryWithoutInteriorProvider')]
+    public function testSolidFillIsNotPaintedOnGeometryWithoutInterior(string $shape): void
+    {
+        $out = $this->renderOut(\str_replace('url(#X)', '#f2e8cf', $shape));
+
+        $this->assertDoesNotMatchRegularExpression('/\n(?:h )?(?:f|f\*|B|B\*|b|b\*)\n/', $out);
+        $this->assertMatchesRegularExpression('/\n[sS]\n/', $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testCurveWithCollinearEndPointsKeepsItsFill(): void
+    {
+        $solid = $this->renderOut('<path d="M10 60 C30 10 50 10 70 60" fill="#f2e8cf"/>');
+        $gradient = $this->renderOut(self::GRADIENT . '<path d="M10 60 C30 10 50 10 70 60" fill="url(#g)"/>');
+
+        $this->assertMatchesRegularExpression('/\nf\n/', $solid);
+        $this->assertStringContainsString(' sh', $gradient);
     }
 
     /**

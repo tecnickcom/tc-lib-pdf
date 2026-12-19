@@ -3701,8 +3701,10 @@ class SVGTest extends TestUtil
         // path clipmode and empty-d guard
         $obj->patchSvgObj(56, ['clipmode' => true]);
         $this->assertSame('', $obj->exposeParseSVGTagSTARTpath($parser, 56, ['d' => ''], $base, $base));
-        $clipPathOut = $obj->exposeParseSVGTagSTARTpath($parser, 56, ['d' => 'M 0 0 L 2 2'], $base, $base);
+        $clipPathOut = $obj->exposeParseSVGTagSTARTpath($parser, 56, ['d' => 'M 0 0 L 2 0 L 2 2 Z'], $base, $base);
         $this->assertNotSame('', $clipPathOut);
+        // a path without interior adds nothing to a clipping region
+        $this->assertSame('', $obj->exposeParseSVGTagSTARTpath($parser, 56, ['d' => 'M 0 0 L 2 2'], $base, $base));
 
         // circle/ellipse fallback x/y and clip branches
         $circleClip = $obj->exposeParseSVGTagSTARTcircle(
@@ -7484,7 +7486,7 @@ class SVGTest extends TestUtil
         $this->assertSame($this->renderSvgPath('M0 0L10 20'), $this->renderSvgPath('M0 0L1e1 2E1'));
 
         // A sign must not be dropped: mirrored coordinates must differ.
-        $this->assertNotSame($this->renderSvgPath('M0 0L.5 .5'), $this->renderSvgPath('M0 0L-.5 -.5'));
+        $this->assertNotSame($this->renderSvgPath('M0 0L.5 .5L.5 0Z'), $this->renderSvgPath('M0 0L-.5 -.5L-.5 0Z'));
     }
 
     /**
