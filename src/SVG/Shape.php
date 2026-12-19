@@ -472,9 +472,9 @@ trait Shape
             return '';
         }
         $xmin = self::SVGMAXVAL;
-        $xmax = 0.0;
+        $xmax = -self::SVGMAXVAL;
         $ymin = self::SVGMAXVAL;
-        $ymax = 0.0;
+        $ymax = -self::SVGMAXVAL;
         foreach ($pset as $key => $val) {
             if (($key % 2) === 0) {
                 $xmin = \min($xmin, $val);

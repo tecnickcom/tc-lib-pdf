@@ -283,6 +283,29 @@ class SVGPointShapeTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testGradientBoxOfShapesWithNegativeCoordinates(): void
+    {
+        $viewBox = '-100 -100 100 100';
+        $rect = $this->renderOut(
+            self::GRADIENT . '<rect x="-90" y="-90" width="80" height="80" fill="url(#g)"/>',
+            $viewBox,
+        );
+        $polygon = $this->renderOut(
+            self::GRADIENT . '<polygon points="-90,-90 -10,-90 -10,-10 -90,-10" fill="url(#g)"/>',
+            $viewBox,
+        );
+        $path = $this->renderOut(self::GRADIENT . '<path d="M-90,-90 H-10 V-10 H-90 Z" fill="url(#g)"/>', $viewBox);
+
+        $box = [];
+        $this->assertSame(1, \preg_match('/\n([^\n]+ cm)\n\/Sh\d+ sh/', $rect, $box));
+        $matrix = "\n" . ($box[1] ?? '') . "\n";
+        $this->assertStringContainsString($matrix, $polygon);
+        $this->assertStringContainsString($matrix, $path);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testTextPathOnAPathWithPackedArcFlags(): void
     {
         $text = '<text font-size="6" fill="#2d6a4f"><textPath href="#arc">Ring road stops</textPath></text>';
