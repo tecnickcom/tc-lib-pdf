@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Com\Tecnick\Pdf\Import;
 
+use Com\Tecnick\Pdf\Page\Box;
+
 /**
  * Com\Tecnick\Pdf\Import\PageResolver
  *
@@ -380,12 +382,14 @@ class PageResolver
             return null;
         }
 
-        return [
-            \is_numeric($vals[0]) ? (float) $vals[0] : 0.0,
-            \is_numeric($vals[1]) ? (float) $vals[1] : 0.0,
-            \is_numeric($vals[2]) ? (float) $vals[2] : 0.0,
-            \is_numeric($vals[3]) ? (float) $vals[3] : 0.0,
-        ];
+        $box = Box::orderBoxCorners([
+            'llx' => \is_numeric($vals[0]) ? (float) $vals[0] : 0.0,
+            'lly' => \is_numeric($vals[1]) ? (float) $vals[1] : 0.0,
+            'urx' => \is_numeric($vals[2]) ? (float) $vals[2] : 0.0,
+            'ury' => \is_numeric($vals[3]) ? (float) $vals[3] : 0.0,
+        ]);
+
+        return [$box['llx'], $box['lly'], $box['urx'], $box['ury']];
     }
 
     /**

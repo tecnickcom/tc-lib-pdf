@@ -1018,6 +1018,28 @@ class ImporterTest extends TestCase
     }
 
     /** @throws \Throwable */
+    public function testImportPageNormalizesReversedBoxCorners(): void
+    {
+        $data = $this->buildTicketStubPdf('/MediaBox [420 300 0 0] /CropBox [390 276 30 24] /TrimBox [396 18 24 282]');
+        foreach ([
+            'MediaBox' => [0.0, 0.0, 420.0, 300.0],
+            'CropBox' => [30.0, 24.0, 390.0, 276.0],
+            'TrimBox' => [
+                24.0,
+                18.0,
+                396.0,
+                282.0,
+            ],
+        ] as $box => $expected) {
+            $importer = $this->makeImporter();
+            $tpl = $importer->importPage($importer->setImportSourceData($data), 1, ['box' => $box]);
+            $this->assertSame($expected, $tpl->getMediaBox(), $box);
+            $this->assertSame($expected[2] - $expected[0], $tpl->getWidth(), $box);
+            $this->assertSame($expected[3] - $expected[1], $tpl->getHeight(), $box);
+        }
+    }
+
+    /** @throws \Throwable */
     public function testGetSourcePageCountThrowsWhenRootDictionaryHasNoPagesEntry(): void
     {
         $importer = $this->makeImporter();
