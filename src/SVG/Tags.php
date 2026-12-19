@@ -684,12 +684,20 @@ trait Tags
             $svgstyle['display'] = 'none';
         }
 
-        $visibility = $svgstyle['visibility'];
-        $display = $svgstyle['display'];
-        $this->svgobjs[$soid]['textmode']['invisible'] =
-            $visibility === 'hidden' || $visibility === 'collapse' || $display === 'none';
+        $this->svgobjs[$soid]['textmode']['invisible'] = $this->isSVGStyleInvisible($svgstyle);
 
         return [$svgstyle, $prev_svgstyle, $tmx];
+    }
+
+    /**
+     * Returns true when an element with the given computed style paints nothing.
+     *
+     * @param TSVGStyle $svgstyle Computed SVG style.
+     */
+    protected function isSVGStyleInvisible(array $svgstyle): bool
+    {
+        $visibility = $svgstyle['visibility'];
+        return $visibility === 'hidden' || $visibility === 'collapse' || $svgstyle['display'] === 'none';
     }
 
     /**

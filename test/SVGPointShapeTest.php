@@ -106,6 +106,19 @@ class SVGPointShapeTest extends TestUtil
     }
 
     /**
+     * Count the graphics state save and restore operators.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function countGraphicStates(string $out): array
+    {
+        return [
+            (int) \preg_match_all('/(?<![A-Za-z0-9])q(?![A-Za-z0-9])/', $out),
+            (int) \preg_match_all('/(?<![A-Za-z0-9])Q(?![A-Za-z0-9])/', $out),
+        ];
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testTwoPointPolylineIsStroked(): void
@@ -380,6 +393,46 @@ class SVGPointShapeTest extends TestUtil
 
         $this->assertGreaterThan(1, \substr_count($separated, 'Tj'));
         $this->assertSame($separated, $packed);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testHiddenTspanKeepsTheRestOfItsText(): void
+    {
+        [$out, $warnings] =
+            $this->render('<text x="10" y="50" font-size="8" fill="#2d6a4f">Alpha<tspan visibility="hidden">Beta</tspan>'
+            . 'Gamma</text>');
+        $visible = $this->renderOut(
+            '<text x="10" y="50" font-size="8" fill="#2d6a4f">Alpha<tspan>Beta</tspan>Gamma</text>',
+        );
+
+        $this->assertStringContainsString('(Alpha)', $out);
+        $this->assertStringNotContainsString('(Beta)', $out);
+        $gamma = [];
+        $this->assertSame(1, \preg_match('/[0-9.]+ [0-9.]+ Td \(Gamma\) Tj/', $visible, $gamma));
+        $this->assertStringContainsString($gamma[0] ?? '', $out);
+        $this->assertSame([], $warnings);
+        [$open, $close] = $this->countGraphicStates($out);
+        $this->assertSame($open, $close);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testHiddenTextKeepsTheStyleOfTheFollowingText(): void
+    {
+        $out = $this->renderOut(
+            '<g fill="#2d6a4f"><text x="10" y="30" font-size="8">Depot<tspan display="none">Yard</tspan>'
+            . '</text><text x="10" y="60" font-size="8">Terminal</text></g>',
+        );
+
+        $pos = \strpos($out, '(Terminal)');
+        $this->assertIsInt($pos);
+        $colors = [];
+        \preg_match_all('/[0-9.]+ [0-9.]+ [0-9.]+ rg/', \substr($out, 0, $pos), $colors);
+        $fills = $colors[0] ?? [];
+        $this->assertSame(self::GREEN_FILL, \end($fills));
     }
 
     /**

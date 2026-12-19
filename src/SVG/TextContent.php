@@ -354,6 +354,7 @@ trait TextContent
             $svgobj['text'] = '';
             if (!$svgobj['defsmode']) {
                 \array_pop($svgobj['styles']);
+                $this->restoreSVGTextVisibility($svgobj);
             }
 
             return '';
@@ -431,9 +432,24 @@ trait TextContent
 
         if (!$svgobj['defsmode']) {
             \array_pop($svgobj['styles']);
+            $this->restoreSVGTextVisibility($svgobj);
         }
 
         return $out;
+    }
+
+    /**
+     * Set the visibility of the text that follows a closed text element from
+     * the style of its parent.
+     *
+     * @param TSVGObj $svgobj SVG object.
+     */
+    protected function restoreSVGTextVisibility(array &$svgobj): void
+    {
+        $parent = \end($svgobj['styles']);
+        if (\is_array($parent)) {
+            $svgobj['textmode']['invisible'] = $this->isSVGStyleInvisible($parent);
+        }
     }
 
     /**
@@ -673,28 +689,34 @@ trait TextContent
             $svgobj['text'] = '';
         }
 
-        $out .= $this->flushSVGNestedText($svgobj);
-
-        if ($svgobj['textmode']['invisible']) {
-            return $out;
-        }
-
         $this->normalizeSVGStyleArray($svgstyle);
         $this->normalizeSVGStyleArray($prev_svgstyle);
         /** @var TSVGStyle $svgstyle */
         /** @var TSVGStyle $prev_svgstyle */
 
+        // The pending text belongs to the parent element and takes its visibility.
+        $invisible = $svgobj['textmode']['invisible'];
+        $svgobj['textmode']['invisible'] = $this->isSVGStyleInvisible($prev_svgstyle);
+        $out .= $this->flushSVGNestedText($svgobj);
+        $svgobj['textmode']['invisible'] = $invisible;
+
+        // An invisible text still takes its place in the style stack and in the
+        // text layout, so that its end tag restores the parent state.
         \array_push($svgobj['styles'], $svgstyle);
         [$posx, $posy] = $this->getSVGTextStartPosition($svgobj, $attr, $soid, $is_tspan);
         $svgstyle['text-color'] = $svgstyle['fill'];
         $svgobj['text'] = '';
         $this->setSVGTextMode($svgobj, $attr, $svgstyle, $soid, $is_tspan);
         $this->setSVGTextModeLists($svgobj, $attr, $soid);
+        $svgobj['x'] = $posx;
+        $svgobj['y'] = $posy;
+        if ($invisible) {
+            return $out;
+        }
+
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
         $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, 1, 1);
-        $svgobj['x'] = $posx;
-        $svgobj['y'] = $posy;
         return $out;
     }
 
