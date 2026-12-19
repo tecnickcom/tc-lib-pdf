@@ -512,7 +512,8 @@ trait Shape
             [$pset, 'CNZ'],
         );
         if ($obstyle !== '') {
-            $out .= $this->graph->getPolygon($pset, $obstyle);
+            $mode = $isPolyline ? $obstyle : $this->graph->getModeWithClose($obstyle);
+            $out .= $this->graph->getPolygon($pset, $mode);
         }
 
         $segments = $this->getSVGPolylineSegments($pset, !$isPolyline);

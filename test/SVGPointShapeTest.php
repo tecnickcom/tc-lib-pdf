@@ -119,6 +119,19 @@ class SVGPointShapeTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testTwoPointPolygonIsStrokedAsAClosedOutline(): void
+    {
+        $out = $this->renderOut('<polygon points="20,60 70,60" stroke="#bc4749" fill="none"/>');
+
+        $this->assertStringContainsString(
+            "15.000000 796.889764 m\n52.500000 796.889764 l\n15.000000 796.889764 l\ns\n",
+            $out,
+        );
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testTwoPointPolylineDrawsTheSegmentAndBothMarkers(): void
     {
         $out = $this->renderOut(
@@ -130,6 +143,81 @@ class SVGPointShapeTest extends TestUtil
 
         $this->assertStringContainsString("15.000000 819.389764 m\n52.500000 819.389764 l\nS\n", $out);
         $this->assertSame(2, \substr_count($out, self::RED_FILL));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testStrokedPolygonIsClosedAndPolylineIsNot(): void
+    {
+        $points = '20,60 70,60 45,20';
+        $polygon = $this->renderOut('<polygon points="' . $points . '" stroke="#bc4749" fill="none"/>');
+        $polyline = $this->renderOut('<polyline points="' . $points . '" stroke="#bc4749" fill="none"/>');
+
+        $this->assertMatchesRegularExpression('/ l\ns\nQ/', $polygon);
+        $this->assertMatchesRegularExpression('/ l\nS\nQ/', $polyline);
+        $this->assertDoesNotMatchRegularExpression('/\ns\n/', $polyline);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testStrokedPentagonIsClosed(): void
+    {
+        $out = $this->renderOut('<polygon points="50,10 90,40 75,90 25,90 10,40" stroke="#2d6a4f" fill="none"/>');
+
+        $this->assertMatchesRegularExpression('/37\.500000 834\.389764 l\ns\nQ/', $out);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function filledAndStrokedPolygonProvider(): array
+    {
+        return [
+            'nonzero' => ['nonzero', "h f\n"],
+            'evenodd' => ['evenodd', "h f*\n"],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('filledAndStrokedPolygonProvider')]
+    public function testFilledAndStrokedPolygonFillsThenClosesTheStroke(string $rule, string $fill): void
+    {
+        $out = $this->renderOut(
+            '<polygon points="20,60 70,60 45,20" stroke="#bc4749" fill="#f2e8cf" fill-rule="' . $rule . '"/>',
+        );
+
+        $fillpos = \strpos($out, $fill);
+        $this->assertIsInt($fillpos);
+        $this->assertMatchesRegularExpression('/ l\ns\nQ/', \substr($out, $fillpos));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testFilledPolygonAndPolylineWithoutStrokeAreFilled(): void
+    {
+        foreach (['polygon', 'polyline'] as $tag) {
+            $out = $this->renderOut('<' . $tag . ' points="20,60 70,60 45,20" fill="#f2e8cf"/>');
+
+            $this->assertMatchesRegularExpression('/ l\nh? ?f\n/', $out, $tag);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testPolylineReturningToItsStartStaysOpen(): void
+    {
+        $out = $this->renderOut(
+            '<polyline points="20,20 80,20 80,80 20,20" stroke="#2d6a4f" stroke-width="8" fill="none"/>',
+        );
+
+        $this->assertMatchesRegularExpression('/ l\nS\nQ/', $out);
+        $this->assertDoesNotMatchRegularExpression('/\ns\n/', $out);
     }
 
     /**
