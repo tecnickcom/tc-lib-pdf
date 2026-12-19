@@ -1041,13 +1041,21 @@ trait Paint
         }
         $svgobj = &$this->getSVGObjRef($soid);
 
-        $offset = isset($attr['offset']) ? $this->svgUnitToUnit($attr['offset'], $soid) : 0.0;
+        // A number or a percentage, clamped to [0, 1] and not below the previous stop.
+        $rawoffset = \trim($attr['offset'] ?? '0');
+        $offset = \str_ends_with($rawoffset, '%') ? \floatval(\substr($rawoffset, 0, -1)) / 100 : \floatval($rawoffset);
+        $offset = \max(0.0, \min(1.0, $offset));
         // Normalize stop colors to hex RGB so all gradient stops share one color
         // space; an unparseable value falls back to the initial value of stop-color.
         $colobj = $this->color->tryGetColorObj($svgstyle['stop-color']);
         $stop_color = $colobj === null ? '#000000' : $colobj->getRgbHexColor();
         $opacity = \max(0.0, \min(1.0, \floatval($svgstyle['stop-opacity'])));
         $gid = $svgobj['gradientid'];
+        $prevstops = $svgobj['gradients'][$gid]['stops'] ?? [];
+        $prevstop = \end($prevstops);
+        if (\is_array($prevstop) && isset($prevstop['offset'])) {
+            $offset = \max($offset, $prevstop['offset']);
+        }
 
         $svgobj['gradients'][$gid]['stops'][] = [
             'offset' => $offset,

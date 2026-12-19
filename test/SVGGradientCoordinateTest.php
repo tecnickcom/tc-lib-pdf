@@ -15,8 +15,10 @@
 
 namespace Test;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 /**
- * SVG gradient vectors.
+ * SVG gradient vectors and stop offsets.
  *
  * @category    Library
  * @package     Pdf
@@ -88,5 +90,51 @@ class SVGGradientCoordinateTest extends TestUtil
         );
 
         $this->assertStringContainsString('/Coords [0.000000 0.500000 1.000000 0.500000]', $raw);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function stopOffsetProvider(): array
+    {
+        return [
+            'number in mm' => ['0.5', 'mm'],
+            'number in pt' => ['0.5', 'pt'],
+            'number in in' => ['0.5', 'in'],
+            'percentage in mm' => ['50%', 'mm'],
+            'percentage in pt' => ['50%', 'pt'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('stopOffsetProvider')]
+    public function testStopOffsetDoesNotDependOnTheDocumentUnit(string $offset, string $unit): void
+    {
+        $raw = $this->render(
+            '<linearGradient id="g"><stop offset="0" stop-color="#2d6a4f"/>'
+            . '<stop offset="'
+            . $offset
+            . '" stop-color="#f2e8cf"/>'
+            . '<stop offset="1" stop-color="#1d3557"/></linearGradient>',
+            $unit,
+        );
+
+        $this->assertStringContainsString('/Bounds [0.500000]', $raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testStopOffsetsAreClampedAndNotDecreasing(): void
+    {
+        $raw = $this->render(
+            '<linearGradient id="g"><stop offset="0" stop-color="#2d6a4f"/>'
+            . '<stop offset="0.6" stop-color="#f2e8cf"/><stop offset="0.3" stop-color="#bc4749"/>'
+            . '<stop offset="120%" stop-color="#1d3557"/></linearGradient>',
+        );
+
+        $this->assertStringContainsString('/Bounds [0.600000 0.600000]', $raw);
     }
 }
