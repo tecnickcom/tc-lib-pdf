@@ -18,7 +18,8 @@ namespace Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * SVG point lists, shapes without interior and clipping rules.
+ * SVG point lists, shapes without interior, empty clipping regions and
+ * clipping rules.
  *
  * @category    Library
  * @package     Pdf
@@ -396,6 +397,103 @@ class SVGPointShapeTest extends TestUtil
     }
 
     /**
+     * @return array<string, array{0: string}>
+     */
+    public static function emptyClipPathProvider(): array
+    {
+        return [
+            'no children' => [''],
+            'line' => ['<line x1="0" y1="0" x2="100" y2="100"/>'],
+            'two-point polyline' => ['<polyline points="0,0 100,100"/>'],
+            'collinear polygon' => ['<polygon points="0,0 50,50 100,100"/>'],
+            'straight path' => ['<path d="M0 0 L100 100"/>'],
+            'circle without radius' => ['<circle cx="50" cy="50" r="0"/>'],
+            'ellipse without radius' => ['<ellipse cx="50" cy="50" rx="0" ry="30"/>'],
+            'rect without width' => ['<rect x="10" y="10" width="0" height="80"/>'],
+            'hidden rect' => ['<rect x="0" y="0" width="100" height="100" display="none"/>'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('emptyClipPathProvider')]
+    public function testElementWithAnEmptyClipRegionIsNotPainted(string $children): void
+    {
+        [$out, $warnings] = $this->render(
+            '<defs><clipPath id="c">'
+            . $children
+            . '</clipPath></defs>'
+            . '<rect x="10" y="10" width="80" height="80" fill="#bc4749" clip-path="url(#c)"/>'
+            . '<rect x="20" y="20" width="10" height="10" fill="#2d6a4f"/>',
+        );
+
+        $this->assertStringNotContainsString(self::RED_FILL, $out);
+        $this->assertStringContainsString(self::GREEN_FILL, $out);
+        $this->assertSame([], $this->filterWarnings($warnings, 'clipPath'));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('emptyClipPathProvider')]
+    public function testGroupWithAnEmptyClipRegionIsNotPainted(string $children): void
+    {
+        [$out, $warnings] = $this->render(
+            '<defs><clipPath id="c">'
+            . $children
+            . '</clipPath></defs>'
+            . '<g clip-path="url(#c)"><rect x="10" y="10" width="80" height="80" fill="#bc4749"/>'
+            . '<circle cx="50" cy="50" r="20" stroke="#bc4749" fill="none"/></g>'
+            . '<rect x="20" y="20" width="10" height="10" fill="#2d6a4f"/>',
+        );
+
+        $this->assertStringNotContainsString(self::RED_FILL, $out);
+        $this->assertStringNotContainsString(self::RED_STROKE, $out);
+        $this->assertStringContainsString(self::GREEN_FILL, $out);
+        $this->assertSame([], $this->filterWarnings($warnings, 'clipPath'));
+        [$open, $close] = $this->countGraphicStates($out);
+        $this->assertSame($open, $close);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTextWithAnEmptyClipRegionIsNotPainted(): void
+    {
+        [$out, $warnings] = $this->render(
+            '<defs><clipPath id="c"><line x1="0" y1="0" x2="100" y2="100"/></clipPath></defs>'
+            . '<text x="10" y="30" font-size="8" fill="#bc4749" clip-path="url(#c)">Closed</text>'
+            . '<text x="10" y="60" font-size="8" fill="#2d6a4f">Open</text>',
+        );
+
+        $this->assertStringNotContainsString('(Closed)', $out);
+        $this->assertStringContainsString('(Open)', $out);
+        $this->assertSame([], $warnings);
+        [$open, $close] = $this->countGraphicStates($out);
+        $this->assertSame($open, $close);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTspanWithAnEmptyClipRegionHidesOnlyItsText(): void
+    {
+        [$out, $warnings] = $this->render(
+            '<defs><clipPath id="c"/></defs>'
+            . '<text x="10" y="30" font-size="8" fill="#2d6a4f">North<tspan clip-path="url(#c)"'
+            . ' fill="#bc4749">Quay</tspan>South</text>',
+        );
+
+        $this->assertStringContainsString('(North)', $out);
+        $this->assertStringContainsString('(South)', $out);
+        $this->assertStringNotContainsString('(Quay)', $out);
+        $this->assertSame([], $warnings);
+        [$open, $close] = $this->countGraphicStates($out);
+        $this->assertSame($open, $close);
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testHiddenTspanKeepsTheRestOfItsText(): void
@@ -433,6 +531,22 @@ class SVGPointShapeTest extends TestUtil
         \preg_match_all('/[0-9.]+ [0-9.]+ [0-9.]+ rg/', \substr($out, 0, $pos), $colors);
         $fills = $colors[0] ?? [];
         $this->assertSame(self::GREEN_FILL, \end($fills));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testClipPathWithAZeroAreaShapeAndARectClipsToTheRect(): void
+    {
+        [$out, $warnings] = $this->render(
+            '<defs><clipPath id="c"><line x1="0" y1="0" x2="100" y2="100"/>'
+            . '<rect x="10" y="10" width="30" height="30"/></clipPath></defs>'
+            . '<rect x="0" y="0" width="100" height="100" fill="#bc4749" clip-path="url(#c)"/>',
+        );
+
+        $this->assertStringContainsString(self::RED_FILL, $out);
+        $this->assertSame(2, \substr_count($out, "\nW n\n"));
+        $this->assertSame([], $warnings);
     }
 
     /**

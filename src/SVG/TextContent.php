@@ -714,10 +714,17 @@ trait TextContent
             return $out;
         }
 
-        $out .= $this->graph->getStartTransform();
-        $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
-        $out .= $this->parseSVGStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, 1, 1);
-        return $out;
+        $head = $this->graph->getStartTransform();
+        $head .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
+        $head .= $this->parseSVGContainerStyle($parser, $soid, $svgstyle, $prev_svgstyle, $posx, $posy, 1, 1);
+        if ($svgobj['textmode']['invisible']) {
+            // An empty clipping region hides the text: the end tag of an invisible
+            // text closes no transformation.
+            $this->graph->getStopTransform();
+            $head = '';
+        }
+
+        return $out . $head;
     }
 
     /**

@@ -630,6 +630,17 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
     ];
 
     /**
+     * SVG tags that contribute geometry to a clipping path but are not replayed
+     * as clipping geometry.
+     *
+     * @var array<int, string>
+     */
+    protected const SVGCLIPUNSUPPORTEDTAGS = [
+        'text',
+        'use',
+    ];
+
+    /**
      * Default unit of measure for SVG (px = pixels).
      *
      * @var string
@@ -1102,6 +1113,11 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      * @var array<int, TSVGObj>
      */
     protected array $svgobjs = [];
+
+    /**
+     * Number of elements left unpainted because their clipping region is empty.
+     */
+    protected int $svgemptyclips = 0;
 
     /**
      * State of the nested SVG image chain of the current addSVG() call: active source

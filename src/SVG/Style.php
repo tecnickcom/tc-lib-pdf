@@ -811,7 +811,14 @@ trait Style
             $clipref = $this->getSVGClipPathRef($svgstyle['clip-path']);
             if ($clipref !== '') {
                 if (isset($svgobj['clippaths'][$clipref])) {
-                    $out .= $this->parseSVGStyleClipPath($parser, $soid, $svgobj['clippaths'][$clipref]);
+                    $clipout = $this->parseSVGStyleClipPath($parser, $soid, $svgobj['clippaths'][$clipref]);
+                    if ($clipout === null) {
+                        // an empty clipping region clips the element away
+                        ++$this->svgemptyclips;
+                        return '';
+                    }
+
+                    $out .= $clipout;
                 } else {
                     $this->addWarning(
                         'SVG: the clip-path reference "#'

@@ -446,7 +446,7 @@ class TestableSVG extends \Com\Tecnick\Pdf\Tcpdf
      * @phpstan-param array<string, TSVGAttribs> $clippaths
      * @throws \Throwable
      */
-    public function exposeParseSVGStyleClipPath(\XMLParser $parser, int $soid, array $clippaths = []): string
+    public function exposeParseSVGStyleClipPath(\XMLParser $parser, int $soid, array $clippaths = []): ?string
     {
         return $this->parseSVGStyleClipPath($parser, $soid, $clippaths);
     }
