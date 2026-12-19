@@ -174,6 +174,11 @@ trait Shape
         $height = isset($attr['height']) ? $this->svgUnitToUnit($attr['height'], $soid) : 0.0;
         $prx = isset($attr['rx']) ? $this->svgUnitToUnit($attr['rx'], $soid) : 0.0;
         $pry = isset($attr['ry']) ? $this->svgUnitToUnit($attr['ry'], $soid) : $prx;
+        if ($width <= 0.0 || $height <= 0.0) {
+            // a rectangle without area is not rendered
+            return '';
+        }
+
         $out = '';
         if ($svgobj['clipmode']) {
             $out .= $this->getOutSVGTransformation($svgstyle['transfmatrix'], $soid);
@@ -253,6 +258,11 @@ trait Shape
         } else {
             $cty = 0.0;
         }
+        if ($crr <= 0.0) {
+            // a circle without area is not rendered
+            return '';
+        }
+
         $posx = $ctx - $crr;
         $posy = $cty - $crr;
         $width = 2 * $crr;
@@ -336,6 +346,11 @@ trait Shape
         } else {
             $ecy = 0.0;
         }
+        if ($erx <= 0.0 || $ery <= 0.0) {
+            // an ellipse without area is not rendered
+            return '';
+        }
+
         $posx = $ecx - $erx;
         $posy = $ecy - $ery;
         $width = 2 * $erx;

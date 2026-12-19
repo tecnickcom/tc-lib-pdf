@@ -381,4 +381,29 @@ class SVGPointShapeTest extends TestUtil
         $this->assertGreaterThan(1, \substr_count($separated, 'Tj'));
         $this->assertSame($separated, $packed);
     }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function zeroSizeShapeProvider(): array
+    {
+        return [
+            'rect without width' => ['<rect x="20" y="10" width="0" height="80"/>'],
+            'rect without height' => ['<rect x="20" y="10" width="60" height="0"/>'],
+            'circle without radius' => ['<circle cx="50" cy="50" r="0" stroke-linecap="round"/>'],
+            'ellipse without radius' => ['<ellipse cx="50" cy="50" rx="0" ry="30"/>'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('zeroSizeShapeProvider')]
+    public function testShapeWithoutSizeIsNotPainted(string $shape): void
+    {
+        $out = $this->renderOut(\str_replace('/>', ' stroke="#bc4749" stroke-width="6" fill="#bc4749"/>', $shape));
+
+        $this->assertStringNotContainsString(self::RED_STROKE, $out);
+        $this->assertStringNotContainsString(self::RED_FILL, $out);
+    }
 }
