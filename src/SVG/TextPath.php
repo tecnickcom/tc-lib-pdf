@@ -125,17 +125,10 @@ trait TextPath
         }
 
         if ($defName === 'polyline' || $defName === 'polygon') {
-            $attrPoints = $defAttr['points'] ?? '';
-            $points = \preg_split('/[\,\t\n\x0B\f\r ]+/s', \trim($attrPoints), -1, \PREG_SPLIT_NO_EMPTY);
-            if (!\is_array($points) || \count($points) < 4) {
-                return null;
-            }
+            $pset = $this->getSVGPointList($defAttr['points'] ?? '', $soid);
             $ptlist = [];
-            for ($idx = 0; ($idx + 1) < \count($points); $idx += 2) {
-                $ptlist[] = [
-                    $this->svgUnitToUnit($points[$idx] ?? '0', $soid),
-                    $this->svgUnitToUnit($points[$idx + 1] ?? '0', $soid),
-                ];
+            for ($idx = 0; ($idx + 1) < \count($pset); $idx += 2) {
+                $ptlist[] = [$pset[$idx] ?? 0.0, $pset[$idx + 1] ?? 0.0];
             }
             if ($defName === 'polygon') {
                 $firstPoint = $ptlist[0] ?? [0.0, 0.0];

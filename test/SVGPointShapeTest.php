@@ -1,0 +1,194 @@
+<?php
+
+/**
+ * SVGPointShapeTest.php
+ *
+ * @category    Library
+ * @package     Pdf
+ * @author      Nicola Asuni <info@tecnick.com>
+ * @copyright   2002-2026 Nicola Asuni - Tecnick.com LTD
+ * @license     https://www.gnu.org/copyleft/lesser.html GNU-LGPL v3 (see LICENSE)
+ * @link        https://github.com/tecnickcom/tc-lib-pdf
+ *
+ * This file is part of tc-lib-pdf software library.
+ */
+
+namespace Test;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/**
+ * SVG point lists.
+ *
+ * @category    Library
+ * @package     Pdf
+ * @author      Nicola Asuni <info@tecnick.com>
+ * @copyright   2002-2026 Nicola Asuni - Tecnick.com LTD
+ * @license     https://www.gnu.org/copyleft/lesser.html GNU-LGPL v3 (see LICENSE)
+ * @link        https://github.com/tecnickcom/tc-lib-pdf
+ */
+class SVGPointShapeTest extends TestUtil
+{
+    /** Fill color operator of #2d6a4f. */
+    private const GREEN_FILL = '0.176471 0.415686 0.309804 rg';
+
+    /** Stroke color operator of #2d6a4f. */
+    private const GREEN_STROKE = '0.176471 0.415686 0.309804 RG';
+
+    /** Fill color operator of #bc4749. */
+    private const RED_FILL = '0.737255 0.278431 0.286275 rg';
+
+    /** Stroke color operator of #bc4749. */
+    private const RED_STROKE = '0.737255 0.278431 0.286275 RG';
+
+    /** Linear gradient with the id "g". */
+    private const GRADIENT =
+        '<defs><linearGradient id="g"><stop offset="0" stop-color="#2d6a4f"/>'
+            . '<stop offset="1" stop-color="#f2e8cf"/></linearGradient></defs>';
+
+    /** Tiling pattern with the id "p". */
+    private const PATTERN =
+        '<defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">'
+            . '<rect width="5" height="5" fill="#bc4749"/></pattern></defs>';
+
+    public static function setUpBeforeClass(): void
+    {
+        self::setUpFontsPath();
+    }
+
+    /**
+     * Render an SVG body on a 100 mm square and return the content stream and
+     * the warnings.
+     *
+     * @return array{0: string, 1: array<int, string>}
+     *
+     * @throws \Throwable
+     */
+    private function render(string $body, string $viewBox = '0 0 100 100'): array
+    {
+        $pdf = new \Com\Tecnick\Pdf\Tcpdf('mm', true, false, false);
+        $this->initFont($pdf);
+        $pdf->addPage();
+        $svg =
+            '@<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="'
+            . $viewBox
+            . '">'
+            . $body
+            . '</svg>';
+        $out = $pdf->getSetSVG($pdf->addSVG($svg, 0, 0, 100, 100, 297));
+
+        return [$out, \array_values($pdf->getWarnings())];
+    }
+
+    /**
+     * Render an SVG body and return the content stream only.
+     *
+     * @throws \Throwable
+     */
+    private function renderOut(string $body, string $viewBox = '0 0 100 100'): string
+    {
+        return $this->render($body, $viewBox)[0];
+    }
+
+    /**
+     * Return the warnings that contain a text.
+     *
+     * @param array<int, string> $warnings
+     *
+     * @return array<int, string>
+     */
+    private function filterWarnings(array $warnings, string $needle): array
+    {
+        return \array_values(\array_filter($warnings, static fn(string $warning): bool => \str_contains(
+            $warning,
+            $needle,
+        )));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTwoPointPolylineIsStroked(): void
+    {
+        $out = $this->renderOut('<polyline points="20,30 70,30" stroke="#2d6a4f" fill="none"/>');
+
+        $this->assertStringContainsString(self::GREEN_STROKE, $out);
+        $this->assertStringContainsString("15.000000 819.389764 m\n52.500000 819.389764 l\nS\n", $out);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTwoPointPolylineDrawsTheSegmentAndBothMarkers(): void
+    {
+        $out = $this->renderOut(
+            '<defs><marker id="stop" markerWidth="4" markerHeight="4" refX="2" refY="2">'
+            . '<circle cx="2" cy="2" r="2" fill="#bc4749"/></marker></defs>'
+            . '<polyline points="20,30 70,30" stroke="#2d6a4f" fill="none"'
+            . ' marker-start="url(#stop)" marker-end="url(#stop)"/>',
+        );
+
+        $this->assertStringContainsString("15.000000 819.389764 m\n52.500000 819.389764 l\nS\n", $out);
+        $this->assertSame(2, \substr_count($out, self::RED_FILL));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testOddCoordinateListDropsTheLastCoordinate(): void
+    {
+        [$odd, $warnings] = $this->render('<polyline points="20,30 70,30 90" stroke="#2d6a4f" fill="none"/>');
+        $even = $this->renderOut('<polyline points="20,30 70,30" stroke="#2d6a4f" fill="none"/>');
+
+        $this->assertSame($even, $odd);
+        $this->assertCount(1, $this->filterWarnings($warnings, 'odd number of coordinates'));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testOddCoordinateListOfOnePointDrawsNothing(): void
+    {
+        $out = $this->renderOut('<polyline points="20,30 70" stroke="#2d6a4f" fill="none"/>');
+
+        $this->assertStringNotContainsString(self::GREEN_STROKE, $out);
+        $this->assertStringNotContainsString(" m\n", $out);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function packedPointListProvider(): array
+    {
+        return [
+            'sign separators' => ['10-20 60-20', '10,-20 60,-20'],
+            'exponents' => ['1.5e1,20 6e1,20', '15,20 60,20'],
+            'decimal separators' => ['.5.5 9.5.5', '0.5,0.5 9.5,0.5'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('packedPointListProvider')]
+    public function testPackedPointListMatchesTheSeparatedList(string $packed, string $separated): void
+    {
+        $this->assertSame(
+            $this->renderOut('<polyline points="' . $separated . '" stroke="#2d6a4f" fill="none"/>'),
+            $this->renderOut('<polyline points="' . $packed . '" stroke="#2d6a4f" fill="none"/>'),
+        );
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTextPathOnAPackedPolylineMatchesTheSeparatedList(): void
+    {
+        $text = '<text font-size="6" fill="#2d6a4f"><textPath href="#route">Harbour line</textPath></text>';
+        $packed = $this->renderOut('<defs><polyline id="route" points="10.5.5 90.5.5 90.5 80"/></defs>' . $text);
+        $separated = $this->renderOut('<defs><polyline id="route" points="10.5,0.5 90.5,0.5 90.5,80"/></defs>' . $text);
+
+        $this->assertStringContainsString('Tj', $separated);
+        $this->assertSame($separated, $packed);
+    }
+}

@@ -467,28 +467,23 @@ trait Shape
         if ($svgobj['textmode']['invisible']) {
             return '';
         }
-        $attrpoints = isset($attr['points']) && $attr['points'] !== '' ? \trim($attr['points']) : '0 0';
-        // note that point may use a complex syntax not covered here
-        $points = \preg_split('/[\,\t\n\x0B\f\r ]+/s', $attrpoints);
-        if (!\is_array($points) || \count($points) < 4) {
+        $pset = $this->getSVGPointList($attr['points'] ?? '', $soid);
+        if ($pset === []) {
             return '';
         }
-        $pset = [];
         $xmin = self::SVGMAXVAL;
         $xmax = 0.0;
         $ymin = self::SVGMAXVAL;
         $ymax = 0.0;
-        foreach ($points as $key => $val) {
-            $pset[$key] = $this->svgUnitToUnit($val, $soid);
+        foreach ($pset as $key => $val) {
             if (($key % 2) === 0) {
-                // X coordinate
-                $xmin = \min($xmin, $pset[$key]);
-                $xmax = \max($xmax, $pset[$key]);
-            } else {
-                // Y coordinate
-                $ymin = \min($ymin, $pset[$key]);
-                $ymax = \max($ymax, $pset[$key]);
+                $xmin = \min($xmin, $val);
+                $xmax = \max($xmax, $val);
+                continue;
             }
+
+            $ymin = \min($ymin, $val);
+            $ymax = \max($ymax, $val);
         }
         $posx = $xmin;
         $posy = $ymin;
@@ -525,6 +520,39 @@ trait Shape
 
         $out .= $this->graph->getStopTransform();
         return $out;
+    }
+
+    /**
+     * Parse the points attribute of a polyline or polygon.
+     * An odd last coordinate is dropped (SVG 2, 10.6).
+     *
+     * @param string $points Value of the points attribute.
+     * @param int    $soid   ID of the current SVG object.
+     *
+     * @return list<float> Coordinates (x0, y0, x1, y1, ...), empty for fewer than two points.
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     */
+    protected function getSVGPointList(string $points, int $soid): array
+    {
+        $nums = [];
+        \preg_match_all(self::SVGNUMREGEX, $points, $nums);
+        $vals = $nums[0] ?? [];
+        if ((\count($vals) % 2) === 1) {
+            \array_pop($vals);
+            $this->addWarning('SVG: a polyline or polygon with an odd number of coordinates drops the last one');
+        }
+
+        if (\count($vals) < 4) {
+            return [];
+        }
+
+        $pset = [];
+        foreach ($vals as $val) {
+            $pset[] = $this->svgUnitToUnit($val, $soid);
+        }
+
+        return $pset;
     }
 
     /**
