@@ -661,6 +661,112 @@ trait Shape
     }
 
     /**
+     * Returns true when the end points of the path segments are not all on one
+     * line, in SVG user units. The scan stops at the first point off the line.
+     *
+     * @param string $attrd Path data.
+     */
+    protected function hasSVGPathEndPointArea(string $attrd): bool
+    {
+        // current point, subpath start, origin, direction, point count
+        $st = [
+            'x' => 0.0,
+            'y' => 0.0,
+            'sx' => 0.0,
+            'sy' => 0.0,
+            'ox' => 0.0,
+            'oy' => 0.0,
+            'dx' => 0.0,
+            'dy' => 0.0,
+            'n' => 0,
+        ];
+        $offset = 0;
+        $path = [];
+        while (\preg_match(self::SVGPATHCMDREGEX, $attrd, $path, \PREG_OFFSET_CAPTURE, $offset) === 1) {
+            $whole = $path[0] ?? ['', $offset];
+            $offset = \max($offset + 1, $whole[1] + \strlen($whole[0]));
+            $cmd = $path[1][0] ?? '';
+            $upper = \strtoupper($cmd);
+            $rel = $cmd !== $upper;
+            $step = match ($upper) {
+                'H', 'V' => 1,
+                'M', 'L', 'T' => 2,
+                'S', 'Q' => 4,
+                'C' => 6,
+                'A' => 7,
+                default => 0,
+            };
+            if ($step === 0) {
+                // closepath returns to the start of the subpath
+                if ($this->addSVGAreaPoint($st, $st['sx'], $st['sy'])) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            $params = $this->getSVGPathParams($cmd, $path[2][0] ?? '');
+            $nparams = \count($params) - ($step - 1);
+            for ($idx = 0; $idx < $nparams; $idx += $step) {
+                $last = $idx + $step - 1;
+                // H and V keep the other coordinate of the current point
+                $endx = $upper === 'H' ? \floatval($params[$last] ?? '0') : \floatval($params[$last - 1] ?? '0');
+                $endy = \floatval($params[$last] ?? '0');
+                if ($upper === 'H') {
+                    $endy = $rel ? 0.0 : $st['y'];
+                } elseif ($upper === 'V') {
+                    $endx = $rel ? 0.0 : $st['x'];
+                }
+
+                if ($rel) {
+                    $endx += $st['x'];
+                    $endy += $st['y'];
+                }
+
+                if ($upper === 'M' && $idx === 0) {
+                    $st['sx'] = $endx;
+                    $st['sy'] = $endy;
+                }
+
+                if ($this->addSVGAreaPoint($st, $endx, $endy)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Move the scan of hasSVGPathEndPointArea() to a point and return true when
+     * the point is off the line of the previous ones.
+     *
+     * @param array{x: float, y: float, sx: float, sy: float, ox: float, oy: float, dx: float, dy: float, n: int} $st
+     *        Scan state.
+     */
+    protected function addSVGAreaPoint(array &$st, float $ptx, float $pty): bool
+    {
+        $st['x'] = $ptx;
+        $st['y'] = $pty;
+        if (++$st['n'] === 1) {
+            $st['ox'] = $ptx;
+            $st['oy'] = $pty;
+            return false;
+        }
+
+        $vecx = $ptx - $st['ox'];
+        $vecy = $pty - $st['oy'];
+        if ($st['dx'] === 0.0 && $st['dy'] === 0.0) {
+            // the first point away from the origin sets the direction
+            $st['dx'] = $vecx;
+            $st['dy'] = $vecy;
+            return false;
+        }
+
+        return \abs(($st['dx'] * $vecy) - ($st['dy'] * $vecx)) > self::SVGMINFLOATDIFF;
+    }
+
+    /**
      * Returns true when the path data encloses an area.
      * The segment end points are tested first; only when they are on one line
      * and the path has curves or arcs is the flattened path tested.
@@ -672,15 +778,7 @@ trait Shape
      */
     protected function hasSVGPathArea(int $soid, string $attrd): bool
     {
-        $pset = [];
-        foreach ($this->getSVGPathMarkerSegments($soid, $attrd) as $seg) {
-            $pset[] = $seg['x1'];
-            $pset[] = $seg['y1'];
-            $pset[] = $seg['x2'];
-            $pset[] = $seg['y2'];
-        }
-
-        if ($this->hasSVGPointArea($pset)) {
+        if ($this->hasSVGPathEndPointArea($attrd)) {
             return true;
         }
 

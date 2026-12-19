@@ -349,6 +349,33 @@ class SVGPointShapeTest extends TestUtil
     }
 
     /**
+     * @return array<string, array{0: string, 1: bool}>
+     */
+    public static function pathAreaProvider(): array
+    {
+        return [
+            'relative square' => ['m10 10 h40 v40 z', true],
+            'absolute square' => ['M10 10 H50 V50 H10 Z', true],
+            'vertical back and forth' => ['M10 10 v40 V10 Z', false],
+            'relative line pairs' => ['m10 10 20 20 20 20', false],
+            'relative bend' => ['m10 10 20 20 20 -20', true],
+            'second subpath with area' => ['M10 10 L60 60 Z M70 10 l10 0 0 10 z', true],
+            'arc end points on a line' => ['M10 50 A20 20 0 0 1 50 50', true],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('pathAreaProvider')]
+    public function testPathFillFollowsItsArea(string $pathd, bool $filled): void
+    {
+        $out = $this->renderOut('<path d="' . $pathd . '" fill="#f2e8cf" stroke="#2d6a4f"/>');
+
+        $this->assertSame($filled, \preg_match('/\n(?:h )?(?:f|f\*|B|B\*|b|b\*)\n/', $out) === 1);
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testCurveWithCollinearEndPointsKeepsItsFill(): void
