@@ -89,7 +89,7 @@ trait Shape
         $out = '';
 
         if ($svgobj['clipmode']) {
-            if (!$this->hasSVGPathArea($soid, $ptd)) {
+            if (!$this->hasSVGPathArea($ptd)) {
                 // geometry without interior adds nothing to a clipping region
                 return '';
             }
@@ -102,7 +102,7 @@ trait Shape
         $out .= $this->graph->getStartTransform();
         $out .= $this->getOutSVGTransformation($tmx, $soid);
         $paintstyle = $svgstyle;
-        if ($paintstyle['fill'] !== 'none' && $paintstyle['fill'] !== '' && !$this->hasSVGPathArea($soid, $ptd)) {
+        if ($paintstyle['fill'] !== 'none' && $paintstyle['fill'] !== '' && !$this->hasSVGPathArea($ptd)) {
             // geometry without interior is never filled
             $paintstyle['fill'] = 'none';
         }
@@ -661,19 +661,26 @@ trait Shape
     }
 
     /**
-     * Returns true when the end points of the path segments are not all on one
-     * line, in SVG user units. The scan stops at the first point off the line.
+     * Returns true when a subpath of the path data encloses an area, that is
+     * when its points are not all on one line. The points of a subpath are its
+     * end points and the control points of its curves: a Bezier curve lies on a
+     * line when all its control points do. An arc with radii bends off the line
+     * between its end points. The scan stops at the first subpath with area.
      *
      * @param string $attrd Path data.
      */
-    protected function hasSVGPathEndPointArea(string $attrd): bool
+    protected function hasSVGPathArea(string $attrd): bool
     {
-        // current point, subpath start, origin, direction, point count
+        // current point, subpath start, last control point and its curve type,
+        // subpath origin, direction and point count
         $st = [
             'x' => 0.0,
             'y' => 0.0,
             'sx' => 0.0,
             'sy' => 0.0,
+            'cx' => 0.0,
+            'cy' => 0.0,
+            'ct' => '',
             'ox' => 0.0,
             'oy' => 0.0,
             'dx' => 0.0,
@@ -687,7 +694,6 @@ trait Shape
             $offset = \max($offset + 1, $whole[1] + \strlen($whole[0]));
             $cmd = $path[1][0] ?? '';
             $upper = \strtoupper($cmd);
-            $rel = $cmd !== $upper;
             $step = match ($upper) {
                 'H', 'V' => 1,
                 'M', 'L', 'T' => 2,
@@ -697,38 +703,16 @@ trait Shape
                 default => 0,
             };
             if ($step === 0) {
-                // closepath returns to the start of the subpath
-                if ($this->addSVGAreaPoint($st, $st['sx'], $st['sy'])) {
-                    return true;
-                }
-
+                // closepath: the next subpath starts at the start of this one
+                $this->startSVGAreaSubpath($st, $st['sx'], $st['sy']);
                 continue;
             }
 
-            $params = $this->getSVGPathParams($cmd, $path[2][0] ?? '');
+            $params = \array_map(\floatval(...), $this->getSVGPathParams($cmd, $path[2][0] ?? ''));
             $nparams = \count($params) - ($step - 1);
             for ($idx = 0; $idx < $nparams; $idx += $step) {
-                $last = $idx + $step - 1;
-                // H and V keep the other coordinate of the current point
-                $endx = $upper === 'H' ? \floatval($params[$last] ?? '0') : \floatval($params[$last - 1] ?? '0');
-                $endy = \floatval($params[$last] ?? '0');
-                if ($upper === 'H') {
-                    $endy = $rel ? 0.0 : $st['y'];
-                } elseif ($upper === 'V') {
-                    $endx = $rel ? 0.0 : $st['x'];
-                }
-
-                if ($rel) {
-                    $endx += $st['x'];
-                    $endy += $st['y'];
-                }
-
-                if ($upper === 'M' && $idx === 0) {
-                    $st['sx'] = $endx;
-                    $st['sy'] = $endy;
-                }
-
-                if ($this->addSVGAreaPoint($st, $endx, $endy)) {
+                $seg = \array_slice($params, $idx, $step);
+                if ($this->addSVGAreaSegment($st, $upper, $cmd !== $upper, $seg, $idx === 0)) {
                     return true;
                 }
             }
@@ -738,16 +722,113 @@ trait Shape
     }
 
     /**
-     * Move the scan of hasSVGPathEndPointArea() to a point and return true when
-     * the point is off the line of the previous ones.
+     * Add one path segment to the scan of hasSVGPathArea() and return true when
+     * its subpath encloses an area.
      *
-     * @param array{x: float, y: float, sx: float, sy: float, ox: float, oy: float, dx: float, dy: float, n: int} $st
+     * @param array{x: float, y: float, sx: float, sy: float, cx: float, cy: float, ct: string, ox: float, oy: float, dx: float, dy: float, n: int} $st
      *        Scan state.
+     * @param string $upper Upper case path command.
+     * @param bool $rel True for a relative command.
+     * @param array<int, float> $seg Segment parameters.
+     * @param bool $first True for the first segment of the command.
      */
-    protected function addSVGAreaPoint(array &$st, float $ptx, float $pty): bool
+    protected function addSVGAreaSegment(array &$st, string $upper, bool $rel, array $seg, bool $first): bool
+    {
+        $bsx = $rel ? $st['x'] : 0.0;
+        $bsy = $rel ? $st['y'] : 0.0;
+        $last = \count($seg) - 1;
+        $endx = $bsx + ($seg[$last - 1] ?? 0.0);
+        $endy = $bsy + ($seg[$last] ?? 0.0);
+        if ($upper === 'H') {
+            $endx = $bsx + ($seg[0] ?? 0.0);
+            $endy = $st['y'];
+        } elseif ($upper === 'V') {
+            $endx = $st['x'];
+            $endy = $bsy + ($seg[0] ?? 0.0);
+        }
+
+        // reflection of the last control point for the smooth curves
+        $refx = (2 * $st['x']) - $st['cx'];
+        $refy = (2 * $st['y']) - $st['cy'];
+        $ctrl = match ($upper) {
+            'C' => [$bsx + ($seg[0] ?? 0.0), $bsy + ($seg[1] ?? 0.0), $bsx + ($seg[2] ?? 0.0), $bsy + ($seg[3] ?? 0.0)],
+            'S' => $st['ct'] === 'C'
+                ? [$refx, $refy, $bsx + ($seg[0] ?? 0.0), $bsy + ($seg[1] ?? 0.0)]
+                : [$st['x'], $st['y'], $bsx + ($seg[0] ?? 0.0), $bsy + ($seg[1] ?? 0.0)],
+            'Q' => [$bsx + ($seg[0] ?? 0.0), $bsy + ($seg[1] ?? 0.0)],
+            'T' => $st['ct'] === 'Q' ? [$refx, $refy] : [$st['x'], $st['y']],
+            default => [],
+        };
+
+        if ($upper === 'M' && $first) {
+            $this->startSVGAreaSubpath($st, $endx, $endy);
+            return false;
+        }
+
+        if (
+            $upper === 'A'
+            && ($seg[0] ?? 0.0) !== 0.0
+            && ($seg[1] ?? 0.0) !== 0.0
+            && ($endx !== $st['x'] || $endy !== $st['y'])
+        ) {
+            return true;
+        }
+
+        $ctrl[] = $endx;
+        $ctrl[] = $endy;
+        $npts = \count($ctrl) - 1;
+        for ($pdx = 0; $pdx < $npts; $pdx += 2) {
+            if ($this->addSVGAreaPoint($st, $ctrl[$pdx] ?? 0.0, $ctrl[$pdx + 1] ?? 0.0)) {
+                return true;
+            }
+        }
+
+        $st['ct'] = match ($upper) {
+            'C', 'S' => 'C',
+            'Q', 'T' => 'Q',
+            default => '',
+        };
+        $st['cx'] = $npts > 2 ? $ctrl[$npts - 3] ?? 0.0 : $endx;
+        $st['cy'] = $npts > 2 ? $ctrl[$npts - 2] ?? 0.0 : $endy;
+        $st['x'] = $endx;
+        $st['y'] = $endy;
+
+        return false;
+    }
+
+    /**
+     * Start a new subpath in the scan of hasSVGPathArea().
+     *
+     * @param array{x: float, y: float, sx: float, sy: float, cx: float, cy: float, ct: string, ox: float, oy: float, dx: float, dy: float, n: int} $st
+     *        Scan state.
+     * @param float $ptx Start point abscissa.
+     * @param float $pty Start point ordinate.
+     */
+    protected function startSVGAreaSubpath(array &$st, float $ptx, float $pty): void
     {
         $st['x'] = $ptx;
         $st['y'] = $pty;
+        $st['sx'] = $ptx;
+        $st['sy'] = $pty;
+        $st['ct'] = '';
+        $st['ox'] = $ptx;
+        $st['oy'] = $pty;
+        $st['dx'] = 0.0;
+        $st['dy'] = 0.0;
+        $st['n'] = 1;
+    }
+
+    /**
+     * Add a point to the current subpath in the scan of hasSVGPathArea() and
+     * return true when it is off the line of the previous points.
+     *
+     * @param array{x: float, y: float, sx: float, sy: float, cx: float, cy: float, ct: string, ox: float, oy: float, dx: float, dy: float, n: int} $st
+     *        Scan state.
+     * @param float $ptx Point abscissa.
+     * @param float $pty Point ordinate.
+     */
+    protected function addSVGAreaPoint(array &$st, float $ptx, float $pty): bool
+    {
         if (++$st['n'] === 1) {
             $st['ox'] = $ptx;
             $st['oy'] = $pty;
@@ -764,35 +845,6 @@ trait Shape
         }
 
         return \abs(($st['dx'] * $vecy) - ($st['dy'] * $vecx)) > self::SVGMINFLOATDIFF;
-    }
-
-    /**
-     * Returns true when the path data encloses an area.
-     * The segment end points are tested first; only when they are on one line
-     * and the path has curves or arcs is the flattened path tested.
-     *
-     * @param int    $soid  ID of the current SVG object.
-     * @param string $attrd Path data.
-     *
-     * @throws \Com\Tecnick\Pdf\Exception
-     */
-    protected function hasSVGPathArea(int $soid, string $attrd): bool
-    {
-        if ($this->hasSVGPathEndPointArea($attrd)) {
-            return true;
-        }
-
-        if (\preg_match('/[CcSsQqTtAa]/', $attrd) !== 1) {
-            return false;
-        }
-
-        $pset = [];
-        foreach ($this->getTextPathPointsFromPathData($soid, $attrd) ?? [] as $point) {
-            $pset[] = $point[0];
-            $pset[] = $point[1];
-        }
-
-        return $this->hasSVGPointArea($pset);
     }
 
     /**

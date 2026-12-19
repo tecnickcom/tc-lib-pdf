@@ -361,6 +361,15 @@ class SVGPointShapeTest extends TestUtil
             'relative bend' => ['m10 10 20 20 20 -20', true],
             'second subpath with area' => ['M10 10 L60 60 Z M70 10 l10 0 0 10 z', true],
             'arc end points on a line' => ['M10 50 A20 20 0 0 1 50 50', true],
+            'arc without radius' => ['M10 50 A0 20 0 0 1 50 50', false],
+            'two flat subpaths' => ['M10 10 L90 10 M10 50 L90 50', false],
+            'flat subpaths after closepath' => ['M10 10 L90 10 Z L10 50 Z', false],
+            'subpath after closepath with area' => ['M10 10 L90 10 Z L50 50 l10 0', true],
+            'cubic with controls on its line' => ['M10 10 C20 20 30 30 40 40', false],
+            'cubic with a control off its line' => ['M10 10 C20 20 30 10 40 40', true],
+            'smooth cubic reflecting off the line' => ['M10 10 C10 20 20 30 30 30 S50 50 60 60', true],
+            'smooth quadratic on its line' => ['M10 10 Q20 20 30 30 T50 50', false],
+            'smooth quadratic reflecting off the line' => ['M10 10 Q20 0 30 30 T70 30', true],
         ];
     }
 
