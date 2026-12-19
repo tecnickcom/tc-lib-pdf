@@ -178,8 +178,7 @@ trait Shape
         $posy = isset($attr['y']) ? $this->svgUnitToUnit($attr['y'], $soid) : 0.0;
         $width = isset($attr['width']) ? $this->svgUnitToUnit($attr['width'], $soid) : 0.0;
         $height = isset($attr['height']) ? $this->svgUnitToUnit($attr['height'], $soid) : 0.0;
-        $prx = isset($attr['rx']) ? $this->svgUnitToUnit($attr['rx'], $soid) : 0.0;
-        $pry = isset($attr['ry']) ? $this->svgUnitToUnit($attr['ry'], $soid) : $prx;
+        [$prx, $pry] = $this->getSVGAutoRadii($attr, $soid);
         if ($width <= 0.0 || $height <= 0.0) {
             // a rectangle without area is not rendered
             return '';
@@ -359,8 +358,7 @@ trait Shape
         if ($svgobj['textmode']['invisible']) {
             return '';
         }
-        $erx = isset($attr['rx']) ? $this->svgUnitToUnit($attr['rx'], $soid) : 0.0;
-        $ery = isset($attr['ry']) ? $this->svgUnitToUnit($attr['ry'], $soid) : 0.0;
+        [$erx, $ery] = $this->getSVGAutoRadii($attr, $soid);
         if (isset($attr['cx'])) {
             $ecx = $this->svgUnitToUnit($attr['cx'], $soid);
         } elseif (isset($attr['x'])) {
@@ -654,6 +652,27 @@ trait Shape
         }
 
         return $pset;
+    }
+
+    /**
+     * Returns the rx and ry radii of a rect or an ellipse. A missing or 'auto'
+     * radius takes the value of the other one; both missing are zero.
+     *
+     * @param TSVGAttributes $attr SVG attributes.
+     * @param int $soid ID of the current SVG object.
+     *
+     * @return array{0: float, 1: float}
+     *
+     * @throws \Com\Tecnick\Pdf\Exception
+     */
+    protected function getSVGAutoRadii(array $attr, int $soid): array
+    {
+        $rawrx = \trim($attr['rx'] ?? 'auto');
+        $rawry = \trim($attr['ry'] ?? 'auto');
+        $radx = $rawrx === 'auto' || $rawrx === '' ? null : $this->svgUnitToUnit($rawrx, $soid);
+        $rady = $rawry === 'auto' || $rawry === '' ? null : $this->svgUnitToUnit($rawry, $soid);
+
+        return [$radx ?? $rady ?? 0.0, $rady ?? $radx ?? 0.0];
     }
 
     /**

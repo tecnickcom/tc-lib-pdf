@@ -785,4 +785,41 @@ class SVGPointShapeTest extends TestUtil
         $this->assertStringNotContainsString(self::GREEN_STROKE, $out);
         $this->assertStringNotContainsString(self::RED_FILL, $out);
     }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function autoRadiusProvider(): array
+    {
+        return [
+            'ellipse with rx only' => ['<ellipse cx="50" cy="50" rx="30"/>'],
+            'ellipse with ry only' => ['<ellipse cx="50" cy="50" ry="30"/>'],
+            'ellipse with rx auto' => ['<ellipse cx="50" cy="50" rx="auto" ry="30"/>'],
+            'rect with rx auto' => ['<rect x="20" y="20" width="60" height="60" rx="auto" ry="10"/>'],
+        ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[DataProvider('autoRadiusProvider')]
+    public function testMissingOrAutoRadiusTakesTheOtherRadius(string $shape): void
+    {
+        $out = $this->renderOut(\str_replace('/>', ' fill="#bc4749"/>', $shape));
+
+        $this->assertStringContainsString(self::RED_FILL, $out);
+        // rounded outlines are drawn with Bezier curves
+        $this->assertGreaterThanOrEqual(4, \preg_match_all('/ c\n/', $out));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testEllipseWithOneRadiusIsACircle(): void
+    {
+        $one = $this->renderOut('<ellipse cx="50" cy="50" rx="30" fill="#bc4749"/>');
+        $two = $this->renderOut('<ellipse cx="50" cy="50" rx="30" ry="30" fill="#bc4749"/>');
+
+        $this->assertSame($two, $one);
+    }
 }
