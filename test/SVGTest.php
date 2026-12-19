@@ -15,6 +15,7 @@
 
 namespace Test;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
 /**
@@ -7750,8 +7751,41 @@ class SVGTest extends TestUtil
         // The rect takes the fill of the group.
         $this->assertSame(2, \substr_count($out, "1.000000 0.000000 0.000000 rg\n"));
 
-        // The tspan keeps the font size of the text element.
-        $this->assertSame(2, \substr_count($out, '/F1 4.500000 Tf'));
+        // The tspan keeps the font size of the text element (4.5 px).
+        $this->assertSame(2, \substr_count($out, '/F1 3.375000 Tf'));
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function svgFontSizeProvider(): array
+    {
+        return [
+            'number' => ['16'],
+            'pixels' => ['16px'],
+            'points' => ['12pt'],
+        ];
+    }
+
+    /**
+     * A font size without unit is in SVG user units (px).
+     *
+     * @throws \Throwable
+     */
+    #[DataProvider('svgFontSizeProvider')]
+    public function testSvgFontSizeWithoutUnitIsInPixels(string $size): void
+    {
+        $obj = $this->getTestObject();
+        $page = $this->initFontAndPage($obj);
+        $svg =
+            '@<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
+            . '<text x="5" y="50" font-size="'
+            . $size
+            . '">Ab</text></svg>';
+
+        $out = $obj->getSetSVG($obj->addSVG($svg, 0, 0, 100, 100, $page['height']));
+
+        $this->assertStringContainsString('/F1 12.000000 Tf', $out);
     }
 
     /**

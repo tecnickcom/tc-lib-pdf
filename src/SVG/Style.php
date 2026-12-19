@@ -478,7 +478,7 @@ trait Style
         $ref['font']['size'] = $parent['font-size-val'];
         $ref['font']['xheight'] = $parent['font-size-val'] / 2;
         $ref['font']['zerowidth'] = $parent['font-size-val'] / 3;
-        $svgstyle['font-size-val'] = $this->getFontValuePoints($svgstyle['font-size'], $ref);
+        $svgstyle['font-size-val'] = $this->getFontValuePoints($svgstyle['font-size'], $ref, self::SVGUNIT);
 
         $svgstyle['font-mode'] = '';
         $svgstyle['font-mode'] .= $this->getTAFontWeight($svgstyle['font-weight']);
