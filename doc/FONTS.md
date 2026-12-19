@@ -48,7 +48,11 @@ php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php
 
 The build requires only PHP and Composer (no `make` or POSIX shell), so it also runs on Windows.
 
-Generated fonts are kept in `vendor/tecnickcom/tc-lib-pdf-font/target/fonts/` and are not regenerated unless explicitly rebuilt.
+Generated fonts are kept in `vendor/tecnickcom/tc-lib-pdf-font/target/fonts/`. The script rebuilds them only when that directory is missing, incomplete or built from another version of `tc-lib-pdf-font` or of its dependencies, which happens when Composer installs or updates those packages; otherwise it exits without downloading or converting anything. To force a rebuild, add `--force`:
+
+```bash
+php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php --force
+```
 
 A missing asset directory is reported as `unable to read file: helvetica.json` when the first page is written.
 

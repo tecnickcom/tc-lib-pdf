@@ -32,7 +32,7 @@ Requires:  php-composer(%{c_vendor}/tc-lib-color) >= 3.2.5
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-image) < 4.0.0
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-image) >= 3.16.2
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) < 5.0.0
-Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) >= 4.13.2
+Requires:  php-composer(%{c_vendor}/tc-lib-pdf-font) >= 4.14.0
 Requires:  php-composer(%{c_vendor}/tc-lib-file) < 4.0.0
 Requires:  php-composer(%{c_vendor}/tc-lib-file) >= 3.9.18
 Requires:  php-composer(%{c_vendor}/tc-lib-pdf-encrypt) < 3.0.0
