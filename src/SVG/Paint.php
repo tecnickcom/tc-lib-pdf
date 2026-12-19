@@ -259,12 +259,7 @@ trait Paint
         switch ($mode) {
             case 'percentage':
                 foreach ($coords as $key => $val) {
-                    $coords[$key] = \intval($val) / 100;
-                    if ($val < 0) {
-                        $coords[$key] = 0;
-                    } elseif ($val > 1) {
-                        $coords[$key] = 1;
-                    }
+                    $coords[$key] = \max(0.0, \min(1.0, \floatval($val) / 100));
                 }
                 break;
             case 'measure':

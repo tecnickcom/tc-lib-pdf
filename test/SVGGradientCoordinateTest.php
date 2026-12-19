@@ -67,6 +67,19 @@ class SVGGradientCoordinateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testGradientPercentagesKeepTheirValue(): void
+    {
+        $raw = $this->render(
+            '<linearGradient id="g" x1="25%" y1="0%" x2="62.5%" y2="0%">'
+            . '<stop offset="0" stop-color="#2d6a4f"/><stop offset="1" stop-color="#f2c14e"/></linearGradient>',
+        );
+
+        $this->assertStringContainsString('/Coords [0.250000 0.000000 0.625000 0.000000]', $raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testUserSpaceGradientSpansItsVector(): void
     {
         $raw = $this->render(
