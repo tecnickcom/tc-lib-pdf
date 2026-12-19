@@ -805,6 +805,42 @@ $pdf->addTextCell(
 );
 
 // ---------------------------------------------------------------------------
+// Page 12 - point_shape_regressions.svg (full-page portrait)
+//
+// Sheet covering point lists and degenerate geometry: polylines and polygons of
+// two points, closed polygon outlines, open polylines that return to their
+// start, odd and packed coordinate lists, fills on shapes without interior,
+// clipping regions without area, the evenodd clip rule, gradient boxes at
+// negative coordinates, text paths with packed arc flags, hidden text spans and
+// shapes without size.
+//
+// The dark line of each case must run along the middle of its pale band, and
+// no red mark may show.
+// ---------------------------------------------------------------------------
+
+$page12 = $pdf->addPage();
+$pdf->setBookmark(
+    name: 'point_shape_regressions.svg',
+    link: '',
+    level: 0,
+    page: -1,
+    posx: 0,
+    posy: 0,
+    fstyle: 'B',
+    color: 'green',
+);
+
+$svg12a = $pdf->addSVG(
+    img: $svgdir . '/point_shape_regressions.svg',
+    posx: 0,
+    posy: 0,
+    width: $page12['width'],
+    height: $page12['height'],
+    pageheight: $page12['height'],
+);
+$pdf->page->addContent($pdf->getSetSVG(soid: $svg12a));
+
+// ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
 

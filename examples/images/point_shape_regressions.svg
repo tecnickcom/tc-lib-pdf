@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="210mm"
+     height="297mm"
+     viewBox="0 0 210 297"
+     version="1.1">
+  <title>SVG Point Shape, Empty Clip and Clip Rule Regression Showcase</title>
+  <desc>A small transit map drawn with point lists, shapes without interior,
+        empty clipping regions and clipping rules. Where a pale band is drawn,
+        the dark line on it comes from the case under test and must run along
+        the middle of the band, with no band left uncovered. Where a red mark is
+        drawn, it must stay hidden.</desc>
+
+  <defs>
+    <marker id="station" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5">
+      <circle cx="3" cy="3" r="2" fill="#ffffff" stroke="#2d6a4f" stroke-width="1"/>
+    </marker>
+    <linearGradient id="dusk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#bc4749"/>
+      <stop offset="1" stop-color="#f2c14e"/>
+    </linearGradient>
+    <linearGradient id="tide" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2d6a4f"/>
+      <stop offset="0.5" stop-color="#f2e8cf"/>
+      <stop offset="1" stop-color="#1d3557"/>
+    </linearGradient>
+
+    <!-- Clipping regions without area. -->
+    <clipPath id="closed-none"/>
+    <clipPath id="closed-line"><line x1="0" y1="0" x2="210" y2="297"/></clipPath>
+    <clipPath id="closed-pair"><polyline points="0,297 210,0"/></clipPath>
+    <clipPath id="closed-dot"><circle cx="40" cy="200" r="0"/></clipPath>
+    <clipPath id="closed-hidden"><rect x="0" y="0" width="210" height="297" display="none"/></clipPath>
+    <clipPath id="closed-flat"><rect x="0" y="0" width="210" height="0"/></clipPath>
+
+    <!-- Clipping regions with a hole, under the evenodd rule. -->
+    <clipPath id="tile-own">
+      <path d="M140,188 h22 v22 h-22 z M146,194 h10 v10 h-10 z" clip-rule="evenodd"/>
+    </clipPath>
+    <clipPath id="tile-inherited" clip-rule="evenodd">
+      <path d="M170,188 h22 v22 h-22 z M176,194 h10 v10 h-10 z"/>
+    </clipPath>
+
+    <!-- Text paths: the same arc, written out and with packed arc flags. -->
+    <path id="arc-plain" d="M114,250 a18,18 0 0 1 36,0"/>
+    <path id="arc-packed" d="M156,250a18,18 0 0136,0"/>
+  </defs>
+
+  <rect x="0" y="0" width="210" height="297" fill="#ffffff"/>
+  <rect x="6" y="6" width="198" height="285" fill="none" stroke="#2d6a4f" stroke-width="0.6"/>
+
+  <text x="12" y="16" font-family="Helvetica" font-size="6" fill="#2d6a4f">SVG point shapes, empty clips and clip rules</text>
+  <text x="12" y="22" font-family="Helvetica" font-size="3.4" fill="#52796f">The dark line must run along the middle of each pale band. No red may show.</text>
+  <line x1="12" y1="25" x2="198" y2="25" stroke="#2d6a4f" stroke-width="0.4"/>
+
+  <!-- 1. A route segment of two points, with a station at both ends. -->
+  <text x="12" y="34" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">1. two-point polyline with stations</text>
+  <path d="M20,50 L92,50" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+  <circle cx="20" cy="50" r="3.2" fill="#d8e6dd"/>
+  <circle cx="92" cy="50" r="3.2" fill="#d8e6dd"/>
+  <polyline points="20,50 92,50" fill="none" stroke="#2d6a4f" stroke-width="0.6"
+            marker-start="url(#station)" marker-end="url(#station)"/>
+
+  <!-- 2. A polygon of two points: the segment there and back. -->
+  <text x="108" y="34" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">2. two-point polygon</text>
+  <path d="M116,42 L188,60 Z" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+  <polygon points="116,42 188,60" fill="none" stroke="#2d6a4f" stroke-width="0.6"/>
+
+  <!-- 3. Polygons are closed: every side is stroked, with and without a fill. -->
+  <text x="12" y="71" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">3. closed polygon outlines</text>
+  <path d="M20,98 L36,76 L52,98 Z" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+  <polygon points="20,98 36,76 52,98" fill="none" stroke="#2d6a4f" stroke-width="0.6"/>
+  <path d="M62,86 L74,76 L88,82 L86,97 L66,98 Z" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+  <polygon points="62,86 74,76 88,82 86,97 66,98" fill="#f2e8cf" stroke="#2d6a4f" stroke-width="0.6"/>
+
+  <!-- 4. A polyline back to its start keeps open ends; the polygon joins them. -->
+  <text x="108" y="71" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">4. open and closed corners</text>
+  <polyline points="120,96 136,78 152,96 120,96" fill="none" stroke="#bc4749" stroke-width="4"/>
+  <path d="M120,96 L136,78 L152,96 L120,96" fill="none" stroke="#2d6a4f" stroke-width="4"/>
+  <path d="M160,96 L176,78 L192,96 Z" fill="none" stroke="#bc4749" stroke-width="4"/>
+  <polygon points="160,96 176,78 192,96" fill="none" stroke="#2d6a4f" stroke-width="4"/>
+
+  <!-- 5. An odd coordinate list: the last coordinate is dropped. -->
+  <text x="12" y="108" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">5. odd coordinate list</text>
+  <path d="M20,130 L44,116 L68,130 L92,116" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+  <polyline points="20,130 44,116 68,130 92,116 99" fill="none" stroke="#2d6a4f" stroke-width="0.6"/>
+
+  <!-- 6. Packed numbers: signs as separators, exponents, decimal points. -->
+  <text x="108" y="108" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">6. packed point lists</text>
+  <g transform="translate(116,134)">
+    <path d="M0,-4 L20,-18 L40,-6 L60,-20 L76,-10" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+    <polyline points="0-4 20-18 4e1-6 6.0e+1-2e1 76-10" fill="none" stroke="#2d6a4f" stroke-width="0.6"/>
+  </g>
+  <g transform="translate(116,137)">
+    <path d="M0.5,0.5 L74.5,0.5" fill="none" stroke="#d8e6dd" stroke-width="3"/>
+    <polyline points=".5.5 74.5.5" fill="none" stroke="#2d6a4f" stroke-width="0.6"/>
+  </g>
+
+  <!-- 7. A gradient fill on a segment, a line and a straight path paints nothing. -->
+  <text x="12" y="145" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">7. gradient on shapes without interior</text>
+  <polyline points="20,154 92,154" fill="url(#dusk)" stroke="#2d6a4f" stroke-width="0.6"/>
+  <line x1="20" y1="162" x2="92" y2="162" fill="url(#dusk)" stroke="#2d6a4f" stroke-width="0.6"/>
+  <path d="M20,170 L92,170" fill="url(#dusk)" stroke="#2d6a4f" stroke-width="0.6"/>
+  <polygon points="20,176 56,176 92,176" fill="url(#dusk)" stroke="#2d6a4f" stroke-width="0.6"/>
+
+  <!-- 8. Elements clipped by a region without area are not painted. -->
+  <text x="108" y="145" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">8. empty clipping regions</text>
+  <rect x="112" y="150" width="11" height="11" fill="#bc4749" clip-path="url(#closed-none)"/>
+  <rect x="126" y="150" width="11" height="11" fill="#bc4749" clip-path="url(#closed-line)"/>
+  <rect x="140" y="150" width="11" height="11" fill="#bc4749" clip-path="url(#closed-pair)"/>
+  <rect x="154" y="150" width="11" height="11" fill="#bc4749" clip-path="url(#closed-dot)"/>
+  <rect x="168" y="150" width="11" height="11" fill="#bc4749" clip-path="url(#closed-hidden)"/>
+  <rect x="182" y="150" width="11" height="11" fill="#bc4749" clip-path="url(#closed-flat)"/>
+  <g clip-path="url(#closed-line)">
+    <rect x="112" y="166" width="38" height="10" fill="#bc4749"/>
+    <text x="114" y="173" font-family="Helvetica" font-size="4" fill="#ffffff">closed group</text>
+  </g>
+  <text x="156" y="173" font-family="Helvetica" font-size="4" fill="#bc4749" clip-path="url(#closed-pair)">closed text</text>
+
+  <!-- 9. A straight route written as a curve has no interior to fill. -->
+  <text x="12" y="182" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">9. straight curves</text>
+  <path d="M20,190 C38,190 74,190 92,190" fill="url(#dusk)" stroke="#2d6a4f" stroke-width="0.6"/>
+  <path d="M20,198 Q56,198 92,198" fill="#bc4749" stroke="#2d6a4f" stroke-width="0.6"/>
+  <path d="M20,212 C34,202 78,202 92,212" fill="#f2e8cf" stroke="#2d6a4f" stroke-width="0.6"/>
+
+  <!-- 10. A station tile clipped by a single path with a hole, under evenodd. -->
+  <text x="108" y="182" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">10. evenodd clip rule</text>
+  <path d="M112,188 h22 v22 h-22 z M118,194 h10 v10 h-10 z" fill="#2d6a4f" fill-rule="evenodd"/>
+  <rect x="136" y="186" width="30" height="26" fill="#2d6a4f" clip-path="url(#tile-own)"/>
+  <rect x="166" y="186" width="30" height="26" fill="#2d6a4f" clip-path="url(#tile-inherited)"/>
+
+  <!-- 11. A gradient on a shape with negative coordinates spans the shape. -->
+  <text x="12" y="219" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">11. gradient box at negative coordinates</text>
+  <rect x="20" y="226" width="32" height="16" fill="url(#tide)"/>
+  <g transform="translate(100,250)">
+    <polygon points="-40,-24 -8,-24 -8,-8 -40,-8" fill="url(#tide)"/>
+  </g>
+
+  <!-- 12. Text along an arc, with the arc flags written out and packed. -->
+  <text x="108" y="219" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">12. text path with packed arc flags</text>
+  <use href="#arc-plain" fill="none" stroke="#d8e6dd" stroke-width="0.6"/>
+  <text font-family="Helvetica" font-size="3.4" fill="#2d6a4f"><textPath href="#arc-plain">Ring road: Mill, Quay</textPath></text>
+  <use href="#arc-packed" fill="none" stroke="#d8e6dd" stroke-width="0.6"/>
+  <text font-family="Helvetica" font-size="3.4" fill="#2d6a4f"><textPath href="#arc-packed">Ring road: Mill, Quay</textPath></text>
+
+  <!-- 13. Hidden text keeps its place; shapes without size are not drawn. -->
+  <text x="12" y="256" font-family="Helvetica" font-size="3.4" fill="#2d6a4f">13. hidden span and shapes without size</text>
+  <text x="20" y="266" font-family="Helvetica" font-size="4" fill="#2d6a4f">North<tspan visibility="hidden" fill="#bc4749">Ferry</tspan>Pier</text>
+  <text x="20" y="273" font-family="Helvetica" font-size="4" fill="#2d6a4f">NorthFerryPier</text>
+  <rect x="70" y="261" width="0" height="12" fill="#bc4749" stroke="#bc4749" stroke-width="2"/>
+  <circle cx="80" cy="267" r="0" fill="#bc4749" stroke="#bc4749" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="90" cy="267" rx="0" ry="6" fill="#bc4749" stroke="#bc4749" stroke-width="2"/>
+</svg>
