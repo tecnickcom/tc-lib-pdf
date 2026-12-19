@@ -193,6 +193,17 @@ class SVGTest extends TestUtil
     }
 
     /** @throws \Throwable */
+    public function testResolveSVGTagStyleThrowsForUnknownId(): void
+    {
+        $obj = $this->getTestObject();
+        $method = new \ReflectionMethod($obj, 'resolveSVGTagStyle');
+        $attr = [];
+        $this->bcExpectException(\Com\Tecnick\Pdf\Exception::class);
+
+        $method->invokeArgs($obj, [999, &$attr, 0, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]]);
+    }
+
+    /** @throws \Throwable */
     public function testParseSVGTMtranslateWithTwoValues(): void
     {
         $obj = $this->getInternalTestObject();

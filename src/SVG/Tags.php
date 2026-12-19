@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Com\Tecnick\Pdf\SVG;
 
 use Com\Tecnick\Pdf\AsciiPattern;
+use Com\Tecnick\Pdf\Exception as PdfException;
 
 /**
  * Com\Tecnick\Pdf\SVG\Tags
@@ -565,17 +566,19 @@ trait Tags
      */
     protected function resolveSVGTagStyle(int $soid, array &$attr, int $xmldepth, array $ctm): array
     {
-        // default style
-        $svgstyle = self::DEFSVGSTYLE;
-        if (isset($this->svgobjs[$soid]['styles'][0])) {
-            $svgstyle = \array_merge(self::DEFSVGSTYLE, $this->svgobjs[$soid]['styles'][0]);
+        if (!isset($this->svgobjs[$soid])) {
+            throw new PdfException('Unknown SVG ID: ' . $soid);
         }
+
+        // default style
+        $styles = $this->svgobjs[$soid]['styles'];
+        $svgstyle = \array_merge(self::DEFSVGSTYLE, $styles[0] ?? []);
 
         // Style of the enclosing element: the top of the stack, since only the
         // container tags ('svg', 'g' and the text tags) push their own style.
         // Every entry of the stack is a normalized style.
-        $psid = (int) (\array_key_last($this->svgobjs[$soid]['styles']) ?? 0);
-        $prev_svgstyle = $this->svgobjs[$soid]['styles'][$psid] ?? self::DEFSVGSTYLE;
+        $psid = (int) (\array_key_last($styles) ?? 0);
+        $prev_svgstyle = $styles[$psid] ?? self::DEFSVGSTYLE;
         $attrval = [];
 
         if (
