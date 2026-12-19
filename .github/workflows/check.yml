@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.2", "8.3", "8.4", "8.5"]
+        php-version: ["8.2", "8.3", "8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -215,17 +215,17 @@ jobs:
           php examples/E089_import_empty_resources.php > /dev/null
 
   test-windows:
-    name: Test on php 8.5 and windows-latest
+    name: Test on php 8.6 and windows-latest
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use php 8.5
+      - name: Use php 8.6
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           coverage: none
           extensions: ctype, curl, filter, gd, hash, intl, json, mbstring, openssl, pcre, xml, zlib
           ini-values: display_errors=on, error_reporting=-1, zend.assertions=1
@@ -238,17 +238,17 @@ jobs:
         run: composer run test
 
   test-macos:
-    name: Test on php 8.5 and macos-latest
+    name: Test on php 8.6 and macos-latest
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use php 8.5
+      - name: Use php 8.6
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           coverage: none
           extensions: ctype, curl, filter, gd, hash, intl, json, mbstring, openssl, pcre, xml, zlib
           ini-values: display_errors=on, error_reporting=-1, zend.assertions=1
