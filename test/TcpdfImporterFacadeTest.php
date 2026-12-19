@@ -1029,4 +1029,114 @@ class TcpdfImporterFacadeTest extends TestCase
             $this->assertStringContainsString($tpl->getXobjId(), $pageContent);
         }
     }
+
+    /**
+     * Build a one-page source whose visible area does not start at the origin:
+     * a filled tab at its upper-left corner and a dashed perforation line.
+     */
+    private function buildOffsetTicketPdf(string $boxes): string
+    {
+        $content = '0.55 g 34 236 36 36 re f 0 G 1 w [4 3] 0 d 300 30 m 300 270 l S';
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R ' . $boxes . ' /Resources << >> /Contents 4 0 R >>',
+            '<< /Length ' . \strlen($content) . " >>\nstream\n" . $content . "\nendstream",
+        ];
+        $pdf = "%PDF-1.7\n";
+        $xref = "xref\n0 5\n0000000000 65535 f \n";
+        foreach ($objects as $idx => $body) {
+            $xref .= \sprintf("%010d 00000 n \n", \strlen($pdf));
+            $pdf .= ($idx + 1) . " 0 obj\n" . $body . "\nendobj\n";
+        }
+
+        $start = \strlen($pdf);
+
+        return $pdf . $xref . "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n" . $start . "\n%%EOF";
+    }
+
+    /**
+     * Return the page-space rectangle covered by the /BBox of the imported form,
+     * through its /Matrix and the placement matrix.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float} Rectangle as [x0, y0, x1, y1] in points.
+     */
+    private function getPlacedFormRect(string $raw): array
+    {
+        $form = [];
+        $this->assertSame(1, \preg_match('/\/BBox \[([^\]]+)\] \/Matrix \[([^\]]+)\]/', $raw, $form));
+        $place = [];
+        $this->assertSame(1, \preg_match(
+            '/q ([-0-9.]+) 0 0 ([-0-9.]+) ([-0-9.]+) ([-0-9.]+) cm \/IMP[0-9]+ Do Q/',
+            $raw,
+            $place,
+        ));
+        $bbox = \array_map(\floatval(...), \explode(' ', $form[1] ?? ''));
+        $mtx = \array_map(\floatval(...), \explode(' ', $form[2] ?? ''));
+        [$scx, $scy, $trx, $try] = [
+            \floatval($place[1] ?? 0),
+            \floatval($place[2] ?? 0),
+            \floatval($place[3] ?? 0),
+            \floatval($place[4] ?? 0),
+        ];
+
+        $xs = [];
+        $ys = [];
+        foreach ([[0, 1], [2, 1], [2, 3], [0, 3]] as [$ix, $iy]) {
+            $fpx = $bbox[$ix] ?? 0.0;
+            $fpy = $bbox[$iy] ?? 0.0;
+            $tpx = ($mtx[0] * $fpx) + (($mtx[2] ?? 0.0) * $fpy) + ($mtx[4] ?? 0.0);
+            $tpy = (($mtx[1] ?? 0.0) * $fpx) + (($mtx[3] ?? 0.0) * $fpy) + ($mtx[5] ?? 0.0);
+            $xs[] = ($scx * $tpx) + $trx;
+            $ys[] = ($scy * $tpy) + $try;
+        }
+
+        return [\min($xs), \min($ys), \max($xs), \max($ys)];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testAddPageFromImportFillsThePageWithAnOffsetCropBox(): void
+    {
+        foreach (['', ' /Rotate 90', ' /Rotate 180', ' /Rotate 270'] as $rotate) {
+            $pdf = new Tcpdf('pt', compress: false);
+            $srcId = $pdf->setImportSourceData($this->buildOffsetTicketPdf('/MediaBox [0 0 420 300] /CropBox [30 24 390 276]'
+            . $rotate));
+            $tpl = $pdf->addPageFromImport($srcId, 1);
+            $rect = $this->getPlacedFormRect($pdf->getOutPDFString());
+
+            $this->assertEqualsWithDelta([0.0, 0.0, $tpl->getWidth(), $tpl->getHeight()], $rect, 0.001, $rotate);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testUseImportedPagePlacesAnOffsetPageInsideTheReturnedRectangle(): void
+    {
+        $pdf = new Tcpdf('pt', compress: false);
+        $srcId = $pdf->setImportSourceData($this->buildOffsetTicketPdf(
+            '/MediaBox [-60 -40 320 240] /CropBox [-50 -30 310 222] /Rotate 90',
+        ));
+        $tpl = $pdf->importPage($srcId, 1);
+        $page = $pdf->addPage();
+        $pageHeight = \is_float($page['height'] ?? null) ? $page['height'] : 0.0;
+        $placed = $pdf->useImportedPage($tpl, 40, 60, 200, 200, ['align' => 'CC']);
+        $rect = $this->getPlacedFormRect($pdf->getOutPDFString());
+
+        $this->assertEqualsWithDelta(
+            [
+                $placed['x'],
+                $pageHeight - $placed['y'] - $placed['height'],
+                $placed['x'] + $placed['width'],
+                $pageHeight - $placed['y'],
+            ],
+            $rect,
+            0.001,
+        );
+        // the page is scaled down and centred horizontally in the 200 x 200 box
+        $this->assertGreaterThan(40.0, $placed['x']);
+        $this->assertEqualsWithDelta(200.0, $placed['height'], 0.001);
+    }
 }

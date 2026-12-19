@@ -824,20 +824,197 @@ class ImporterTest extends TestCase
     }
 
     /** @throws \Throwable */
-    public function testRotationMatrixSupportsHalfAndThreeQuarterTurns(): void
+    public function testFormMatrixSupportsHalfAndThreeQuarterTurns(): void
     {
         $importer = $this->makeImporter();
+        $box = [0.0, 0.0, 200.0, 400.0];
 
         /** @var array<int, float> $halfTurn */
-        $halfTurn = $this->invokeImporterMethod($importer, 'rotationMatrix', 180, 200.0, 400.0);
+        $halfTurn = $this->invokeImporterMethod($importer, 'formMatrix', $box, 180);
         /** @var array<int, float> $threeQuarterTurn */
-        $threeQuarterTurn = $this->invokeImporterMethod($importer, 'rotationMatrix', 270, 200.0, 400.0);
+        $threeQuarterTurn = $this->invokeImporterMethod($importer, 'formMatrix', $box, 270);
         /** @var array<int, float> $negativeQuarterTurn */
-        $negativeQuarterTurn = $this->invokeImporterMethod($importer, 'rotationMatrix', -90, 200.0, 400.0);
+        $negativeQuarterTurn = $this->invokeImporterMethod($importer, 'formMatrix', $box, -90);
 
         $this->assertSame([-1.0, 0.0, 0.0, -1.0, 200.0, 400.0], $halfTurn);
-        $this->assertSame([0.0, 1.0, -1.0, 0.0, 400.0, 0.0], $threeQuarterTurn);
+        $this->assertEquals([0.0, 1.0, -1.0, 0.0, 400.0, 0.0], $threeQuarterTurn);
         $this->assertSame($threeQuarterTurn, $negativeQuarterTurn);
+
+        // a box away from the origin is moved onto it
+        /** @var array<int, float> $offsetQuarterTurn */
+        $offsetQuarterTurn = $this->invokeImporterMethod($importer, 'formMatrix', [30.0, 24.0, 390.0, 276.0], 90);
+        $this->assertEquals([0.0, -1.0, 1.0, 0.0, -24.0, 390.0], $offsetQuarterTurn);
+    }
+
+    /**
+     * Build a one-page ticket stub: a dashed perforation line and a filled tab
+     * at the upper-left corner of the visible area.
+     *
+     * @param string $boxes Page box entries of the page dictionary.
+     * @param int    $tabX  Abscissa of the lower-left corner of the tab.
+     * @param int    $tabY  Ordinate of the lower-left corner of the tab.
+     */
+    private function buildTicketStubPdf(string $boxes, int $tabX = 34, int $tabY = 236): string
+    {
+        $content = '0.55 g ' . $tabX . ' ' . $tabY . ' 36 36 re f 0 G 1 w [4 3] 0 d 300 30 m 300 270 l S';
+
+        return $this->assemblePdf([
+            1 => '<< /Type /Catalog /Pages 2 0 R >>',
+            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            3 => '<< /Type /Page /Parent 2 0 R ' . $boxes . ' /Resources << >> /Contents 4 0 R >>',
+            4 => $this->plainStreamObject($content),
+        ]);
+    }
+
+    /**
+     * Return the /BBox and /Matrix numbers of the imported page form.
+     *
+     * @return array{0: list<float>, 1: list<float>}
+     */
+    private function getFormBoxAndMatrix(string $out): array
+    {
+        $match = [];
+        $this->assertSame(1, \preg_match('/\/BBox \[([^\]]+)\] \/Matrix \[([^\]]+)\]/', $out, $match));
+        $bbox = \array_map(\floatval(...), \explode(' ', $match[1] ?? ''));
+        $matrix = \array_map(\floatval(...), \explode(' ', $match[2] ?? ''));
+        $this->assertCount(4, $bbox);
+        $this->assertCount(6, $matrix);
+
+        return [$bbox, $matrix];
+    }
+
+    /**
+     * Map a form space point to the template space.
+     *
+     * @param list<float> $matrix Form matrix.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function mapFormPoint(array $matrix, float $posx, float $posy): array
+    {
+        return [
+            (($matrix[0] ?? 0.0) * $posx) + (($matrix[2] ?? 0.0) * $posy) + ($matrix[4] ?? 0.0),
+            (($matrix[1] ?? 0.0) * $posx) + (($matrix[3] ?? 0.0) * $posy) + ($matrix[5] ?? 0.0),
+        ];
+    }
+
+    /**
+     * Assert that the form maps its /BBox exactly onto [0 0 width height] and
+     * the tab centre into the expected quadrant of the template.
+     *
+     * @param string $quadrant Two letters: T or B, then L or R.
+     */
+    private function assertFormFillsTemplate(
+        string $out,
+        float $width,
+        float $height,
+        float $tabX,
+        float $tabY,
+        string $quadrant,
+    ): void {
+        [$bbox, $matrix] = $this->getFormBoxAndMatrix($out);
+        $xs = [];
+        $ys = [];
+        foreach ([[0, 1], [2, 1], [2, 3], [0, 3]] as [$ix, $iy]) {
+            [$mapx, $mapy] = $this->mapFormPoint($matrix, $bbox[$ix] ?? 0.0, $bbox[$iy] ?? 0.0);
+            $xs[] = $mapx;
+            $ys[] = $mapy;
+        }
+
+        $this->assertEqualsWithDelta(0.0, \min($xs), 0.0001);
+        $this->assertEqualsWithDelta(0.0, \min($ys), 0.0001);
+        $this->assertEqualsWithDelta($width, \max($xs), 0.0001);
+        $this->assertEqualsWithDelta($height, \max($ys), 0.0001);
+
+        [$mapx, $mapy] = $this->mapFormPoint($matrix, $tabX, $tabY);
+        $this->assertSame($quadrant[0] === 'T', $mapy > ($height / 2), 'vertical quadrant ' . $quadrant);
+        $this->assertSame($quadrant[1] === 'R', $mapx > ($width / 2), 'horizontal quadrant ' . $quadrant);
+    }
+
+    /** @throws \Throwable */
+    public function testImportPageMapsAnOffsetCropBoxOntoTheTemplateForEveryRotation(): void
+    {
+        $quadrants = [0 => 'TL', 90 => 'TR', 180 => 'BR', 270 => 'BL', -90 => 'BL'];
+        foreach ($quadrants as $rotate => $quadrant) {
+            $data = $this->buildTicketStubPdf('/MediaBox [0 0 420 300] /CropBox [30 24 390 276] /Rotate ' . $rotate);
+            $importer = $this->makeImporter();
+            $tpl = $importer->importPage($importer->setImportSourceData($data), 1);
+            $turned = $rotate === 90 || $rotate === 270 || $rotate === -90;
+
+            $this->assertSame($turned ? 252.0 : 360.0, $tpl->getWidth());
+            $this->assertSame($turned ? 360.0 : 252.0, $tpl->getHeight());
+            $this->assertFormFillsTemplate(
+                $importer->getOutImportedObjects(),
+                $tpl->getWidth(),
+                $tpl->getHeight(),
+                52.0,
+                254.0,
+                $quadrant,
+            );
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testImportPageMapsAnOffsetMediaBoxOntoTheTemplate(): void
+    {
+        foreach (['' => 'TL', ' /Rotate 90' => 'TR'] as $rotate => $quadrant) {
+            $data = $this->buildTicketStubPdf('/MediaBox [30 24 390 276]' . $rotate);
+            $importer = $this->makeImporter();
+            $tpl = $importer->importPage($importer->setImportSourceData($data), 1);
+            $this->assertFormFillsTemplate(
+                $importer->getOutImportedObjects(),
+                $tpl->getWidth(),
+                $tpl->getHeight(),
+                52.0,
+                254.0,
+                $quadrant,
+            );
+        }
+
+        // a box with negative coordinates
+        $data = $this->buildTicketStubPdf('/MediaBox [-60 -40 320 240] /CropBox [-50 -30 310 222]', -46, 180);
+        $importer = $this->makeImporter();
+        $tpl = $importer->importPage($importer->setImportSourceData($data), 1);
+        $this->assertSame(360.0, $tpl->getWidth());
+        $this->assertSame(252.0, $tpl->getHeight());
+        $this->assertFormFillsTemplate($importer->getOutImportedObjects(), 360.0, 252.0, -28.0, 198.0, 'TL');
+    }
+
+    /** @throws \Throwable */
+    public function testImportPageMapsOffsetBoxOptionsOntoTheTemplate(): void
+    {
+        $data = $this->buildTicketStubPdf(
+            '/MediaBox [0 0 420 300] /BleedBox [12 9 408 291] /TrimBox [24 18 396 282] /ArtBox [30 24 390 276]',
+        );
+        foreach ([
+            'BleedBox' => [396.0, 282.0],
+            'TrimBox' => [372.0, 264.0],
+            'ArtBox' => [360.0, 252.0],
+        ] as $box => $size) {
+            $importer = $this->makeImporter();
+            $tpl = $importer->importPage($importer->setImportSourceData($data), 1, ['box' => $box]);
+            $this->assertSame($size, [$tpl->getWidth(), $tpl->getHeight()], $box);
+            $this->assertFormFillsTemplate($importer->getOutImportedObjects(), $size[0], $size[1], 52.0, 254.0, 'TL');
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testImportPageWritesTheFormMatrixWithFixedDecimals(): void
+    {
+        $out = '';
+        foreach (['/MediaBox [0.0000001 0 420 300]', '/MediaBox [0 0 420 300]'] as $boxes) {
+            $importer = $this->makeImporter();
+            $importer->importPage($importer->setImportSourceData($this->buildTicketStubPdf($boxes)), 1);
+            $out = $importer->getOutImportedObjects();
+            $match = [];
+            $this->assertSame(1, \preg_match('/\/Matrix \[([^\]]+)\]/', $out, $match));
+            foreach (\explode(' ', $match[1] ?? '') as $num) {
+                $this->assertMatchesRegularExpression('/^-?[0-9]+\.[0-9]{6}$/', $num);
+            }
+        }
+
+        // a zero origin is not written as a negative zero
+        $this->assertStringContainsString('/Matrix [1.000000 0.000000 0.000000 1.000000 0.000000 0.000000]', $out);
     }
 
     /** @throws \Throwable */
