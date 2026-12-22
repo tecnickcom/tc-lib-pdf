@@ -741,7 +741,7 @@ abstract class Base
     /**
      * TCPDF version.
      */
-    protected string $version = '8.95.0';
+    protected string $version = '8.95.1';
 
     /**
      * Encrypt object.

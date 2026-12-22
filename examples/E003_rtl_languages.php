@@ -321,11 +321,8 @@ $pdf->addHTMLCell(
 );
 
 // A long multi-fragment RTL paragraph placed low on the page so that it overflows
-// the page bottom and must continue on the next page. This exercises Stage 2e (RTL
-// region/page continuation): the inter-fragment engine must flow the remaining
-// right-to-left lines into the next page, keeping them top-down and right-to-left,
-// instead of falling back to the forward-cursor renderer. See
-// PLAN_RTL_HTML_FRAGMENTS.md increment 4.
+// the page bottom and continues on the next page, with the remaining lines kept
+// top-down and right-to-left.
 $arabicSpanCycle =
     $txtArabic
     . ' <span style="color:#660000;">'

@@ -172,5 +172,34 @@ $pdf->page->addContent($pdf->getTextCell(
     halign: \Com\Tecnick\Pdf\TextHAlign::Left,
 ));
 
+// A page-sized template placed with no size keeps its size.
+$pdf->addPage();
+$page = $pdf->page->getPage();
+$pageWidth = $page['width'];
+$pageHeight = $page['height'];
+
+$pageTemplateId = $pdf->newXObjectTemplate($pageWidth, $pageHeight);
+$pageTemplateContent = $pdf->graph->getBasicRect(1.0, 1.0, $pageWidth - 2.0, $pageHeight - 2.0, 'D', [
+    'lineWidth' => 2.0,
+    'lineColor' => 'rgb(0,128,0)',
+]);
+$pdf->addXObjectContent($pageTemplateId, $pageTemplateContent);
+$pdf->exitXObjectTemplate();
+
+$pdf->page->addContent($pdf->getXObjectTemplate($pageTemplateId, 0.0, 0.0));
+
+$setFont($pdf, 'helvetica', '', 10);
+$pdf->page->addContent($pdf->getTextCell(
+    'A page-sized template with a 2 mm green frame, placed at 0, 0 with no size.'
+    . ' Expected: the frame touches the four page edges.',
+    15.0,
+    22.0,
+    180.0,
+    0.0,
+    drawcell: false,
+    valign: \Com\Tecnick\Pdf\TextVAlign::Top,
+    halign: \Com\Tecnick\Pdf\TextHAlign::Left,
+));
+
 $rawpdf = $pdf->getOutPDFString();
 $pdf->renderPDF(rawpdf: $rawpdf);

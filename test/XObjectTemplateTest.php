@@ -512,7 +512,7 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
-    public function testTemplateLargerThanTheRegionIsScaledUniformly(): void
+    public function testTemplateLargerThanTheRegionKeepsItsSize(): void
     {
         $pdf = $this->newDocument();
         $region = $pdf->page->getRegion();
@@ -521,8 +521,50 @@ class XObjectTemplateTest extends TestUtil
         $tall = $pdf->newXObjectTemplate($region['RW'], $region['RH'] * 4);
         $pdf->exitXObjectTemplate();
 
-        $this->assertEqualsWithDelta([$region['RW'], $region['RH'] / 2], $pdf->getXObjectTemplateSize($wide), 0.0001);
-        $this->assertEqualsWithDelta([$region['RW'] / 4, $region['RH']], $pdf->getXObjectTemplateSize($tall), 0.0001);
+        $this->assertEqualsWithDelta([$region['RW'] * 2, $region['RH']], $pdf->getXObjectTemplateSize($wide), 0.0001);
+        $this->assertEqualsWithDelta([$region['RW'], $region['RH'] * 4], $pdf->getXObjectTemplateSize($tall), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testPageSizedTemplateWithNoSizeCoversThePage(): void
+    {
+        $pdf = $this->newDocument();
+        $pdf->addPage(['margin' => ['PL' => 15, 'PR' => 15, 'PT' => 20, 'PB' => 20]]);
+        $page = $pdf->page->getPage();
+        $region = $pdf->page->getRegion();
+        $this->assertLessThan($page['width'], $region['RW']);
+        $this->assertLessThan($page['height'], $region['RH']);
+        $tid = $pdf->newXObjectTemplate($page['width'], $page['height']);
+        $pdf->exitXObjectTemplate();
+
+        $out = $pdf->getXObjectTemplate($tid, 0, 0);
+
+        $this->assertMatchesRegularExpression(
+            '/\n1\.000000 0\.000000 0\.000000 1\.000000 0\.000000 -?0\.000000 cm\n\/' . $tid . ' Do\n/',
+            $out,
+        );
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTemplateWithNoSizeInsideATemplateKeepsItsSize(): void
+    {
+        $pdf = $this->newDocument();
+        $inner = $pdf->newXObjectTemplate(250, 250);
+        $pdf->exitXObjectTemplate();
+        $outer = $pdf->newXObjectTemplate(300, 300);
+
+        $out = $pdf->getXObjectTemplate($inner, 0, 0);
+        $pdf->exitXObjectTemplate();
+
+        $this->assertSame([$inner], $this->getTemplate($pdf, $outer)['xobject']);
+        $this->assertMatchesRegularExpression(
+            '/\n1\.000000 0\.000000 0\.000000 1\.000000 0\.000000 [0-9.]+ cm\n\/' . $inner . ' Do\n/',
+            $out,
+        );
     }
 
     /**

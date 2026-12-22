@@ -1708,15 +1708,13 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * Returns the width and height used to draw the specified XObject template.
      *
      * When only one dimension is given, the other follows the template aspect ratio.
-     * When none is given, the template size is used, scaled down to fit the page
-     * region when larger.
+     * When none is given, the template size is used.
      *
      * @param string $tid    The XObject Template object as returned by the newXObjectTemplate method.
      * @param float  $width  Width, or zero.
      * @param float  $height Height, or zero.
      *
      * @return array{float, float} Width and height, or zeros for an unknown template.
-     * @throws \Com\Tecnick\Pdf\Page\Exception
      */
     public function getXObjectTemplateSize(string $tid, float $width = 0, float $height = 0): array
     {
@@ -1739,17 +1737,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             return [$xobjHeight > 0.0 ? ($height * $xobjWidth) / $xobjHeight : $height, $height];
         }
 
-        $region = $this->page->getRegion();
-        $ratio = 1.0;
-        if ($xobjWidth > $region['RW']) {
-            $ratio = $region['RW'] / $xobjWidth;
-        }
-
-        if (($xobjHeight * $ratio) > $region['RH']) {
-            $ratio = $region['RH'] / $xobjHeight;
-        }
-
-        return [$xobjWidth * $ratio, $xobjHeight * $ratio];
+        return [$xobjWidth, $xobjHeight];
     }
 
     /**

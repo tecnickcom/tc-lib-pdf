@@ -237,12 +237,12 @@ $note(
 $pdf->page->addContent($frame($pdf, 15.0, 149.0, 80.0, 25.0));
 $place($pdf, $tplLong, 15.0, 149.0);
 
-// ---------- 6. Size of a template larger than the page region
+// ---------- 6. Width of a template larger than the page region
 
 $note(
     $pdf,
-    '6. A 400 x 100 mm template with a circle, placed with no size and with a width of 60 mm. Expected: the'
-    . ' aspect ratio kept (round circles), the first copy as wide as the page region.',
+    '6. A 400 x 100 mm template with a circle, placed with the width of the page region and with a width of'
+    . ' 60 mm. Expected: the aspect ratio kept (round circles), the first copy as wide as the page region.',
     180.0,
 );
 $tplWide = $pdf->newXObjectTemplate(400.0, 100.0);
@@ -254,7 +254,8 @@ $pdf->addXObjectContent($tplWide, $pdf->graph->getBasicRect(0.0, 0.0, 400.0, 100
     'dashArray' => [],
 ]));
 $pdf->exitXObjectTemplate();
-$place($pdf, $tplWide, $pdf->page->getRegion()['RX'], 189.0);
+$region = $pdf->page->getRegion();
+$place($pdf, $tplWide, $region['RX'], 189.0, $region['RW']);
 $place($pdf, $tplWide, 15.0, 245.0, 60.0);
 
 // ---------- page 2
