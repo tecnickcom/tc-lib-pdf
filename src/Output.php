@@ -175,6 +175,15 @@ abstract class Output extends \Com\Tecnick\Pdf\MetaInfo
     protected array $fieldparents = [];
 
     /**
+     * Appearance state ('as') and on state name ('on', replacing the one of the
+     * appearance dictionaries) of the button widgets that share a field name, by
+     * widget object ID.
+     *
+     * @var array<int, array{'as': string, 'on'?: string}>
+     */
+    protected array $fieldkidstates = [];
+
+    /**
      * Object ID of the first structure element emitted on each page object ID.
      *
      * @var array<int, int>

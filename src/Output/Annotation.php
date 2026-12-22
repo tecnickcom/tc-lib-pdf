@@ -124,7 +124,14 @@ trait Annotation
                     $opt['tu'] = \is_string($opt['t'] ?? null) && $opt['t'] !== '' ? $opt['t'] : $rawTxt;
                 }
 
-                /** @var array<string, mixed> $annotOpt */
+                $kidstate = $this->fieldkidstates[(int) $oid] ?? null;
+                if ($kidstate !== null) {
+                    $opt['as'] = $kidstate['as'];
+                    if (isset($kidstate['on']) && \is_array($opt['ap'] ?? null)) {
+                        $opt['ap'] = $this->getRenamedOnState($opt['ap'], $kidstate['on']);
+                    }
+                }
+
                 $annotOpt = $opt;
 
                 /** @var TAnnot $annot */
@@ -232,13 +239,15 @@ trait Annotation
      * Radio buttons are grouped by their radio group.
      *
      * The parent takes the value of the first kid that is set (for buttons, the first
-     * one that is not off).
+     * one that is not off) and, for buttons, the export value of each kid as /Opt.
+     * The button kids that share the on state of the value are shown on, the others off.
      *
      * @return array<int, TSharedField> Parent fields by object ID.
      */
     protected function setSharedFieldParents(): array
     {
         $this->fieldparents = [];
+        $this->fieldkidstates = [];
         /** @var array<string, array{'ft': string, 't': string, 'kids': array<int, array<string, mixed>>}> $groups */
         $groups = [];
         foreach ($this->page->getPages() as $page) {
@@ -285,7 +294,8 @@ trait Annotation
     }
 
     /**
-     * Returns the parent field of the widgets that share a field name.
+     * Returns the parent field of the widgets that share a field name, and sets the
+     * appearance state of the button kids.
      *
      * @param string                              $ftype Field type.
      * @param string                              $name  Field name.
@@ -316,7 +326,100 @@ trait Annotation
             }
         }
 
+        if ($ftype === 'Btn') {
+            $opt = $this->setSharedButtonKids($opt, $kids, $valuekid);
+        }
+
         return ['ft' => $ftype, 't' => $name, 'opt' => $opt, 'kids' => \array_keys($kids)];
+    }
+
+    /**
+     * Returns the button parent field options with the export value of each kid as /Opt,
+     * and sets the appearance state of the kids.
+     *
+     * The kids that share the on state of the value kid are shown on, the others off.
+     * When the kids have different export values, each export value gets its own on
+     * state, named after the position of its first kid in /Opt (ISO 32000-1 12.7.4.2.3),
+     * and the parent value is that name.
+     *
+     * @param array<string, mixed>             $opt      Parent field options.
+     * @param array<int, array<string, mixed>> $kids     Options of the kid widgets by object ID.
+     * @param int                              $valuekid Object ID of the kid that holds the field value.
+     *
+     * @return array<string, mixed>
+     */
+    protected function setSharedButtonKids(array $opt, array $kids, int $valuekid): array
+    {
+        $value = $kids[$valuekid] ?? [];
+        $exports = [];
+        foreach ($kids as $kid => $kidopt) {
+            $list = \is_array($kidopt['opt'] ?? null) ? \array_values(\array_filter($kidopt['opt'], 'is_string')) : [];
+            $exports[$kid] = $list[0] ?? '';
+        }
+
+        unset($opt['opt']);
+        $named = !\in_array('', $exports, true);
+        if ($named) {
+            $opt['opt'] = \array_values($exports);
+        }
+
+        $state = \is_string($value['as'] ?? null) ? $value['as'] : 'Off';
+        if (!$named || \count(\array_unique($exports)) < 2) {
+            foreach ($kids as $kid => $kidopt) {
+                if (!isset($kidopt['as']) || $state === 'Off') {
+                    continue;
+                }
+
+                $states = \is_array($kidopt['ap']['n'] ?? null)
+                    ? \array_map('strval', \array_keys($kidopt['ap']['n']))
+                    : [];
+                $this->fieldkidstates[$kid] = ['as' => \in_array($state, $states, true) ? $state : 'Off'];
+            }
+
+            return $opt;
+        }
+
+        $positions = [];
+        foreach (\array_values($exports) as $pos => $export) {
+            $positions[$export] ??= (string) $pos;
+        }
+
+        $onexport = $state === 'Off' ? null : $exports[$valuekid] ?? null;
+        foreach ($exports as $kid => $kidexport) {
+            $onstate = $positions[$kidexport] ?? '0';
+            $this->fieldkidstates[$kid] = ['as' => $kidexport === $onexport ? $onstate : 'Off', 'on' => $onstate];
+        }
+
+        if ($onexport !== null) {
+            $opt['v'] = ['/' . ($positions[$onexport] ?? '0')];
+        }
+
+        return $opt;
+    }
+
+    /**
+     * Returns the appearance dictionaries of a button widget with the on state
+     * (any state other than Off) renamed.
+     *
+     * @param array<array-key, mixed> $apdict Appearance dictionaries by mode.
+     * @param string                  $onstate On state name.
+     *
+     * @return array<array-key, mixed>
+     */
+    protected function getRenamedOnState(array $apdict, string $onstate): array
+    {
+        foreach (\array_keys($apdict) as $mode) {
+            if (!\is_array($apdict[$mode] ?? null)) {
+                continue;
+            }
+
+            $names = \array_map(static fn(int|string $name): string => (string) $name === 'Off'
+                ? 'Off'
+                : $onstate, \array_keys($apdict[$mode]));
+            $apdict[$mode] = \array_combine($names, \array_values($apdict[$mode]));
+        }
+
+        return $apdict;
     }
 
     /**

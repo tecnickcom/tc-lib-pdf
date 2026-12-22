@@ -955,6 +955,37 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testSharedCheckBoxTakesTheCheckedValueAndTheExportValues(): void
+    {
+        $pdf = $this->newDocument(false);
+        $first = $pdf->addFFCheckBox('lamp', 10, 10, 5, 'amber', false);
+        $second = $pdf->addFFCheckBox('lamp', 10, 20, 5, 'amber', true);
+        $pdf->page->addAnnotRef($first);
+        $pdf->page->addAnnotRef($second);
+
+        $raw = $pdf->getOutPDFString();
+
+        $parent = [];
+        $this->assertSame(1, \preg_match(
+            '/<< \/FT \/Btn \/T \(lamp\) \/Kids \[ ' . $first . ' 0 R ' . $second . ' 0 R \]([^\n]*)>>/',
+            $raw,
+            $parent,
+        ));
+        $this->assertStringContainsString('/V /Yes', $parent[1] ?? '');
+        $amber = "(\xFE\xFF\0a\0m\0b\0e\0r)";
+        $this->assertStringContainsString('/Opt [' . $amber . $amber . ']', $parent[1]);
+        foreach ([$first, $second] as $kid) {
+            $kidobj = $this->getObjectText($raw, $kid);
+            $this->assertStringContainsString('/AS /Yes', $kidobj);
+            $this->assertStringNotContainsString('/Opt ', $kidobj);
+        }
+
+        $this->assertObjectsResolved($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testSharedFieldParentHasADescription(): void
     {
         self::setUpFontsPath();
@@ -979,5 +1010,89 @@ class XObjectTemplateTest extends TestUtil
         ));
         $this->assertSame(1, \preg_match('/<< \/FT \/Tx \/T \(pier\) \/Kids \[[0-9 R]+\] \/TU \(pier\)/', $raw));
         $this->assertObjectsResolved($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testSharedCheckBoxesWithDifferentExportValuesGetDistinctOnStates(): void
+    {
+        $pdf = $this->newDocument();
+        $kids = [
+            $pdf->addFFCheckBox('mood', 10, 10, 5, 'calm', false),
+            $pdf->addFFCheckBox('mood', 20, 10, 5, 'brisk', true),
+            $pdf->addFFCheckBox('mood', 30, 10, 5, 'brisk', false),
+        ];
+        /** @var TAnnotOpts $fresh */
+        $fresh = [
+            'subtype' => 'Widget',
+            'ft' => 'Btn',
+            't' => 'mood',
+            'as' => 'Off',
+            'opt' => ['fresh'],
+            'ap' => ['n' => ['Yes' => '0 g', 'Off' => '1 g'], 'd' => '0.5 g'],
+        ];
+        $kids[] = $pdf->setAnnotation(40, 10, 5, 5, 'mood', $fresh);
+        foreach ($kids as $oid) {
+            $pdf->page->addAnnotRef($oid);
+        }
+
+        $raw = $pdf->getOutPDFString();
+
+        $parent = [];
+        $this->assertSame(1, \preg_match('/<< \/FT \/Btn \/T \(mood\) \/Kids \[[^\]]*\]([^\n]*)>>/', $raw, $parent));
+        $this->assertStringContainsString('/V /1', $parent[1] ?? '');
+        $calm = "(\xFE\xFF\0c\0a\0l\0m)";
+        $brisk = "(\xFE\xFF\0b\0r\0i\0s\0k)";
+        $freshopt = "(\xFE\xFF\0f\0r\0e\0s\0h)";
+        $this->assertStringContainsString('/Opt [' . $calm . $brisk . $brisk . $freshopt . ']', $parent[1]);
+        $expected = [
+            ['/AS /Off', '/N << /0 '],
+            ['/AS /1',   '/N << /1 '],
+            ['/AS /1',   '/N << /1 '],
+            ['/AS /Off', '/N << /3 '],
+        ];
+        foreach ($kids as $idx => $oid) {
+            $kidobj = $this->getObjectText($raw, $oid);
+            $this->assertStringContainsString($expected[$idx][0] ?? '', $kidobj);
+            $this->assertStringContainsString($expected[$idx][1] ?? '', $kidobj);
+            $this->assertStringNotContainsString('/Yes', $kidobj);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testSharedButtonWithANumericOnStateShowsItOnEachKid(): void
+    {
+        $pdf = $this->newDocument();
+        $kids = [];
+        foreach ([[10.0, 'Off'], [30.0, '7']] as $kid) {
+            /** @var TAnnotOpts $opt */
+            $opt = [
+                'subtype' => 'Widget',
+                'ft' => 'Btn',
+                't' => 'pick',
+                'as' => $kid[1],
+                'ap' => ['n' => ['7' => '0 g', 'Off' => '1 g']],
+            ];
+            $kids[] = $pdf->setAnnotation($kid[0], 10, 5, 5, 'pick', $opt);
+        }
+
+        /** @var TAnnotOpts $bareopt */
+        $bareopt = ['subtype' => 'Widget', 'ft' => 'Btn', 't' => 'pick', 'as' => '7'];
+        $bare = $pdf->setAnnotation(50, 10, 5, 5, 'pick', $bareopt);
+        foreach ([...$kids, $bare] as $oid) {
+            $pdf->page->addAnnotRef($oid);
+        }
+
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertSame(1, \preg_match('/<< \/FT \/Btn \/T \(pick\) \/Kids \[/', $raw));
+        foreach ($kids as $oid) {
+            $this->assertStringContainsString('/AS /7', $this->getObjectText($raw, $oid));
+        }
+
+        $this->assertStringContainsString('/AS /Off', $this->getObjectText($raw, $bare));
     }
 }
