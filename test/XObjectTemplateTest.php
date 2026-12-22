@@ -1106,6 +1106,23 @@ class XObjectTemplateTest extends TestUtil
     }
 
     /**
+     * @throws \Throwable
+     */
+    public function testFailedTemplateOpeningLeavesNoTemplateOpen(): void
+    {
+        self::setUpFontsPath();
+        $pdf = new Tcpdf('mm', true, false, false);
+        $this->expectExceptionObject(new \Com\Tecnick\Pdf\Page\Exception('The page with index -1 does not exist.'));
+        try {
+            $pdf->newXObjectTemplate(20, 10);
+        } finally {
+            $this->assertSame('', $this->getObjectProperty($pdf, 'xobjtid'));
+            $this->assertSame([], $this->getObjectProperty($pdf, 'xobjtplstack'));
+            $this->assertSame([], $this->getObjectProperty($pdf, 'xobjects'));
+        }
+    }
+
+    /**
      * Returns the object ID of the normal appearance of an annotation.
      */
     private function getNormalAppearanceObject(string $annot): int

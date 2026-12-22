@@ -1403,11 +1403,6 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      */
     public function newXObjectTemplate(float $width = 0, float $height = 0, ?array $transpgroup = null): string
     {
-        $oid = ++$this->pon;
-        $tid = 'XT' . $oid;
-        $this->xobjtplstack[] = $this->xobjtid;
-        $this->xobjtid = $tid;
-
         $region = $this->page->getRegion();
         $regionWidth = $region['RW'];
         $regionHeight = $region['RH'];
@@ -1422,12 +1417,17 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
 
         $pheight = $this->page->setPagePHeight($this->toPoints($height));
         $gheight = $this->graph->setPageHeight($height);
+        $oid = ++$this->pon;
+        $tid = 'XT' . $oid;
         $this->xobjects[$tid] = $this->newXObjectEntry($tid, $oid, $width, $height, $pheight, $gheight, $transpgroup);
         $this->xobjects[$tid]['doctpl'] = true;
         if ($this->font->hasCurrentFont()) {
             $this->xobjects[$tid]['font'][] = $this->font->getCurrentFontKey();
             $this->xobjects[$tid]['outdata'] = $this->font->getOutCurrentFont() . "\n";
         }
+
+        $this->xobjtplstack[] = $this->xobjtid;
+        $this->xobjtid = $tid;
 
         return $tid;
     }
