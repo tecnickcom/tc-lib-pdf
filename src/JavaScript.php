@@ -1261,6 +1261,29 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     }
 
     /**
+     * Changes the page and vertical position an internal link points to.
+     * Links already set with the identifier point to the new position.
+     *
+     * @param string $lnkid Internal link identifier returned by addInternalLink().
+     * @param int    $page  Page number (default: current page).
+     * @param float  $posy  Vertical position.
+     *
+     * @throws PdfException when the identifier is unknown.
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    public function setInternalLink(string $lnkid, int $page = -1, float $posy = 0): void
+    {
+        if (!isset($this->links[$lnkid])) {
+            throw new PdfException('Unknown internal link: ' . $lnkid);
+        }
+
+        $this->links[$lnkid] = [
+            'p' => $page < 0 ? $this->page->getPageID() : $page,
+            'y' => $posy,
+        ];
+    }
+
+    /**
      * Add a named destination.
      *
      * @param string $name Named destination (must be unique).

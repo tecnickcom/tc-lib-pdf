@@ -240,6 +240,29 @@ class JavaScriptTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testSetInternalLinkMovesALinkAlreadySet(): void
+    {
+        $obj = $this->getTestObject();
+        $this->initFontAndPage($obj);
+        $lnk = $obj->addInternalLink(0, 5.0);
+        $obj->page->addAnnotRef($obj->setLink(10, 10, 20, 5, $lnk));
+        $obj->addPage();
+        $obj->setInternalLink($lnk, -1, 40.0);
+        $obj->addPage();
+
+        /** @var array<string, array{p:int, y:float}> $links */
+        $links = $this->getObjectProperty($obj, 'links');
+        $link = $this->getStringMapEntry($links, $lnk, 'link');
+        $this->assertSame(1, $link['p'] ?? null);
+        $this->assertEqualsWithDelta(40.0, $link['y'] ?? 0.0, 0.0001);
+
+        $this->expectException(\Com\Tecnick\Pdf\Exception::class);
+        $obj->setInternalLink('@99', 0, 0.0);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testSetNamedDestinationStoresEncodedDestination(): void
     {
         $obj = $this->getTestObject();
