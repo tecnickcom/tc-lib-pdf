@@ -1343,6 +1343,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     /**
      * Returns the PDF code to render the specified XObject template.
      *
+     * The annotations of the template are set at each placement, on the current
+     * page: annotations are clipped to the template box, and those outside the box
+     * are skipped.
+     *
      * See: newXObjectTemplate.
      *
      * @param string      $tid         The XObject Template object as returned by the newXObjectTemplate method.
@@ -1399,11 +1403,13 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             'h' => $height,
         ]);
 
+        $scalex = $xobjWidth > 0.0 ? $width / $xobjWidth : 1.0;
+        $scaley = $xobjHeight > 0.0 ? $height / $xobjHeight : 1.0;
         $ctm = [
-            0 => $xobjWidth > 0.0 ? $width / $xobjWidth : 1.0,
+            0 => $scalex,
             1 => 0,
             2 => 0,
-            3 => $xobjHeight > 0.0 ? $height / $xobjHeight : 1.0,
+            3 => $scaley,
             4 => $this->toPoints($tplx),
             5 => $this->toYPoints($tply + $height),
         ];
@@ -1413,37 +1419,31 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $out .= '/' . $xobjId . ' Do' . "\n";
         $out .= $this->graph->getStopTransform();
 
-        if ($xobj['annotations'] !== []) {
-            foreach ($xobj['annotations'] as $annot) {
-                // transform original coordinates
-                $clt = $this->graph->getCtmProduct($ctm, [
-                    1,
-                    0,
-                    0,
-                    1,
-                    $this->toPoints($annot['x']),
-                    $this->toPoints(-$annot['y']),
-                ]);
-                $clt4 = $clt[4];
-                $clt5 = $clt[5];
-                $anx = $this->toUnit($clt4);
-                $any = $this->toYUnit($clt5 + $this->toUnit($height));
-
-                $crb = $this->graph->getCtmProduct($ctm, [
-                    1,
-                    0,
-                    0,
-                    1,
-                    $this->toPoints($annot['x'] + $annot['w']),
-                    $this->toPoints(-$annot['y'] - $annot['h']),
-                ]);
-                $crb4 = $crb[4];
-                $crb5 = $crb[5];
-                $anw = $this->toUnit($crb4) - $anx;
-                $anh = $this->toYUnit($crb5 + $this->toUnit($height)) - $any;
-
-                $out .= $this->setAnnotation($anx, $any, $anw, $anh, $annot['txt'], $annot['opt']);
+        foreach ($xobj['annotations'] as $annot) {
+            $left = \max(0.0, $annot['x']);
+            $top = \max(0.0, $annot['y']);
+            $right = \min($xobjWidth, $annot['x'] + $annot['w']);
+            $bottom = \min($xobjHeight, $annot['y'] + $annot['h']);
+            $clipw = $right - $left;
+            $cliph = $bottom - $top;
+            if (
+                $clipw < 0.0
+                || $cliph < 0.0
+                || $clipw <= 0.0 && $annot['w'] > 0.0
+                || $cliph <= 0.0 && $annot['h'] > 0.0
+            ) {
+                continue;
             }
+
+            $aoid = $this->setAnnotation(
+                $tplx + ($scalex * $left),
+                $tply + ($scaley * $top),
+                $scalex * $clipw,
+                $scaley * $cliph,
+                $annot['txt'],
+                $annot['opt'],
+            );
+            $this->page->addAnnotRef($aoid);
         }
 
         return $out;

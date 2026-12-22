@@ -76,6 +76,37 @@ class XObjectTemplateTest extends TestUtil
     }
 
     /**
+     * Returns the stored rectangle of an annotation object as [x, y, w, h].
+     *
+     * @return array{float, float, float, float}
+     */
+    private function getAnnotationRect(Tcpdf $pdf, int $oid): array
+    {
+        /** @var array<int, array{x: float, y: float, w: float, h: float}> $annotation */
+        $annotation = $this->getObjectProperty($pdf, 'annotation');
+        $annot = $annotation[$oid] ?? null;
+        if ($annot === null) {
+            $this->fail('Missing annotation: ' . $oid);
+        }
+
+        return [$annot['x'], $annot['y'], $annot['w'], $annot['h']];
+    }
+
+    /**
+     * Returns the annotation object IDs of a page.
+     *
+     * @return array<int, int>
+     *
+     * @throws \Throwable
+     */
+    private function getAnnotRefs(Tcpdf $pdf, int $pid = -1): array
+    {
+        $refs = $pdf->page->getPage($pid)['annotrefs'];
+
+        return \array_values(\array_map('intval', $refs));
+    }
+
+    /**
      * Returns the text of an uncompressed object, from "N 0 obj" to "endobj".
      */
     private function getObjectText(string $raw, int $oid): string
@@ -128,6 +159,86 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testPlacementAttachesTheTemplateAnnotationsToTheCurrentPage(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $this->assertSame(0, $pdf->setLink(2, 3, 10, 5, 'https://example.com/a'));
+        $pdf->exitXObjectTemplate();
+        $this->assertSame([], $this->getAnnotRefs($pdf));
+
+        $out = $pdf->getXObjectTemplate($tid, 10, 30, 80, 40);
+
+        $this->assertStringContainsString('/' . $tid . ' Do', $out);
+        $this->assertDoesNotMatchRegularExpression('/(?:^|\n)[0-9]+(?:\n|$)/', $out);
+        $refs = $this->getAnnotRefs($pdf);
+        $this->assertCount(1, $refs);
+        $rect = $this->getAnnotationRect($pdf, $refs[0] ?? 0);
+        $this->assertEqualsWithDelta([14.0, 36.0, 20.0, 10.0], $rect, 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testEachPlacementCreatesItsOwnAnnotations(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->setLink(0, 0, 10, 5, 'https://example.com/a');
+        $pdf->exitXObjectTemplate();
+
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->getXObjectTemplate($tid, 10, 50);
+        $first = $this->getAnnotRefs($pdf);
+        $pdf->addPage();
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $second = $this->getAnnotRefs($pdf);
+
+        $this->assertCount(2, $first);
+        $this->assertCount(1, $second);
+        $this->assertCount(3, \array_unique([...$first, ...$second]));
+        $this->assertEqualsWithDelta([10.0, 50.0, 10.0, 5.0], $this->getAnnotationRect($pdf, $first[1] ?? 0), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testAnnotationsAreClippedToTheTemplateBox(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->setLink(30, 15, 20, 10, 'https://example.com/partial');
+        $pdf->setLink(50, 0, 10, 5, 'https://example.com/outside');
+        $pdf->exitXObjectTemplate();
+
+        $pdf->getXObjectTemplate($tid, 10, 10);
+
+        $refs = $this->getAnnotRefs($pdf);
+        $this->assertCount(1, $refs);
+        $this->assertEqualsWithDelta([40.0, 25.0, 10.0, 5.0], $this->getAnnotationRect($pdf, $refs[0] ?? 0), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testZeroSizeAnnotationInsideTheTemplateIsPlaced(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->setLink(10, 5, 0, 0, 'https://example.com/point');
+        $pdf->setLink(45, 5, 0, 0, 'https://example.com/outside');
+        $pdf->exitXObjectTemplate();
+
+        $pdf->getXObjectTemplate($tid, 20, 30);
+
+        $refs = $this->getAnnotRefs($pdf);
+        $this->assertCount(1, $refs);
+        $this->assertEqualsWithDelta([30.0, 35.0, 0.0, 0.0], $this->getAnnotationRect($pdf, $refs[0] ?? 0), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testTemplateUsesTheDocumentResourcesAndKeepsItsGroup(): void
     {
         $pdf = $this->newDocument();
@@ -147,6 +258,34 @@ class XObjectTemplateTest extends TestUtil
         );
         $this->assertObjectsResolved($raw);
         $this->assertOnlyObjectZeroIsFree($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTaggedLinkInATemplateHasAStructureElement(): void
+    {
+        self::setUpFontsPath();
+        $pdf = new Tcpdf('mm', true, false, false, 'pdfua1');
+        $pdf->setTitle('Template link');
+        $pdf->setLanguage('en');
+        $font = $pdf->font->insert($pdf->pon, 'freesans', '', 12);
+        $pdf->addPage();
+        $pdf->page->addContent($font['out']);
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->setLink(0, 0, 20, 5, 'https://example.com/tagged');
+        $pdf->exitXObjectTemplate();
+        $pdf->page->addContent($pdf->getXObjectTemplate($tid, 10, 10));
+
+        $refs = $this->getAnnotRefs($pdf);
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertCount(1, $refs);
+        $annot = $this->getObjectText($raw, $refs[0] ?? 0);
+        $this->assertStringContainsString('/Subtype /Link', $annot);
+        $this->assertStringContainsString('/StructParent ', $annot);
+        $this->assertMatchesRegularExpression('/\/S \/Link\b/', $raw);
+        $this->assertObjectsResolved($raw);
     }
 
     /**

@@ -1171,10 +1171,20 @@ class JavaScriptTest extends TestUtil
 
         $rendered = $obj->getXObjectTemplate($templateId, 1, 1, 0, 0);
         $this->assertStringContainsString('/' . $templateId . ' Do', $rendered);
+        $this->assertDoesNotMatchRegularExpression('/(?:^|\n)[0-9]+(?:\n|$)/', $rendered);
 
-        /** @var array<int, array{txt:string}> $annotation */
+        /** @var array<int, array{x: float, y: float, w: float, h: float, txt: string}> $annotation */
         $annotation = $this->getObjectProperty($obj, 'annotation');
-        $this->assertNotEmpty($annotation);
+        $refs = $obj->page->getPage()['annotrefs'];
+        $this->assertCount(1, $refs);
+        $placed = $annotation[\intval($refs[0] ?? 0)] ?? null;
+        $this->assertNotNull($placed);
+        $this->assertSame('in-template', $placed['txt']);
+        $this->assertEqualsWithDelta(
+            [2.0, 2.0, 5.0, 5.0],
+            [$placed['x'], $placed['y'], $placed['w'], $placed['h']],
+            0.0001,
+        );
     }
 
     /**
