@@ -570,6 +570,7 @@ class TestableOutput extends \Com\Tecnick\Pdf\Tcpdf
         return $this->crlUrl;
     }
 
+    #[\Override]
     protected function postTimestampRequest(string $request): string
     {
         $this->tsaReq = $request;
@@ -584,6 +585,7 @@ class TestableOutput extends \Com\Tecnick\Pdf\Tcpdf
         return parent::postTimestampRequest($request);
     }
 
+    #[\Override]
     protected function postOcspRequest(string $url, string $request): string
     {
         $this->ocspUrl = $url;
@@ -599,6 +601,7 @@ class TestableOutput extends \Com\Tecnick\Pdf\Tcpdf
         return parent::postOcspRequest($url, $request);
     }
 
+    #[\Override]
     protected function getCrlData(string $url): string
     {
         $this->crlUrl = $url;

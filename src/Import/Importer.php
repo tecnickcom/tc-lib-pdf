@@ -183,6 +183,7 @@ class Importer implements ImporterInterface
      *
      * @return array<int, string>
      */
+    #[\Override]
     public function getWarnings(): array
     {
         return $this->warnings;
@@ -317,6 +318,7 @@ class Importer implements ImporterInterface
      *                                         any limit is reached with 'strict_limits'.
      * @throws ImportUnsupportedFeatureException If the source is encrypted.
      */
+    #[\Override]
     public function setImportSourceFile(string $path, array $cfg = []): string
     {
         // A path outside the allowlist is reported as not found, so the error
@@ -354,6 +356,7 @@ class Importer implements ImporterInterface
      *                                         any limit is reached with 'strict_limits'.
      * @throws ImportUnsupportedFeatureException If the source is encrypted.
      */
+    #[\Override]
     public function setImportSourceData(string $data, array $cfg = []): string
     {
         $doc = new SourceDocument($data, $cfg);
@@ -398,6 +401,7 @@ class Importer implements ImporterInterface
      * @throws ImportSourceNotFoundException If the source ID is not registered.
      * @throws ImportCorruptedSourceException If the page tree is malformed.
      */
+    #[\Override]
     public function getSourcePageCount(string $sourceId): int
     {
         return \count($this->getPageIndex($sourceId));
@@ -419,6 +423,7 @@ class Importer implements ImporterInterface
      * @throws ImportUnsupportedFeatureException If an unsupported feature is encountered.
      * @throws \Com\Tecnick\Pdf\Encrypt\Exception
      */
+    #[\Override]
     public function importPage(string $sourceId, int $pageNum, array $options = []): PageTemplateInterface
     {
         $useBox = \is_string($options['box'] ?? null) ? $options['box'] : 'CropBox';
@@ -580,6 +585,7 @@ class Importer implements ImporterInterface
      * @throws ImportUnsupportedFeatureException If an unsupported feature is encountered.
      * @throws \Com\Tecnick\Pdf\Encrypt\Exception
      */
+    #[\Override]
     public function importPages(string $sourceId, ?array $range = null, array $options = []): array
     {
         $total = $this->getSourcePageCount($sourceId);
@@ -616,6 +622,7 @@ class Importer implements ImporterInterface
      *
      * @return string Serialized PDF object bytes.
      */
+    #[\Override]
     public function getOutImportedObjects(): string
     {
         $out = '';
@@ -631,6 +638,7 @@ class Importer implements ImporterInterface
      * Release parser memory and cached resources.
      * Should be called after getOutImportedObjects() completes.
      */
+    #[\Override]
     public function cleanUp(): void
     {
         $this->sources = [];

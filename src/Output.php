@@ -117,7 +117,7 @@ abstract class Output extends \Com\Tecnick\Pdf\MetaInfo
      *
      * @var array<int, string>
      */
-    protected const AP_MODES = ['N', 'R', 'D'];
+    protected const array AP_MODES = ['N', 'R', 'D'];
 
     /**
      * Object to export font data.
@@ -309,6 +309,7 @@ abstract class Output extends \Com\Tecnick\Pdf\MetaInfo
      * Returns the document language (BCP 47 tag): the one set by setLanguage(),
      * 'en-US' in tagged mode when none is set, or ''.
      */
+    #[\Override]
     protected function getDocumentLanguage(): string
     {
         return $this->lang['a_meta_language'] ?? ($this->isTaggedMode() ? 'en-US' : '');

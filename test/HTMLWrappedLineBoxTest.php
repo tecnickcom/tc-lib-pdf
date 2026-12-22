@@ -28,10 +28,11 @@ namespace Test;
  */
 class HTMLWrappedLineBoxTest extends TestUtil
 {
-    private const DELTA = 1e-6;
+    private const float DELTA = 1e-6;
 
-    private const SMALL = 'this small text is long enough to wrap onto the next line of the box';
+    private const string SMALL = 'this small text is long enough to wrap onto the next line of the box';
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

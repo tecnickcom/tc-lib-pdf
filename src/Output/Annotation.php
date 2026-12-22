@@ -709,7 +709,7 @@ trait Annotation
      */
     protected function hasAnnotationAppearance(array $opt): bool
     {
-        return ($opt['ap'] ?? '') !== '' && ($opt['ap'] ?? []) !== [];
+        return ($opt['ap'] ?? '') !== '' && $opt['ap'] !== [];
     }
 
     /**

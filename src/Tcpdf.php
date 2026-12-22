@@ -342,7 +342,7 @@ class Tcpdf extends \Com\Tecnick\Pdf\Output
      *
      * @var string
      */
-    protected const PDFFILENAME_REGEX = '/^(?=[\\p{L}\\p{N}_, -]*[\\p{L}\\p{N}])(?:[\\p{L}\\p{N}][\\p{M}]*|[_, -])+(?:\\.[Pp][Dd][Ff])?$/u';
+    protected const string PDFFILENAME_REGEX = '/^(?=[\\p{L}\\p{N}_, -]*[\\p{L}\\p{N}])(?:[\\p{L}\\p{N}][\\p{M}]*|[_, -])+(?:\\.[Pp][Dd][Ff])?$/u';
 
     /**
      * Set the PDF document base file name.

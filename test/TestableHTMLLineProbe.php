@@ -90,6 +90,7 @@ class TestableHTMLLineProbe extends \Com\Tecnick\Pdf\Tcpdf
         ];
     }
 
+    #[\Override]
     protected function getOutTextLine(
         string $txt,
         array $ordarr,

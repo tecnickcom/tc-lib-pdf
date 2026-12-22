@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class SVGGradientCoordinateTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

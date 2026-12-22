@@ -41,7 +41,7 @@ Please follow the [Security Policy](SECURITY.md) and report them privately.
 
 ### Requirements
 
-- PHP **≥ 8.2**
+- PHP **≥ 8.3**
 - [Composer](https://getcomposer.org/) v2
 - `make`, `git`
 - `gawk` (used by `make versionup`)

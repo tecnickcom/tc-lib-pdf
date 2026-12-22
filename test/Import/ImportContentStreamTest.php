@@ -24,9 +24,9 @@ use PHPUnit\Framework\TestCase;
  */
 class ImportContentStreamTest extends TestCase
 {
-    private const OPS_A = "0 0 m 100 100 l S\n";
+    private const string OPS_A = "0 0 m 100 100 l S\n";
 
-    private const OPS_B = "0 100 m 100 0 l S\n";
+    private const string OPS_B = "0 100 m 100 0 l S\n";
 
     /**
      * Build a one-page source PDF.

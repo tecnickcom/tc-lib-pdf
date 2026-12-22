@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class HTMLRealPageCorpusTest extends TestUtil
 {
-    private const CORPUS_FILE = __DIR__ . '/fixtures/html/real_pages/corpus.json';
+    private const string CORPUS_FILE = __DIR__ . '/fixtures/html/real_pages/corpus.json';
 
     /**
      * @param array<array-key, mixed> $value
@@ -75,6 +75,7 @@ class HTMLRealPageCorpusTest extends TestUtil
         return $pages;
     }
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

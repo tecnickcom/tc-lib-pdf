@@ -31,17 +31,17 @@ class HTMLCollapsedBorderTest extends HTMLBorderTestCase
     /**
      * Fill colour of the #333 borders.
      */
-    private const GREY = '0.200000 0.200000 0.200000 rg';
+    private const string GREY = '0.200000 0.200000 0.200000 rg';
 
     /**
      * Fill colour of the black borders.
      */
-    private const BLACK = '0.000000 0.000000 0.000000 rg';
+    private const string BLACK = '0.000000 0.000000 0.000000 rg';
 
     /**
      * Width of the border="1" grid lines in mm.
      */
-    private const GRID = 0.75 / self::PT;
+    private const float GRID = 0.75 / self::PT;
 
     /**
      * Return the bounding box of each path filled with the given colour.

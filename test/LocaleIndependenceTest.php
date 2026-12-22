@@ -35,7 +35,7 @@ class LocaleIndependenceTest extends TestUtil
     /**
      * HTML from tecnickcom/tc-lib-pdf#331.
      */
-    private const ISSUE_HTML = '<p>Voilà</p><p>Ça marche</p>';
+    private const string ISSUE_HTML = '<p>Voilà</p><p>Ça marche</p>';
 
     /**
      * @return array<string, string>

@@ -85,7 +85,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      *
      * @var TCSSBorderSpacing
      */
-    protected const ZEROBORDERSPACE = [
+    protected const array ZEROBORDERSPACE = [
         'H' => 0,
         'V' => 0,
     ];
@@ -95,7 +95,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      *
      * @var array<int, string>
      */
-    protected const CSS_BORDER_STYLE_KEYWORDS = [
+    protected const array CSS_BORDER_STYLE_KEYWORDS = [
         'none',
         'hidden',
         'dotted',
@@ -140,7 +140,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
      *
      * @var list<string>
      */
-    protected const NON_PRINT_MEDIA_TYPES = [
+    protected const array NON_PRINT_MEDIA_TYPES = [
         'screen',
         'aural',
         'braille',
@@ -155,7 +155,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
     /**
      * Internal canonical format for CSS spot color tokens.
      */
-    protected const CSS_SPOT_PREFIX = 'spot(';
+    protected const string CSS_SPOT_PREFIX = 'spot(';
 
     /**
      * Set the default CSS margin in user units.
@@ -787,7 +787,7 @@ abstract class CSS extends \Com\Tecnick\Pdf\SVG
     /**
      * Maximum recursion depth for @import resolution.
      */
-    private const CSS_IMPORT_MAX_DEPTH = 8;
+    private const int CSS_IMPORT_MAX_DEPTH = 8;
 
     /**
      * Strip @charset declaration from a CSS string and transcode to UTF-8 if needed.

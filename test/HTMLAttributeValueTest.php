@@ -34,7 +34,7 @@ class HTMLAttributeValueTest extends TestUtil
     /**
      * Base64 of a 13x13 red PNG with both '+' and '=' in it.
      */
-    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFElEQVQoz2P8z0AUYGIYVTec1QEAIYcBGb+3yrEAAAAASUVORK5CYII=';
+    private const string PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFElEQVQoz2P8z0AUYGIYVTec1QEAIYcBGb+3yrEAAAAASUVORK5CYII=';
 
     /**
      * Returns the attributes of the first node of the HTML with the given tag.

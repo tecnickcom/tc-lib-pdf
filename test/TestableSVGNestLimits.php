@@ -32,12 +32,12 @@ class TestableSVGNestLimits extends \Com\Tecnick\Pdf\Tcpdf
      *
      * @var int
      */
-    protected const SVGMAXIMAGECOUNT = 16;
+    protected const int SVGMAXIMAGECOUNT = 16;
 
     /**
      * Maximum total size in bytes of the nested SVG documents in one addSVG() call.
      *
      * @var int
      */
-    protected const SVGMAXIMAGEBYTES = 65_536;
+    protected const int SVGMAXIMAGEBYTES = 65_536;
 }

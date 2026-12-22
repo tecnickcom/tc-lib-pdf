@@ -36,7 +36,7 @@ final class PdfName
      *
      * @var string
      */
-    private const ESCAPED_CHARS = '#%()/<>[]{}';
+    private const string ESCAPED_CHARS = '#%()/<>[]{}';
 
     /**
      * Return the PDF name token for a decoded name.

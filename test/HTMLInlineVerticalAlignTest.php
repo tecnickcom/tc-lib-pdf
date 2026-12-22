@@ -37,20 +37,21 @@ class HTMLInlineVerticalAlignTest extends TestUtil
     /**
      * Raise of vertical-align: super in mm for a 10 pt parent font.
      */
-    private const SUP_RAISE_MM = 2.0;
+    private const float SUP_RAISE_MM = 2.0;
 
     /**
      * Drop of vertical-align: sub in mm for a 10 pt parent font.
      */
-    private const SUB_DROP_MM = 2.0 / 3.0;
+    private const float SUB_DROP_MM = 2.0 / 3.0;
 
     /**
      * Millimeters per point.
      */
-    private const MM_PER_PT = 25.4 / 72.0;
+    private const float MM_PER_PT = 25.4 / 72.0;
 
-    private const DELTA = 1e-6;
+    private const float DELTA = 1e-6;
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

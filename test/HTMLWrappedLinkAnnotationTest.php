@@ -29,7 +29,7 @@ use Com\Tecnick\Pdf\Tcpdf;
  */
 class HTMLWrappedLinkAnnotationTest extends TestUtil
 {
-    private const LINK_TEXT = 'one two three four five six seven eight nine ten';
+    private const string LINK_TEXT = 'one two three four five six seven eight nine ten';
 
     /**
      * Render HTML in a 30 mm wide cell at (15, 20) mm and return the output PDF.

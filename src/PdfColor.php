@@ -76,6 +76,7 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
      *
      * @throws \Com\Tecnick\Color\Exception if the color is not valid
      */
+    #[\Override]
     public function getColorObj(string $color): ?\Com\Tecnick\Color\Model
     {
         if (\array_key_exists($color, $this->colorObjCache)) {
@@ -288,6 +289,7 @@ class PdfColor extends \Com\Tecnick\Color\Pdf
      *
      * @return string PDF color operator string.
      */
+    #[\Override]
     public function getPdfColor(string $color, bool $stroke = false, float $tint = 1, bool $allowSpot = true): string
     {
         $spotFromCss = $this->parseSpotCssFunction($color);

@@ -32,13 +32,14 @@ class HTMLNestedTableHeightTest extends TestUtil
     /**
      * Top margin of the test page (mm).
      */
-    private const TOP = 30.0;
+    private const float TOP = 30.0;
 
     /**
      * Ordinate of the bottom margin of the test page (mm): A4 height minus 25 mm.
      */
-    private const BOTTOM = 272.0;
+    private const float BOTTOM = 272.0;
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

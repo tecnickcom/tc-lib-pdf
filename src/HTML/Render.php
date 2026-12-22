@@ -396,7 +396,7 @@ trait Render
         }
 
         if ($hasExplicitBreakBefore) {
-            $rawPageBreakBefore = $elm['attribute']['pagebreak'] ?? '';
+            $rawPageBreakBefore = $elm['attribute']['pagebreak'];
             $pagebreakbefore = \is_string($rawPageBreakBefore) ? $rawPageBreakBefore : '';
             $didpagebreak =
                 $this->breakHTMLPageWithOpenBlocks($hrc, $tpx, $tpy, $tpw, $appendFragment, $pagebreakbefore)

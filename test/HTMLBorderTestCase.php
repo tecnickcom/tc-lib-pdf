@@ -33,12 +33,12 @@ abstract class HTMLBorderTestCase extends TestUtil
     /**
      * Points per millimetre.
      */
-    protected const PT = 72 / 25.4;
+    protected const float PT = 72 / 25.4;
 
     /**
      * Height of an A4 page in points.
      */
-    protected const PAGE_H = 841.889764;
+    protected const float PAGE_H = 841.889764;
 
     /**
      * Render HTML in a cell at (15, 20) mm and return the uncompressed output.

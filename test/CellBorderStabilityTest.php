@@ -38,7 +38,7 @@ class CellBorderStabilityTest extends TestUtil
      * MD5 of the page content stream and of the last cell bounding box, by style set
      * and border position.
      */
-    private const EXPECTED = [
+    private const array EXPECTED = [
         'all/default' => '10ff30c885dab005a111d14fdd4b95fd',
         'all/internal' => 'c4dbe7322ec928f78e1164c19bfbfd8a',
         'all/external' => '3fac315f055e42ea3af1d74c4f214bc8',

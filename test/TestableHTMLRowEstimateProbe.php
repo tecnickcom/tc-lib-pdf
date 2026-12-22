@@ -33,6 +33,7 @@ class TestableHTMLRowEstimateProbe extends \Com\Tecnick\Pdf\Tcpdf
         return $this->rowEstimates;
     }
 
+    #[\Override]
     protected function estimateHTMLTableRowCells(array &$hrc, int $trkey): array
     {
         $cells = parent::estimateHTMLTableRowCells($hrc, $trkey);

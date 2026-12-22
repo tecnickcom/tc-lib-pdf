@@ -33,22 +33,22 @@ class SVGImageSourceTest extends TestUtil
     /**
      * A 3x2 PNG status swatch whose bytes hold no '/'.
      */
-    private const SWATCH_PLAIN = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAHElEQVQI12P89eurWkI3AwMD8+K7bAwMDAwMDABRFAWF9qc3nAAAAABJRU5ErkJggg==';
+    private const string SWATCH_PLAIN = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAHElEQVQI12P89eurWkI3AwMD8+K7bAwMDAwMDABRFAWF9qc3nAAAAABJRU5ErkJggg==';
 
     /**
      * A 3x2 PNG status swatch whose bytes hold a '/'.
      */
-    private const SWATCH_SLASH = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAHUlEQVQI12P+9evr4mdsAkYOzIufsTEwMDAwMAAAX9AGkHYlLzcAAAAASUVORK5CYII=';
+    private const string SWATCH_SLASH = 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAHUlEQVQI12P+9evr4mdsAkYOzIufsTEwMDAwMAAAX9AGkHYlLzcAAAAASUVORK5CYII=';
 
     /**
      * Fill operator of the tile background.
      */
-    private const TILE_FILL = '0.874510 0.917647 0.952941 rg';
+    private const string TILE_FILL = '0.874510 0.917647 0.952941 rg';
 
     /**
      * Fill operator of the badge drawn by the nested panel SVG.
      */
-    private const BADGE_FILL = '0.850980 0.470588 0.164706 rg';
+    private const string BADGE_FILL = '0.850980 0.470588 0.164706 rg';
 
     private string $tmpdir = '';
 

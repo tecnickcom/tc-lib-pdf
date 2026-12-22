@@ -56,12 +56,12 @@ interface CacheInterface
     /**
      * Cacheable subsystem type: TrueType font subset programs.
      */
-    public const TYPE_FONT = 'font';
+    public const string TYPE_FONT = 'font';
 
     /**
      * Cacheable subsystem type: processed image data.
      */
-    public const TYPE_IMAGE = 'image';
+    public const string TYPE_IMAGE = 'image';
 
     /**
      * Retrieve a previously stored value, or null on a miss.

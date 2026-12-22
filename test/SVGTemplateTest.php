@@ -24,12 +24,12 @@ class SVGTemplateTest extends TestUtil
     /**
      * Fill operator of the hull of the sailboat drawing.
      */
-    private const HULL_FILL = '0.545098 0.270588 0.074510 rg';
+    private const string HULL_FILL = '0.545098 0.270588 0.074510 rg';
 
     /**
      * Sailboat drawing: a hull and a sail.
      */
-    private const SAILBOAT =
+    private const string SAILBOAT =
         '@<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40">'
             . '<path d="M8 28 L72 28 L62 38 L18 38 Z" fill="#8b4513"/>'
             . '<polygon points="40,4 40,26 62,26" fill="#f5f5dc" stroke="#555555" stroke-width="0.5"/>'

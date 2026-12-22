@@ -55,6 +55,7 @@ class TestableHTMLCSSBuildProbe extends TestableHTML
      *
      * @return array<int>
      */
+    #[\Override]
     protected function getHTMLOpeningChildKeys(array &$dom, int $parent): array
     {
         $index = $this->htmlDOMChildKeys;
@@ -78,6 +79,7 @@ class TestableHTMLCSSBuildProbe extends TestableHTML
      * @param array<int, THTMLDOMNode> $dom
      * @param array<string, string> $css
      */
+    #[\Override]
     protected function recomputeHTMLDOMCSSAgainstFinalTree(array &$dom, array $css): void
     {
         ++$this->finalTreePasses;
@@ -90,6 +92,7 @@ class TestableHTMLCSSBuildProbe extends TestableHTML
      *
      * @return list<int>
      */
+    #[\Override]
     protected function getHTMLCSSCandidateRules(array &$dom, int $key, array $buckets): array
     {
         if (!$this->fullRuleScan) {

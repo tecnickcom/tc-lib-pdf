@@ -698,7 +698,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string>
      */
-    protected const LIST_SYMBOL = [
+    protected const array LIST_SYMBOL = [
         '!',
         '#',
         '1',
@@ -736,37 +736,37 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var int
      */
-    protected const LIST_COUNTER_MAX = PHP_INT_MAX - 1;
+    protected const int LIST_COUNTER_MAX = PHP_INT_MAX - 1;
 
     /**
      * Maximum number of entries of the DOM cache (see getHTMLDOM()).
      */
-    protected const HTML_DOM_CACHE_SIZE = 32;
+    protected const int HTML_DOM_CACHE_SIZE = 32;
 
     /**
      * Maximum markup length, in bytes, of a DOM stored in the DOM cache.
      */
-    protected const HTML_DOM_CACHE_MAX_LENGTH = 4096;
+    protected const int HTML_DOM_CACHE_MAX_LENGTH = 4096;
 
     /**
      * Maximum total number of DOM nodes stored in the DOM cache.
      */
-    protected const HTML_DOM_CACHE_NODES = 2048;
+    protected const int HTML_DOM_CACHE_NODES = 2048;
 
     /**
      * Maximum number of entries of the declaration list cache (see parseHTMLStyleDeclarationMap()).
      */
-    protected const HTML_STYLE_DECLARATION_CACHE_SIZE = 256;
+    protected const int HTML_STYLE_DECLARATION_CACHE_SIZE = 256;
 
     /**
      * Maximum length, in bytes, of a declaration list stored in the declaration list cache.
      */
-    protected const HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH = 1024;
+    protected const int HTML_STYLE_DECLARATION_CACHE_MAX_LENGTH = 1024;
 
     /**
      * Maximum total length, in bytes, of the declaration lists in the declaration list cache.
      */
-    protected const HTML_STYLE_DECLARATION_CACHE_BYTES = 16_384;
+    protected const int HTML_STYLE_DECLARATION_CACHE_BYTES = 16_384;
 
     /**
      * Lowest list counter value: two above the integer limit,
@@ -774,14 +774,14 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var int
      */
-    protected const LIST_COUNTER_MIN = PHP_INT_MIN + 2;
+    protected const int LIST_COUNTER_MIN = PHP_INT_MIN + 2;
 
     /**
      * Default list types for unordered lists.
      *
      * @var array<string>
      */
-    protected const LIST_DEF_ULTYPE = [
+    protected const array LIST_DEF_ULTYPE = [
         'disc',
         'circle',
         'square',
@@ -792,7 +792,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, string>
      */
-    protected const LIST_BULLET_GLYPH = [
+    protected const array LIST_BULLET_GLYPH = [
         'disc' => "\u{2022}",
         'circle' => "\u{25E6}",
         'square' => "\u{25AA}",
@@ -803,7 +803,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string>
      */
-    protected const HTML_BLOCK_TAGS = [
+    protected const array HTML_BLOCK_TAGS = [
         'blockquote',
         'br',
         'caption',
@@ -837,7 +837,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string>
      */
-    protected const HTML_SELF_CLOSING_TAGS = [
+    protected const array HTML_SELF_CLOSING_TAGS = [
         'area',
         'base',
         'basefont',
@@ -855,7 +855,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string>
      */
-    protected const HTML_SUPPORTED_DISPLAY_VALUES = [
+    protected const array HTML_SUPPORTED_DISPLAY_VALUES = [
         'none',
         'inline',
         'block',
@@ -877,18 +877,18 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      * Internal marker for a collapsible space that must survive whitespace collapsing.
      * It is turned back into a space by processHTMLDOMText() and is never rendered.
      */
-    protected const HTML_KEPT_SPACE = "\u{E01F}";
+    protected const string HTML_KEPT_SPACE = "\u{E01F}";
 
     /**
      * PCRE character class matching every collapsible whitespace character,
      * that is any "\s" character except the non-breaking ones.
      */
-    protected const HTML_COLLAPSIBLE_SPACE = '[^\S' . self::NO_BREAK_SPACE_CLASS . ']';
+    protected const string HTML_COLLAPSIBLE_SPACE = '[^\S' . self::NO_BREAK_SPACE_CLASS . ']';
 
     /**
      * PCRE fragment matching a whole run of collapsible whitespace characters.
      */
-    protected const HTML_COLLAPSIBLE_SPACE_RUN =
+    protected const string HTML_COLLAPSIBLE_SPACE_RUN =
         '(?<!' . self::HTML_COLLAPSIBLE_SPACE . ')' . self::HTML_COLLAPSIBLE_SPACE . '+';
 
     /**
@@ -896,7 +896,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string>
      */
-    protected const HTML_ATOMIC_INLINE_TAGS = [
+    protected const array HTML_ATOMIC_INLINE_TAGS = [
         'button',
         'img',
         'input',
@@ -909,7 +909,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, string>
      */
-    protected const HTML_REPLACEMENT_CHARS = [
+    protected const array HTML_REPLACEMENT_CHARS = [
         "\t" => ' ',
         "\0" => ' ',
         "\x0B" => ' ',
@@ -921,7 +921,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, int>
      */
-    protected const HTML_TEXT_TRANSFORM = [
+    protected const array HTML_TEXT_TRANSFORM = [
         'capitalize' => \MB_CASE_TITLE,
         'uppercase' => \MB_CASE_UPPER,
         'lowercase' => \MB_CASE_LOWER,
@@ -930,36 +930,36 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     /**
      * Number of slim node views kept by getHTMLDOMNode().
      */
-    protected const HTML_DOM_VIEW_CACHE_SIZE = 16;
+    protected const int HTML_DOM_VIEW_CACHE_SIZE = 16;
 
     /**
      * Initial length in bytes of the text prefix measured to split a line with word spacing.
      */
-    protected const HTML_SPACED_SPLIT_PREFIX = 128;
+    protected const int HTML_SPACED_SPLIT_PREFIX = 128;
 
     /**
      * Tokens of the suffix of a compound selector: classes, ids, attribute selectors
      * and pseudo-classes.
      */
-    protected const HTML_SELECTOR_TOKEN_PATTERN = '/(\.(?:\\\\.|[\p{L}\p{N}_-])++|#(?:\\\\.|[\p{L}\p{N}_-])++|\[[^\]]+\]|:{1,2}[a-zA-Z-]+(?:\([^\)]*\))?)/u';
+    protected const string HTML_SELECTOR_TOKEN_PATTERN = '/(\.(?:\\\\.|[\p{L}\p{N}_-])++|#(?:\\\\.|[\p{L}\p{N}_-])++|\[[^\]]+\]|:{1,2}[a-zA-Z-]+(?:\([^\)]*\))?)/u';
 
     /**
      * Number of parsed CSS selectors kept by parseHTMLSelectorLastCompound().
      */
-    protected const HTML_SELECTOR_PARSE_CACHE_SIZE = 1024;
+    protected const int HTML_SELECTOR_PARSE_CACHE_SIZE = 1024;
 
     /**
      * Pseudo-classes that depend on the content after an element: a stylesheet using
      * one of them needs the final-tree CSS pass of getHTMLDOM().
      */
-    protected const HTML_FINAL_TREE_PSEUDO_PATTERN = '/:(?:last-child|nth-last-child|only-child|last-of-type|nth-last-of-type|only-of-type|empty)(?![a-z-])/';
+    protected const string HTML_FINAL_TREE_PSEUDO_PATTERN = '/:(?:last-child|nth-last-child|only-child|last-of-type|nth-last-of-type|only-of-type|empty)(?![a-z-])/';
 
     /**
      * Line-height keys that a slim DOM node takes from its style source when set.
      *
      * @var array<string, true>
      */
-    protected const HTML_LINE_HEIGHT_EXTRA_KEYS = [
+    protected const array HTML_LINE_HEIGHT_EXTRA_KEYS = [
         'line-height-absolute' => true,
         'line-height-font-size-basis' => true,
     ];
@@ -969,7 +969,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, true>
      */
-    protected const HTML_SLIM_ONLY_KEYS = [
+    protected const array HTML_SLIM_ONLY_KEYS = [
         'slim' => true,
         'stylesrc' => true,
     ];
@@ -979,7 +979,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string>
      */
-    protected const HTML_INHERITED_PROPERTIES = [
+    protected const array HTML_INHERITED_PROPERTIES = [
         'align',
         'bgcolor',
         'clip',
@@ -1017,7 +1017,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var string
      */
-    protected const HTML_VALID_TAGS =
+    protected const string HTML_VALID_TAGS =
         '<marker/><a><b><blockquote><body><br><br/><code><dd><del><div><dl><dt><em>'
             . '<button><caption><col><colgroup><figure><figcaption><font><form>'
             . '<h1><h2><h3><h4><h5><h6><hr><hr/><html><i><img><input><label>'
@@ -1030,21 +1030,21 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var string
      */
-    protected const HTML_TAG_PATTERN = '/(<[^>]+>)/';
+    protected const string HTML_TAG_PATTERN = '/(<[^>]+>)/';
 
     /**
      * Baseline drop of the HTML sub tag (and vertical-align: sub), as a ratio of the parent font size.
      *
      * @var float
      */
-    protected const VERT_SHIFT_SUB = ((0.2 / 3.0) * 72.0) / 25.4;
+    protected const float VERT_SHIFT_SUB = ((0.2 / 3.0) * 72.0) / 25.4;
 
     /**
      * Baseline raise of the HTML sup tag (and vertical-align: super), as a ratio of the parent font size.
      *
      * @var float
      */
-    protected const VERT_SHIFT_SUP = (0.2 * 72.0) / 25.4;
+    protected const float VERT_SHIFT_SUP = (0.2 * 72.0) / 25.4;
 
     /**
      * Width wrapping tolerance in user units (mm).
@@ -1052,13 +1052,13 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var float
      */
-    protected const WIDTH_TOLERANCE = 0.01;
+    protected const float WIDTH_TOLERANCE = 0.01;
 
     /**
      * First code point of the CJK blocks (CJK Radicals Supplement): the CJK scripts,
      * kana, Hangul syllables and the fullwidth forms are at or above it.
      */
-    protected const FIRST_CJK_ORD = 0x2E80;
+    protected const int FIRST_CJK_ORD = 0x2E80;
 
     /**
      * Elements that carry their language on a structure element of their own, or that
@@ -1066,7 +1066,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<int, string>
      */
-    protected const HTML_LANG_OWN_STRUCT_TAGS = [
+    protected const array HTML_LANG_OWN_STRUCT_TAGS = [
         'a',
         'br',
         'hr',
@@ -1089,7 +1089,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var int
      */
-    protected const HTML_TABLE_MAX_SPAN = 1000;
+    protected const int HTML_TABLE_MAX_SPAN = 1000;
 
     /**
      * Engine default values used to resolve CSS `initial` in inline style parsing.
@@ -1099,7 +1099,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, string>
      */
-    protected const HTML_STYLE_INITIAL_VALUE_MAP = [
+    protected const array HTML_STYLE_INITIAL_VALUE_MAP = [
         'direction' => 'ltr',
         'display' => 'inline',
         'font-family' => 'helvetica',
@@ -1180,7 +1180,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array{TL: string, TR: string, BR: string, BL: string}
      */
-    protected const HTML_BORDER_RADIUS_LONGHANDS = [
+    protected const array HTML_BORDER_RADIUS_LONGHANDS = [
         'TL' => 'border-top-left-radius',
         'TR' => 'border-top-right-radius',
         'BR' => 'border-bottom-right-radius',
@@ -1192,7 +1192,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var THTMLBorderRadius
      */
-    protected const HTML_ZERO_BORDER_RADIUS = [
+    protected const array HTML_ZERO_BORDER_RADIUS = [
         'TL' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
         'TR' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
         'BR' => [['v' => 0.0, 'pct' => false], ['v' => 0.0, 'pct' => false]],
@@ -1204,7 +1204,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, true>
      */
-    protected const HTML_STYLE_INHERITED_CSS_PROPERTIES = [
+    protected const array HTML_STYLE_INHERITED_CSS_PROPERTIES = [
         'border-collapse' => true,
         'border-spacing' => true,
         'caption-side' => true,
@@ -1244,7 +1244,7 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
      *
      * @var array<string, array{0: array<int, string>, 1: int}>
      */
-    protected const HTML_STYLE_LENGTH_KEYWORDS = [
+    protected const array HTML_STYLE_LENGTH_KEYWORDS = [
         'border-bottom-width' => [['thin', 'medium', 'thick'], 1],
         'border-left-width' => [['thin', 'medium', 'thick'], 1],
         'border-right-width' => [['thin', 'medium', 'thick'], 1],

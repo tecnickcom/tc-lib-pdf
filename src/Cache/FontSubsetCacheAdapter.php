@@ -39,6 +39,7 @@ final class FontSubsetCacheAdapter implements FontSubsetCacheInterface
         private readonly CacheInterface $cache,
     ) {}
 
+    #[\Override]
     public function get(string $key): ?string
     {
         /** @var mixed $value */
@@ -48,6 +49,7 @@ final class FontSubsetCacheAdapter implements FontSubsetCacheInterface
         return \is_string($value) ? $value : null;
     }
 
+    #[\Override]
     public function set(string $key, string $subsetFont): void
     {
         $this->cache->set($key, $subsetFont);

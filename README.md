@@ -158,8 +158,11 @@ The runnable examples in [examples/index.md](examples/index.md) cover the equiva
 
 ## Requirements
 
-- **PHP 8.2** or later
+- **PHP 8.3** or later
 - Composer
+
+Support for a PHP version is dropped when it reaches its End of Life (EOL), the date its official security support ends.
+See [PHP Supported Versions](https://www.php.net/supported-versions.php).
 
 Optional PHP extensions: `gd`, `zlib`.
 

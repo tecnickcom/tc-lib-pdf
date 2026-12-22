@@ -39,7 +39,7 @@ class PdfaCoreFontGlyphNameTest extends TestUtil
      * Glyph names that WinAnsiEncoding assigns to the codes the PDF/A substitutes name with
      * their pre-Adobe-Glyph-List equivalents.
      */
-    private const AGL_NAME = [
+    private const array AGL_NAME = [
         181 => 'mu',
         183 => 'periodcentered',
         223 => 'germandbls',
@@ -48,7 +48,7 @@ class PdfaCoreFontGlyphNameTest extends TestUtil
     /**
      * The pre-Adobe-Glyph-List names of the same glyphs.
      */
-    private const LEGACY_NAME = ['micro', 'middot', 'ssharp'];
+    private const array LEGACY_NAME = ['micro', 'middot', 'ssharp'];
 
     /**
      * The families and styles that are substituted by an embedded Type1 program.

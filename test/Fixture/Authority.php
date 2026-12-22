@@ -36,7 +36,7 @@ final class Authority
     /**
      * sha256WithRSAEncryption, the algorithm every fixture key uses.
      */
-    public const SIGNATURE_OID = '1.2.840.113549.1.1.11';
+    public const string SIGNATURE_OID = '1.2.840.113549.1.1.11';
 
     /**
      * The generated chain, or null before the first use.

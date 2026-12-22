@@ -46,7 +46,7 @@ class ShapedTextLineTest extends TestUtil
      *
      * @var list<array{int, float, float, float, int}>
      */
-    private const ENGINE_GLYPHS = [
+    private const array ENGINE_GLYPHS = [
         [4, 1000.0, 0.0, 0.0, 0],
         [5, 0.0, -600.0, -300.0, 0],
         [8, 1300.0, 0.0, 0.0, 1],

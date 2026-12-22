@@ -23,6 +23,7 @@ use Com\Tecnick\Unicode\Data\Constant as UnicodeConstant;
  */
 class TextTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         if (!\defined('K_PATH_FONTS')) {
@@ -36,7 +37,7 @@ class TextTest extends TestUtil
      *
      * @var array<int, int>
      */
-    private const NO_BREAK_CODEPOINTS = [0x00A0, 0x180E, 0x2007, 0x202F, 0x2060, 0xFEFF];
+    private const array NO_BREAK_CODEPOINTS = [0x00A0, 0x180E, 0x2007, 0x202F, 0x2060, 0xFEFF];
 
     /** @throws \Throwable */
     protected function getTestObject(): \Com\Tecnick\Pdf\Tcpdf
@@ -281,6 +282,7 @@ class TextTest extends TestUtil
     public function testCustomDefaultPageContentDrawsGraphicsOnFirstPage(): void
     {
         $obj = new class extends \Com\Tecnick\Pdf\Tcpdf {
+            #[\Override]
             public function defaultPageContent(int $pid = -1): string
             {
                 if ($pid < 0) {
@@ -752,6 +754,7 @@ class TextTest extends TestUtil
             private int $probeCalls = 0;
 
             /** @phpstan-return array{lines: array<int, array{pos:int, chars:int, spaces:int, septype:string, totwidth:float, totspacewidth:float, words:int}>, maxwidth: float, txtheight: float} */
+            #[\Override]
             protected function getTextCellLayout(
                 array $ordarr,
                 array $dim,
@@ -778,6 +781,7 @@ class TextTest extends TestUtil
             }
 
             /** @phpstan-return array{size: float, dim: array{chars: int, spaces: int, words: int, totwidth: float, totspacewidth: float, split: array<int, array{pos: int, ord: int, septype: string, spaces: int, totwidth: float, totspacewidth: float, wordwidth: float}>}, layout: array{lines: array<int, array{pos:int, chars:int, spaces:int, septype:string, totwidth:float, totspacewidth:float, words:int}>, maxwidth: float, txtheight: float}, fits: bool} */
+            #[\Override]
             protected function probeTextCellFontSizeFit(
                 array $ordarr,
                 float $size,
@@ -838,6 +842,7 @@ class TextTest extends TestUtil
     {
         $obj = new class extends TestableText {
             /** @phpstan-return array{lines: array<int, array{pos:int, chars:int, spaces:int, septype:string, totwidth:float, totspacewidth:float, words:int}>, maxwidth: float, txtheight: float} */
+            #[\Override]
             protected function getTextCellLayout(
                 array $ordarr,
                 array $dim,
@@ -864,6 +869,7 @@ class TextTest extends TestUtil
             }
 
             /** @phpstan-return array{size: float, dim: array{chars: int, spaces: int, words: int, totwidth: float, totspacewidth: float, split: array<int, array{pos: int, ord: int, septype: string, spaces: int, totwidth: float, totspacewidth: float, wordwidth: float}>}, layout: array{lines: array<int, array{pos:int, chars:int, spaces:int, septype:string, totwidth:float, totspacewidth:float, words:int}>, maxwidth: float, txtheight: float}, fits: bool} */
+            #[\Override]
             protected function probeTextCellFontSizeFit(
                 array $ordarr,
                 float $size,
@@ -1450,6 +1456,7 @@ class TextTest extends TestUtil
             /** @var array<string, mixed> */
             public array $captured = [];
 
+            #[\Override]
             public function addTextCell(
                 string $txt,
                 int $pid = -1,

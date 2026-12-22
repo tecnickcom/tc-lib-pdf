@@ -38,7 +38,7 @@ class ImportanceNormalizer
      *
      * @var array<string, array<string>>
      */
-    private const SHORTHAND_EXPANSIONS = [
+    private const array SHORTHAND_EXPANSIONS = [
         'border' => [
             'border-width',
             'border-style',

@@ -31,12 +31,14 @@ class FakeCache implements CacheInterface
     /** @var list<string> */
     public array $setKeys = [];
 
+    #[\Override]
     public function get(string $key): mixed
     {
         $this->getKeys[] = $key;
         return $this->store[$key] ?? null;
     }
 
+    #[\Override]
     public function set(string $key, mixed $value): void
     {
         $this->setKeys[] = $key;

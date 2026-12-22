@@ -26,8 +26,9 @@ use PHPUnit\Framework\TestCase;
 class EncryptedImportTest extends TestCase
 {
     /** Content stream of the source page, stored unfiltered. */
-    private const SOURCE_CONTENT = 'BT /F1 12 Tf 20 160 Td (SOURCE_PAGE_TEXT) Tj ET';
+    private const string SOURCE_CONTENT = 'BT /F1 12 Tf 20 160 Td (SOURCE_PAGE_TEXT) Tj ET';
 
+    #[\Override]
     protected function setUp(): void
     {
         if (!\defined('K_PATH_FONTS')) {

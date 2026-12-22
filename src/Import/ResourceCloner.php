@@ -60,7 +60,7 @@ class ResourceCloner
      *
      * @var array<int, FilterType>
      */
-    private const DECODABLE_FILTERS = [
+    private const array DECODABLE_FILTERS = [
         FilterType::AsciiHexDecode,
         FilterType::Ascii85Decode,
         FilterType::LzwDecode,

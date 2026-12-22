@@ -20,6 +20,7 @@ namespace Test;
  */
 class PageAliasTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

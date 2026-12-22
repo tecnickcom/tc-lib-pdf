@@ -30,10 +30,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class IdeographicBreakTest extends TestUtil
 {
-    private const JAPANESE =
+    private const string JAPANESE =
         '吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。'
             . '何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。';
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

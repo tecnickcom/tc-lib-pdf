@@ -34,6 +34,7 @@ class TestableHTMLTcpdfTag extends TestableHTML
     /** @var list<array{string, float, float}> Calls run by the call hook: label and position. */
     public array $markCalls = [];
 
+    #[\Override]
     protected function isAllowedHTMLTcpdfMethod(string $method): bool
     {
         return (
@@ -53,6 +54,7 @@ class TestableHTMLTcpdfTag extends TestableHTML
      * @throws \Com\Tecnick\File\Exception
      * @throws \Com\Tecnick\Pdf\Image\Exception
      */
+    #[\Override]
     protected function getHTMLTcpdfTagObject(string $method, array $params): ?array
     {
         if ($method === 'fail') {
@@ -91,6 +93,7 @@ class TestableHTMLTcpdfTag extends TestableHTML
     /**
      * @param array<int, mixed> $params
      */
+    #[\Override]
     protected function runHTMLTcpdfTagCall(string $method, array $params, float $posx, float $posy): string
     {
         if ($method !== 'mark') {

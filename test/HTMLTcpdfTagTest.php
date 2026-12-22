@@ -28,7 +28,7 @@ namespace Test;
 class HTMLTcpdfTagTest extends TestUtil
 {
     /** Points per millimeter. */
-    private const PT = 72.0 / 25.4;
+    private const float PT = 72.0 / 25.4;
 
     /**
      * @throws \Throwable

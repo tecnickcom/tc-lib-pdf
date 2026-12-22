@@ -43,14 +43,18 @@ class LocaleNeutralPatternTest extends TestCase
      *
      * @var list<string>
      */
-    private const FRAGMENT_ALLOWLIST = ['HTML_COLLAPSIBLE_SPACE', 'HTML_COLLAPSIBLE_SPACE_RUN', 'NO_BREAK_SPACE_CLASS'];
+    private const array FRAGMENT_ALLOWLIST = [
+        'HTML_COLLAPSIBLE_SPACE',
+        'HTML_COLLAPSIBLE_SPACE_RUN',
+        'NO_BREAK_SPACE_CLASS',
+    ];
 
     /**
      * Functions and methods whose first argument is a regular expression.
      *
      * @var list<string>
      */
-    private const PATTERN_FUNCTIONS = [
+    private const array PATTERN_FUNCTIONS = [
         'preg_filter',
         'preg_grep',
         'preg_match',
@@ -69,17 +73,17 @@ class LocaleNeutralPatternTest extends TestCase
      *
      * @var list<string>
      */
-    private const CTYPE_ALLOWED = ['ctype_digit', 'ctype_xdigit'];
+    private const array CTYPE_ALLOWED = ['ctype_digit', 'ctype_xdigit'];
 
     /**
      * Valid PCRE modifier letters.
      */
-    private const MODIFIERS = 'imsxuADSUXJnr';
+    private const string MODIFIERS = 'imsxuADSUXJnr';
 
     /**
      * Character class escapes that depend on the locale, or match bytes >= 0x80, without the u modifier.
      */
-    private const BYTE_CLASSES = 'sSwWbBhHvV';
+    private const string BYTE_CLASSES = 'sSwWbBhHvV';
 
     public function testSourcePatternsAreLocaleNeutral(): void
     {

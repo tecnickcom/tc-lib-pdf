@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
  */
 class SVGTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

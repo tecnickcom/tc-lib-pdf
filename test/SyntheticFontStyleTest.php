@@ -26,11 +26,12 @@ use PHPUnit\Framework\TestCase;
 class SyntheticFontStyleTest extends TestCase
 {
     /** Shear of the synthetic italic: tan(11 degrees), from the descriptor italic angle. */
-    private const SHEAR = '0.194380';
+    private const string SHEAR = '0.194380';
 
     /**
      * @throws \Throwable
      */
+    #[\Override]
     protected function setUp(): void
     {
         if (!\defined('K_PATH_FONTS')) {

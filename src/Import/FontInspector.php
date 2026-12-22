@@ -38,14 +38,14 @@ final class FontInspector
     /**
      * Maximum number of resource dictionaries visited in a single walk.
      */
-    public const MAX_RESOURCE_NODES = 1024;
+    public const int MAX_RESOURCE_NODES = 1024;
 
     /**
      * The keys of a font descriptor that hold an embedded font program.
      *
      * @var array<int, string>
      */
-    private const FONT_FILE_KEYS = ['FontFile', 'FontFile2', 'FontFile3'];
+    private const array FONT_FILE_KEYS = ['FontFile', 'FontFile2', 'FontFile3'];
 
     /**
      * Raw parser object converter.

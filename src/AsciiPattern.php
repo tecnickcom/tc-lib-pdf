@@ -36,22 +36,22 @@ final class AsciiPattern
     /**
      * Regex class members matched by \s in the C locale.
      */
-    public const SPACE = '\t\n\x0B\f\r ';
+    public const string SPACE = '\t\n\x0B\f\r ';
 
     /**
      * Regex class members matched by \w in the C locale.
      */
-    public const WORD = '0-9A-Za-z_';
+    public const string WORD = '0-9A-Za-z_';
 
     /**
      * Regex class members for ASCII letters.
      */
-    public const ALPHA = 'A-Za-z';
+    public const string ALPHA = 'A-Za-z';
 
     /**
      * Regex class members for ASCII letters and digits.
      */
-    public const ALNUM = '0-9A-Za-z';
+    public const string ALNUM = '0-9A-Za-z';
 
     /**
      * Whether the string is one byte matched by \s in the C locale.

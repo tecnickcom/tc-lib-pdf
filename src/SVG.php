@@ -550,7 +550,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<int, string>
      */
-    protected const SVGCHARDATASKIPTAGS = [
+    protected const array SVGCHARDATASKIPTAGS = [
         'desc',
         'title',
         'metadata',
@@ -590,7 +590,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<int, string>
      */
-    protected const SVGTEXTCONTENTTAGS = [
+    protected const array SVGTEXTCONTENTTAGS = [
         'text',
         'tspan',
         'textPath',
@@ -604,7 +604,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<int, string>
      */
-    protected const SVGCLIPSHAPETAGS = [
+    protected const array SVGCLIPSHAPETAGS = [
         'path',
         'rect',
         'circle',
@@ -620,7 +620,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<int, string>
      */
-    protected const SVGCLIPCONTAINERTAGS = [
+    protected const array SVGCLIPCONTAINERTAGS = [
         'g',
         'svg',
         'a',
@@ -634,7 +634,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<int, string>
      */
-    protected const SVGCLIPUNSUPPORTEDTAGS = [
+    protected const array SVGCLIPUNSUPPORTEDTAGS = [
         'text',
         'use',
     ];
@@ -644,7 +644,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var string
      */
-    protected const SVGUNIT = 'px';
+    protected const string SVGUNIT = 'px';
 
     /**
      * Pattern matching a single number in SVG path or point data.
@@ -654,21 +654,21 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var string
      */
-    protected const SVGNUMPATTERN = '[-+]?(?:[0-9]*\.[0-9]+|[0-9]+\.?)(?:[eE][-+]?[0-9]+)?';
+    protected const string SVGNUMPATTERN = '[-+]?(?:[0-9]*\.[0-9]+|[0-9]+\.?)(?:[eE][-+]?[0-9]+)?';
 
     /**
      * Regular expression matching a single number in SVG path or point data.
      *
      * @var string
      */
-    protected const SVGNUMREGEX = '/' . self::SVGNUMPATTERN . '/';
+    protected const string SVGNUMREGEX = '/' . self::SVGNUMPATTERN . '/';
 
     /**
      * Regular expression matching one path command letter and its parameter text.
      *
      * @var string
      */
-    protected const SVGPATHCMDREGEX = '/([ACHLMQSTVZachlmqstvz])[\t\n\x0B\f\r ]*+([^ACHLMQSTVZachlmqstvz\"]*+)/s';
+    protected const string SVGPATHCMDREGEX = '/([ACHLMQSTVZachlmqstvz])[\t\n\x0B\f\r ]*+([^ACHLMQSTVZachlmqstvz\"]*+)/s';
 
     /**
      * Regular expression matching one parameter set of a path 'A' command:
@@ -679,7 +679,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var string
      */
-    protected const SVGARCREGEX =
+    protected const string SVGARCREGEX =
         '/('
             . self::SVGNUMPATTERN
             . ')[\t\n\x0B\f\r ,]*'
@@ -703,14 +703,14 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var float
      */
-    protected const SVGMINFLOATDIFF = 0.000_01;
+    protected const float SVGMINFLOATDIFF = 0.000_01;
 
     /**
      * Default SVG maximum value for float.
      *
      * @var float
      */
-    protected const SVGMAXVAL = 2_147_483_647.0;
+    protected const float SVGMAXVAL = 2_147_483_647.0;
 
     /**
      * Maximum depth of a <use> resolution chain.
@@ -719,21 +719,21 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var int
      */
-    protected const SVGMAXUSEDEPTH = 64;
+    protected const int SVGMAXUSEDEPTH = 64;
 
     /**
      * Maximum number of nested SVG documents in one chain of <image> elements.
      *
      * @var int
      */
-    protected const SVGMAXIMAGEDEPTH = 8;
+    protected const int SVGMAXIMAGEDEPTH = 8;
 
     /**
      * Maximum number of nested SVG documents loaded by <image> elements in one addSVG() call.
      *
      * @var int
      */
-    protected const SVGMAXIMAGECOUNT = 1024;
+    protected const int SVGMAXIMAGECOUNT = 1024;
 
     /**
      * Maximum total size in bytes of the nested SVG documents loaded by <image> elements
@@ -741,47 +741,47 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var int
      */
-    protected const SVGMAXIMAGEBYTES = 67_108_864;
+    protected const int SVGMAXIMAGEBYTES = 67_108_864;
 
     /**
      * Reason of a nested SVG image refused because its source is already open in the chain.
      *
      * @var string
      */
-    protected const SVGNESTCYCLE = 'nested image cycle';
+    protected const string SVGNESTCYCLE = 'nested image cycle';
 
     /**
      * Reason of a nested SVG image refused by SVGMAXIMAGEDEPTH.
      *
      * @var string
      */
-    protected const SVGNESTDEPTH = 'nested image depth limit';
+    protected const string SVGNESTDEPTH = 'nested image depth limit';
 
     /**
      * Reason of a nested SVG image refused by SVGMAXIMAGECOUNT.
      *
      * @var string
      */
-    protected const SVGNESTCOUNT = 'nested image count limit';
+    protected const string SVGNESTCOUNT = 'nested image count limit';
 
     /**
      * Reason of a nested SVG image refused by SVGMAXIMAGEBYTES.
      *
      * @var string
      */
-    protected const SVGNESTBYTES = 'nested image size limit';
+    protected const string SVGNESTBYTES = 'nested image size limit';
 
     /**
      * Maximum number of entries of the SVG template registry ($svgtemplates).
      */
-    protected const SVGTEMPLATESIZE = 256;
+    protected const int SVGTEMPLATESIZE = 256;
 
     /**
      * Default state of the nested SVG image chain.
      *
      * @var TSVGNest
      */
-    protected const SVGNESTDEF = [
+    protected const array SVGNESTDEF = [
         'chain' => [],
         'count' => 0,
         'bytes' => 0,
@@ -793,14 +793,14 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var TTMatrix
      */
-    protected const TMXID = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    protected const array TMXID = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
     /**
      * Array of inheritable SVG properties.
      *
      * @var array<string>
      */
-    protected const SVGINHPROP = [
+    protected const array SVGINHPROP = [
         'clip-rule',
         'color',
         'color-interpolation',
@@ -853,14 +853,14 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var string
      */
-    protected const SVGLENGTHREGEX = '/^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[A-Za-z]{1,4}|%)?$/';
+    protected const string SVGLENGTHREGEX = '/^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[A-Za-z]{1,4}|%)?$/';
 
     /**
      * SVG style properties holding a length, which may carry a unit suffix.
      *
      * @var array<string>
      */
-    protected const SVGLENGTHPROP = [
+    protected const array SVGLENGTHPROP = [
         'stroke-dashoffset',
         'stroke-width',
     ];
@@ -870,7 +870,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<string>
      */
-    protected const SVGALPHAPROP = [
+    protected const array SVGALPHAPROP = [
         'fill-opacity',
         'flood-opacity',
         'opacity',
@@ -883,7 +883,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var TSVGStyle
      */
-    protected const DEFSVGSTYLE = [
+    protected const array DEFSVGSTYLE = [
         'alignment-baseline' => 'auto',
         'baseline-shift' => 'baseline',
         'clip' => 'auto',
@@ -962,7 +962,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<int, string>
      */
-    protected const SVGDEFSMODESTART = [
+    protected const array SVGDEFSMODESTART = [
         'defs',
         'clipPath',
         'linearGradient',
@@ -979,14 +979,14 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      * Name of the defs record that holds the character data captured before the
      * next element record.
      */
-    protected const SVGDEFSTEXTNODE = '#text';
+    protected const string SVGDEFSTEXTNODE = '#text';
 
     /**
      * Modes to check when processing SVG end tags.
      *
      * @var array<int, string>
      */
-    protected const SVGDEFSMODEEND = [
+    protected const array SVGDEFSMODEEND = [
         'defs',
         'clipPath',
         'linearGradient',
@@ -1004,7 +1004,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var TSVGObj
      */
-    protected const SVGDEFOBJ = [
+    protected const array SVGDEFOBJ = [
         'defsmode' => false,
         'defsdepth' => 0,
         'clipmode' => false,
@@ -1061,7 +1061,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<string, string>
      */
-    protected const SVGBLENDMODE = [
+    protected const array SVGBLENDMODE = [
         'color-dodge' => 'ColorDodge',
         'color-burn' => 'ColorBurn',
         'hard-light' => 'HardLight',
@@ -1085,7 +1085,7 @@ abstract class SVG extends \Com\Tecnick\Pdf\Text
      *
      * @var array<string>
      */
-    protected const SVGGRADIENTATTRIB = [
+    protected const array SVGGRADIENTATTRIB = [
         'id',
         'x1',
         'y1',

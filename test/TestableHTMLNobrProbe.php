@@ -26,6 +26,7 @@ class TestableHTMLNobrProbe extends TestableHTML
         return $this->nobrOpenStates;
     }
 
+    #[\Override]
     protected function parseHTMLTagOPENdiv(
         array &$hrc,
         int $key,

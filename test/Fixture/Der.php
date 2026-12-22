@@ -27,21 +27,21 @@ use Com\Tecnick\Pdf\Sign\Cms\Certificate;
  */
 final class Der
 {
-    private const OID_SIGNED_DATA = '1.2.840.113549.1.7.2';
+    private const string OID_SIGNED_DATA = '1.2.840.113549.1.7.2';
 
-    private const OID_TST_INFO = '1.2.840.113549.1.9.16.1.4';
+    private const string OID_TST_INFO = '1.2.840.113549.1.9.16.1.4';
 
-    private const OID_OCSP_BASIC = '1.3.6.1.5.5.7.48.1.1';
+    private const string OID_OCSP_BASIC = '1.3.6.1.5.5.7.48.1.1';
 
-    private const OID_CONTENT_TYPE = '1.2.840.113549.1.9.3';
+    private const string OID_CONTENT_TYPE = '1.2.840.113549.1.9.3';
 
-    private const OID_MESSAGE_DIGEST = '1.2.840.113549.1.9.4';
+    private const string OID_MESSAGE_DIGEST = '1.2.840.113549.1.9.4';
 
-    private const OID_SIGNING_CERTIFICATE = '1.2.840.113549.1.9.16.2.12';
+    private const string OID_SIGNING_CERTIFICATE = '1.2.840.113549.1.9.16.2.12';
 
-    private const OID_SIGNING_CERTIFICATE_V2 = '1.2.840.113549.1.9.16.2.47';
+    private const string OID_SIGNING_CERTIFICATE_V2 = '1.2.840.113549.1.9.16.2.47';
 
-    private const OID_SHA256 = '2.16.840.1.101.3.4.2.1';
+    private const string OID_SHA256 = '2.16.840.1.101.3.4.2.1';
 
     private readonly Asn1 $asn1;
 

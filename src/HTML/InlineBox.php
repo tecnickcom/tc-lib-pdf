@@ -45,7 +45,7 @@ trait InlineBox
      *
      * @var array<int, string>
      */
-    protected const HTML_INLINE_CONTENT_TAGS = ['br', 'button', 'img', 'input', 'select', 'textarea'];
+    protected const array HTML_INLINE_CONTENT_TAGS = ['br', 'button', 'img', 'input', 'select', 'textarea'];
 
     /**
      * Return the DOM key of the nearest inline element, starting at $key and walking up

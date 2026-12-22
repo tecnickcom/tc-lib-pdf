@@ -39,6 +39,7 @@ class CellBBoxHookTest extends TestUtil
             /** @var array<int, array{x: float, y: float, w: float, h: float}> */
             public array $pushed = [];
 
+            #[\Override]
             protected function pushCellBBox(array $box): void
             {
                 parent::pushCellBBox($box);

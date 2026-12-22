@@ -29,8 +29,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class LineBreakTest extends TestUtil
 {
-    private const LONGWORD = 'Supercalifragilisticexpialidociousandevenlonger';
+    private const string LONGWORD = 'Supercalifragilisticexpialidociousandevenlonger';
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

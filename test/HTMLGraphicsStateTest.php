@@ -32,12 +32,12 @@ class HTMLGraphicsStateTest extends TestUtil
     /**
      * Marker written before the HTML cell.
      */
-    private const MARK = "%HTMLCELL\n";
+    private const string MARK = "%HTMLCELL\n";
 
     /**
      * Graphics state parameters tracked by the interpreter, keyed by operator.
      */
-    private const STATE_OPERATORS = [
+    private const array STATE_OPERATORS = [
         'rg' => 'fill',
         'g' => 'fill',
         'k' => 'fill',

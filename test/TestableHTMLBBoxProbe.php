@@ -42,6 +42,7 @@ class TestableHTMLBBoxProbe extends TestableHTML
         $this->bboxTrace = [];
     }
 
+    #[\Override]
     public function getTextCell(
         string $txt,
         float $posx = 0,

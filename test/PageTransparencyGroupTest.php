@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 class PageTransparencyGroupTest extends TestCase
 {
     /** Exact per-page transparency group token emitted on standard pages. */
-    private const PAGE_GROUP = '/Group << /Type /Group /S /Transparency /CS /DeviceRGB >>';
+    private const string PAGE_GROUP = '/Group << /Type /Group /S /Transparency /CS /DeviceRGB >>';
 
     /** Path to a fixture containing alpha/blend ExtGState content. */
     private string $transparencyPdf;
@@ -36,6 +36,7 @@ class PageTransparencyGroupTest extends TestCase
     /**
      * @throws \Throwable
      */
+    #[\Override]
     protected function setUp(): void
     {
         if (!\defined('K_PATH_FONTS')) {

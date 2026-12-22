@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
  */
 class HTMLTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();
@@ -9233,7 +9234,7 @@ class HTMLTest extends TestUtil
     /**
      * Base64 1x1 PNG whose bytes contain the '|' marker field separator.
      */
-    private const PNG_WITH_FIELD_SEPARATOR = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgYAgCAABWAFO8xnxsAAAAAElFTkSuQmCC';
+    private const string PNG_WITH_FIELD_SEPARATOR = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgYAgCAABWAFO8xnxsAAAAAElFTkSuQmCC';
 
     /**
      * @throws \Throwable
@@ -24025,7 +24026,7 @@ class HTMLTest extends TestUtil
     }
 
     /** 4x4 red PNG image as a data URI. */
-    private const LINK_TEST_PNG =
+    private const string LINK_TEST_PNG =
         'data:image/png;base64,'
             . 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFElEQVQI12M8oaHBAANMDEgANwcAOFQBIAzSVlcAAAAASUVORK5CYII=';
 

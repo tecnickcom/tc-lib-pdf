@@ -33,14 +33,14 @@ class HTMLImageSourceTest extends TestUtil
     /**
      * A 10x10 red square.
      */
-    private const SVG =
+    private const string SVG =
         '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
             . '<rect width="10" height="10" fill="red"/></svg>';
 
     /**
      * Base64 of a 13x13 red PNG.
      */
-    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFElEQVQoz2P8z0AUYGIYVTec1QEAIYcBGb+3yrEAAAAASUVORK5CYII=';
+    private const string PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAIAAAD9iXMrAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFElEQVQoz2P8z0AUYGIYVTec1QEAIYcBGb+3yrEAAAAASUVORK5CYII=';
 
     /**
      * @throws \Throwable

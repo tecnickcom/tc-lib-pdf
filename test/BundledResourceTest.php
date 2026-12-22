@@ -30,6 +30,7 @@ class BundledResourceTest extends TestCase
     /**
      * @throws \Throwable
      */
+    #[\Override]
     protected function setUp(): void
     {
         if (!\defined('K_PATH_FONTS')) {

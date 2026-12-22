@@ -32,6 +32,7 @@ class TestableHTMLDOMProbe extends TestableHTML
         return $this->inheritedSnapshots;
     }
 
+    #[\Override]
     protected function renderHTMLCellFragments(
         array &$hrc,
         float &$tpx,

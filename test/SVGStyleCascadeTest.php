@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class SVGStyleCascadeTest extends TestUtil
 {
-    private const USE_SYMBOL =
+    private const string USE_SYMBOL =
         '@<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100">'
             . '<defs><symbol id="s" viewBox="0 0 10 10" fill-opacity="50%" stroke-opacity=".25" stroke-width="2px">'
             . '<rect width="10" height="10" fill="red" stroke="blue"/><g><circle cx="5" cy="5" r="3"/></g></symbol></defs>'

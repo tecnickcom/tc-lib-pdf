@@ -31,27 +31,28 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class SVGPointShapeTest extends TestUtil
 {
     /** Fill color operator of #2d6a4f. */
-    private const GREEN_FILL = '0.176471 0.415686 0.309804 rg';
+    private const string GREEN_FILL = '0.176471 0.415686 0.309804 rg';
 
     /** Stroke color operator of #2d6a4f. */
-    private const GREEN_STROKE = '0.176471 0.415686 0.309804 RG';
+    private const string GREEN_STROKE = '0.176471 0.415686 0.309804 RG';
 
     /** Fill color operator of #bc4749. */
-    private const RED_FILL = '0.737255 0.278431 0.286275 rg';
+    private const string RED_FILL = '0.737255 0.278431 0.286275 rg';
 
     /** Stroke color operator of #bc4749. */
-    private const RED_STROKE = '0.737255 0.278431 0.286275 RG';
+    private const string RED_STROKE = '0.737255 0.278431 0.286275 RG';
 
     /** Linear gradient with the id "g". */
-    private const GRADIENT =
+    private const string GRADIENT =
         '<defs><linearGradient id="g"><stop offset="0" stop-color="#2d6a4f"/>'
             . '<stop offset="1" stop-color="#f2e8cf"/></linearGradient></defs>';
 
     /** Tiling pattern with the id "p". */
-    private const PATTERN =
+    private const string PATTERN =
         '<defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">'
             . '<rect width="5" height="5" fill="#bc4749"/></pattern></defs>';
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

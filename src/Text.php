@@ -161,14 +161,14 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      * Tiny tolerance in internal points for line-fit comparisons.
      * Prevents floating-point boundary artifacts from forcing spurious wraps.
      */
-    protected const LINE_FIT_EPSILON = 1.0E-7;
+    protected const float LINE_FIT_EPSILON = 1.0E-7;
 
     /**
      * Bidi levels of a text that needs no reordering (left-to-right only).
      *
      * @var TBidiLevels
      */
-    protected const BIDI_NONE = [
+    protected const array BIDI_NONE = [
         'level' => [],
         'pel' => [],
     ];
@@ -176,34 +176,34 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     /**
      * Lower bound for text-cell horizontal compression (percentage).
      */
-    protected const TEXTCELL_MIN_STRETCH = 50.0;
+    protected const float TEXTCELL_MIN_STRETCH = 50.0;
 
     /**
      * Readable lower bound for text-cell auto-fit font size in points.
      */
-    protected const TEXTCELL_MIN_FONTSIZE = 4.0;
+    protected const float TEXTCELL_MIN_FONTSIZE = 4.0;
 
     /**
      * Divisor of the font size giving the stroke width of the synthetic bold.
      */
-    protected const SYNTHETIC_BOLD_DIVISOR = 30.0;
+    protected const float SYNTHETIC_BOLD_DIVISOR = 30.0;
 
     /**
      * Slant of the synthetic italic in degrees.
      */
-    protected const SYNTHETIC_ITALIC_ANGLE = 11.0;
+    protected const float SYNTHETIC_ITALIC_ANGLE = 11.0;
 
     /**
      * WORD JOINER code point.
      */
-    protected const WORD_JOINER = 0x2060;
+    protected const int WORD_JOINER = 0x2060;
 
     /**
      * Page number aliases, keyed by kind: PN = page number, PT = total pages of the group.
      *
      * @var array<string, string>
      */
-    protected const PAGE_ALIASES = [
+    protected const array PAGE_ALIASES = [
         'PN' => PageSettings::PAGE_NUM,
         'PT' => PageSettings::PAGE_TOT,
     ];
@@ -213,17 +213,17 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      * The escaped strings never contain it: an unescaped '(' starts a string, and
      * escapeString() never writes a backslash before '#'.
      */
-    protected const PAGE_ALIAS_MARK = '(\\#A';
+    protected const string PAGE_ALIAS_MARK = '(\\#A';
 
     /**
      * Pattern matching a page number alias placeholder and capturing its mark ID.
      */
-    protected const PAGE_ALIAS_MARK_REGEX = '/\\(\\\\#A(\\d+)\\\\#\\)/';
+    protected const string PAGE_ALIAS_MARK_REGEX = '/\\(\\\\#A(\\d+)\\\\#\\)/';
 
     /**
      * Lowest code point with Line_Break class ID (see LineBreak::RANGES).
      */
-    protected const FIRST_IDEOGRAPHIC_ORD = 0x1B5C;
+    protected const int FIRST_IDEOGRAPHIC_ORD = 0x1B5C;
 
     /**
      * Line_Break classes of the ideographic characters, which allow a line break before
@@ -231,7 +231,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<string, bool>
      */
-    protected const IDEOGRAPHIC_CLASSES = [
+    protected const array IDEOGRAPHIC_CLASSES = [
         'ID' => true,
         'H2' => true,
         'H3' => true,
@@ -243,7 +243,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<string, bool>
      */
-    protected const NO_LINE_START_CLASSES = [
+    protected const array NO_LINE_START_CLASSES = [
         'CL' => true,
         'CP' => true,
         'EX' => true,
@@ -259,7 +259,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<string, bool>
      */
-    protected const NO_LINE_END_CLASSES = [
+    protected const array NO_LINE_END_CLASSES = [
         'OP' => true,
         'QU' => true,
     ];
@@ -269,7 +269,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<int, bool>
      */
-    protected const JOINER_ORD = [
+    protected const array JOINER_ORD = [
         0x200C => true,
         0x200D => true,
     ];
@@ -280,7 +280,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<string, bool>
      */
-    protected const NO_IDEOGRAPHIC_BREAK_TYPES = [
+    protected const array NO_IDEOGRAPHIC_BREAK_TYPES = [
         'WS' => true,
         'S' => true,
         'B' => true,
@@ -294,7 +294,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<int, bool>
      */
-    protected const HYPHEN_BREAK_ORD = [
+    protected const array HYPHEN_BREAK_ORD = [
         0x002D => true, // HYPHEN-MINUS
         0x058A => true, // ARMENIAN HYPHEN
         0x2010 => true, // HYPHEN
@@ -308,7 +308,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<int, bool>
      */
-    protected const INVISIBLE_ORD = [
+    protected const array INVISIBLE_ORD = [
         0x00AD => true, // SOFT HYPHEN
         0x200B => true, // ZERO WIDTH SPACE
         0x2060 => true, // WORD JOINER
@@ -321,7 +321,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<int, bool>
      */
-    protected const NO_BREAK_ORD = [
+    protected const array NO_BREAK_ORD = [
         0x00A0 => true, // NO-BREAK SPACE
         0x180E => true, // MONGOLIAN VOWEL SEPARATOR
         0x2007 => true, // FIGURE SPACE
@@ -334,7 +334,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      * PCRE character class fragment listing the NO_BREAK_ORD code points
      * that "\s" matches under the "u" modifier.
      */
-    protected const NO_BREAK_SPACE_CLASS = '\x{00A0}\x{180E}\x{2007}\x{202F}';
+    protected const string NO_BREAK_SPACE_CLASS = '\x{00A0}\x{180E}\x{2007}\x{202F}';
 
     /**
      * Unicode ligature codepoints that require /ActualText in PDF/UA mode,
@@ -342,7 +342,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var array<int, string>
      */
-    protected const LIGATURE_MAP = [
+    protected const array LIGATURE_MAP = [
         0xFB00 => 'ff',
         0xFB01 => 'fi',
         0xFB02 => 'fl',
@@ -357,7 +357,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     /**
      * Maximum number of entries of the string width cache.
      */
-    protected const STRING_WIDTH_CACHE_SIZE = 512;
+    protected const int STRING_WIDTH_CACHE_SIZE = 512;
 
     /**
      * The array of hyphenation patterns used for text processing.
@@ -376,12 +376,12 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
     /**
      * Maximum number of entries of the prepared text cache.
      */
-    protected const PREPARED_TEXT_CACHE_SIZE = 64;
+    protected const int PREPARED_TEXT_CACHE_SIZE = 64;
 
     /**
      * Maximum total key length, in bytes, of the prepared text cache.
      */
-    protected const PREPARED_TEXT_CACHE_BYTES = 16_384;
+    protected const int PREPARED_TEXT_CACHE_BYTES = 16_384;
 
     /**
      * Results of prepareText(): cleaned text, codepoints, dimensions, base direction, Bidi
@@ -409,7 +409,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var TTextDims
      */
-    protected const DIM_DEFAULT = [
+    protected const array DIM_DEFAULT = [
         'chars' => 0,
         'spaces' => 0,
         'words' => 0,
@@ -423,7 +423,7 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *
      * @var TBBox
      */
-    protected const BBOX_DEFAULT = [
+    protected const array BBOX_DEFAULT = [
         'x' => 0.0,
         'y' => 0.0,
         'w' => 0.0,

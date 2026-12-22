@@ -33,27 +33,27 @@ class HTMLInlineBoxTest extends TestUtil
     /**
      * Fill colour #336699 as written in the content stream.
      */
-    private const FILL = '0.200000 0.400000 0.600000 rg';
+    private const string FILL = '0.200000 0.400000 0.600000 rg';
 
     /**
      * Fill colour #993366 as written in the content stream.
      */
-    private const INNER_FILL = '0.600000 0.200000 0.400000 rg';
+    private const string INNER_FILL = '0.600000 0.200000 0.400000 rg';
 
     /**
      * Border colour #224466 as written in the content stream: borders are filled.
      */
-    private const BORDER = '0.133333 0.266667 0.400000 rg';
+    private const string BORDER = '0.133333 0.266667 0.400000 rg';
 
     /**
      * Points per millimetre.
      */
-    private const PT = 72 / 25.4;
+    private const float PT = 72 / 25.4;
 
     /**
      * A phrase that wraps over three lines of a 40 mm wide cell.
      */
-    private const LONG = 'the nightly job rebuilds every package and uploads the signed archives to the mirror';
+    private const string LONG = 'the nightly job rebuilds every package and uploads the signed archives to the mirror';
 
     /**
      * Render HTML in a cell at (15, 20) mm and return the uncompressed output.

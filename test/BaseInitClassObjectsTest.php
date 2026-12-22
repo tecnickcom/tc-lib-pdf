@@ -56,6 +56,7 @@ class BaseInitClassObjectsTest extends TestUtil
         $this->setObjectProperty($obj, 'pdfver', '1.3');
 
         $enc = new class() extends \Com\Tecnick\Pdf\Encrypt\Encrypt {
+            #[\Override]
             public function getEncryptionData(): array
             {
                 $data = parent::getEncryptionData();
@@ -77,6 +78,7 @@ class BaseInitClassObjectsTest extends TestUtil
         $this->setObjectProperty($obj, 'pdfver', '1.0');
 
         $enc = new class() extends \Com\Tecnick\Pdf\Encrypt\Encrypt {
+            #[\Override]
             public function getEncryptionData(): array
             {
                 $data = parent::getEncryptionData();

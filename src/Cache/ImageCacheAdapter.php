@@ -44,6 +44,7 @@ final class ImageCacheAdapter implements ImageCacheInterface
     /**
      * @return ImageRawData|null
      */
+    #[\Override]
     public function get(string $key): ?array
     {
         /** @var mixed $value */
@@ -60,6 +61,7 @@ final class ImageCacheAdapter implements ImageCacheInterface
     /**
      * @param ImageRawData $data
      */
+    #[\Override]
     public function set(string $key, array $data): void
     {
         $this->cache->set($key, $data);

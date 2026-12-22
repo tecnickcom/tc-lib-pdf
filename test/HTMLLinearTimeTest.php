@@ -36,12 +36,12 @@ class HTMLLinearTimeTest extends TestUtil
     /**
      * Regular expression with the same matches as getCSSStyleBlocks(), used as reference on short inputs.
      */
-    private const STYLE_BLOCK_REGEX = '/<style([^>]*?)>([^<]*+(?:<(?!\/style\b)[^<]*+)*+)<\/style>/is';
+    private const string STYLE_BLOCK_REGEX = '/<style([^>]*?)>([^<]*+(?:<(?!\/style\b)[^<]*+)*+)<\/style>/is';
 
     /**
      * Maximum running time, in seconds, of one call on a large input.
      */
-    private const MAX_SECONDS = 1.0;
+    private const float MAX_SECONDS = 1.0;
 
     /**
      * @return list<array{0: int, 1: int, 2: string, 3: string}>

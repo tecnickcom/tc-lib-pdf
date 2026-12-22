@@ -18,6 +18,7 @@ namespace Test;
 /** @phpstan-import-type TXOBject from \Com\Tecnick\Pdf\Output */
 class JavaScriptTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

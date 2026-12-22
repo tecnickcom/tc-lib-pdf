@@ -31,7 +31,7 @@ class HTMLInlineBlockAlignTest extends HTMLBorderTestCase
     /**
      * Inline style of a route card.
      */
-    private const CARD = 'display:inline-block;border:0.3mm solid #445566;';
+    private const string CARD = 'display:inline-block;border:0.3mm solid #445566;';
 
     /**
      * Return a route card with the given stops, one per line.

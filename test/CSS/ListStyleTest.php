@@ -244,7 +244,7 @@ class ListStyleTest extends TestUtil
      *
      * @var array<string>
      */
-    private const COUNTER_STYLES = [
+    private const array COUNTER_STYLES = [
         'cjk-ideographic',
         'georgian',
         'hebrew',

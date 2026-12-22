@@ -30,7 +30,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class UnmappedGlyphLayoutTest extends TestUtil
 {
     /** FreeSans has no glyph for this ideograph. */
-    private const DROPPED = "\u{540D}";
+    private const string DROPPED = "\u{540D}";
 
     /** @return array<string, array{0: string}> */
     public static function dropModeProvider(): array

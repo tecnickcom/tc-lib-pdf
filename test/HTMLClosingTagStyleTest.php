@@ -26,8 +26,9 @@ namespace Test;
  */
 class HTMLClosingTagStyleTest extends TestUtil
 {
-    private const UNUSED_STYLESHEET = '<style>p.unused { color: red; }</style>';
+    private const string UNUSED_STYLESHEET = '<style>p.unused { color: red; }</style>';
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

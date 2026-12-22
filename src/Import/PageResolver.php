@@ -55,14 +55,14 @@ class PageResolver
      *
      * @var array<int, string>
      */
-    private const INHERITABLE = ['MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'Resources'];
+    private const array INHERITABLE = ['MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Rotate', 'Resources'];
 
     /**
      * Hard ceiling on page tree nodes visited in a single walk, on top of the
      * duplicate-reference guard that bounds every walk by the number of
      * distinct objects in the source file.
      */
-    public const MAX_PAGE_TREE_NODES = 1_000_000;
+    public const int MAX_PAGE_TREE_NODES = 1_000_000;
 
     /**
      * Raw parser object converter.

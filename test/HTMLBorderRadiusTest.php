@@ -35,12 +35,12 @@ class HTMLBorderRadiusTest extends TestUtil
     /**
      * Fill colour #336699 as written in the content stream.
      */
-    private const FILL = '0.200000 0.400000 0.600000 rg';
+    private const string FILL = '0.200000 0.400000 0.600000 rg';
 
     /**
      * Border colour #993366 as written in the content stream: borders are filled.
      */
-    private const BORDER = '0.600000 0.200000 0.400000 rg';
+    private const string BORDER = '0.600000 0.200000 0.400000 rg';
 
     /**
      * @throws \Throwable

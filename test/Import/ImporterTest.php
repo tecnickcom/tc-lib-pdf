@@ -1301,6 +1301,7 @@ class ImporterTest extends TestCase
             /** @var array<string, int> */
             public array $fetches = [];
 
+            #[\Override]
             public function getObject(string $ref): array
             {
                 $this->fetches[$ref] = ($this->fetches[$ref] ?? 0) + 1;
@@ -1463,6 +1464,7 @@ class ImporterTest extends TestCase
         $importer = new class($xobjects, $pon, $this->makeObjFile()) extends Importer {
             public int $fakeCount = 0;
 
+            #[\Override]
             public function getSourcePageCount(string $sourceId): int
             {
                 return $this->fakeCount;

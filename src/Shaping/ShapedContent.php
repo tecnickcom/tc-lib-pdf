@@ -43,7 +43,7 @@ final class ShapedContent
     /**
      * Smallest TJ adjustment written, in thousandths of an em.
      */
-    private const MIN_ADJUST = 0.001;
+    private const float MIN_ADJUST = 0.001;
 
     /**
      * Returns the text showing operators of a run.

@@ -62,24 +62,24 @@ class SelectorMatcher
      * Matches one compound selector: an optional type followed by any number of
      * id, class, attribute and pseudo-class parts.
      */
-    private const COMPOUND_REGEX = '/^(\*|[A-Za-z][0-9A-Za-z_-]*+)?+((?:[.#][0-9A-Za-z_-]++|\[[^\]]*+\]|:[a-z-]++(?:\([^)]*+\))?+)*+)$/';
+    private const string COMPOUND_REGEX = '/^(\*|[A-Za-z][0-9A-Za-z_-]*+)?+((?:[.#][0-9A-Za-z_-]++|\[[^\]]*+\]|:[a-z-]++(?:\([^)]*+\))?+)*+)$/';
 
     /**
      * Matches a single simple part inside a compound selector.
      */
-    private const PART_REGEX = '/[.#][0-9A-Za-z_-]+|\[[^\]]*\]|:[a-z-]+(?:\([^)]*\))?/';
+    private const string PART_REGEX = '/[.#][0-9A-Za-z_-]+|\[[^\]]*\]|:[a-z-]+(?:\([^)]*\))?/';
 
     /**
      * Matches an attribute selector body.
      */
-    private const ATTR_REGEX = '/^\[[\t\n\x0B\f\r ]*([0-9A-Za-z_-]+)[\t\n\x0B\f\r ]*(?:([~|^$*]?=)[\t\n\x0B\f\r ]*("[^"]*"|\'[^\']*\'|[^\]\t\n\x0B\f\r ]*)[\t\n\x0B\f\r ]*)?\]$/';
+    private const string ATTR_REGEX = '/^\[[\t\n\x0B\f\r ]*([0-9A-Za-z_-]+)[\t\n\x0B\f\r ]*(?:([~|^$*]?=)[\t\n\x0B\f\r ]*("[^"]*"|\'[^\']*\'|[^\]\t\n\x0B\f\r ]*)[\t\n\x0B\f\r ]*)?\]$/';
 
     /**
      * Pseudo-classes that a document read in order can decide.
      *
      * @var array<string, true>
      */
-    private const SUPPORTED_PSEUDO = [
+    private const array SUPPORTED_PSEUDO = [
         'root' => true,
         'first-child' => true,
         'nth-child' => true,

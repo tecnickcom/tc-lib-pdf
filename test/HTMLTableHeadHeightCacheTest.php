@@ -27,8 +27,9 @@ namespace Test;
  */
 class HTMLTableHeadHeightCacheTest extends TestUtil
 {
-    private const THEAD = '<table cellpadding="2"><tr><th>H1</th><th>H2</th></tr></table>';
+    private const string THEAD = '<table cellpadding="2"><tr><th>H1</th><th>H2</th></tr></table>';
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

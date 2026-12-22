@@ -32,11 +32,11 @@ use Com\Tecnick\Pdf\Tcpdf;
  */
 class HTMLWordSpacingTest extends TestUtil
 {
-    private const TEXT = 'this link text is long enough to wrap over three lines of the cell';
+    private const string TEXT = 'this link text is long enough to wrap over three lines of the cell';
 
-    private const CELL_LEFT = (15 * 72) / 25.4;
+    private const float CELL_LEFT = (15 * 72) / 25.4;
 
-    private const CELL_RIGHT = (55 * 72) / 25.4;
+    private const float CELL_RIGHT = (55 * 72) / 25.4;
 
     /**
      * Render HTML in a 40 mm wide cell at (15, 20) mm and return the output PDF.

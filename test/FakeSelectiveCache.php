@@ -26,6 +26,7 @@ class FakeSelectiveCache extends FakeCache implements SelectiveCacheInterface
     /** @var list<CacheInterface::TYPE_*> */
     public array $supported = [];
 
+    #[\Override]
     public function supports(string $type): bool
     {
         return \in_array($type, $this->supported, true);

@@ -58,7 +58,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * @var array<int, string>
      */
-    protected const PDFX_BLOCKED_ANNOT_SUBTYPES = [
+    protected const array PDFX_BLOCKED_ANNOT_SUBTYPES = [
         'widget',
         'screen',
         'movie',
@@ -72,7 +72,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * @var array<int, string>
      */
-    protected const PDFA1_BLOCKED_ANNOT_SUBTYPES = [
+    protected const array PDFA1_BLOCKED_ANNOT_SUBTYPES = [
         '3d',
         'caret',
         'fileattachment',
@@ -91,7 +91,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * @var array<int, string>
      */
-    protected const PDFA_BLOCKED_ANNOT_SUBTYPES = [
+    protected const array PDFA_BLOCKED_ANNOT_SUBTYPES = [
         '3d',
         'movie',
         'screen',
@@ -103,7 +103,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * @var array<string, string>
      */
-    protected const ANNOT_SUBTYPES = [
+    protected const array ANNOT_SUBTYPES = [
         '3d' => '3D',
         'caret' => 'Caret',
         'circle' => 'Circle',
@@ -200,7 +200,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * @var array<string>
      */
-    protected const VALID_AF_RELATIONSHIPS = [
+    protected const array VALID_AF_RELATIONSHIPS = [
         'Source',
         'Data',
         'Alternative',
@@ -219,7 +219,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * @var array<string, int>
      */
-    protected const JS_FIELD_FLAGS = [
+    protected const array JS_FIELD_FLAGS = [
         'readonly' => 1,
         'required' => 1 << 1,
         'multiline' => 1 << 12,
@@ -1231,6 +1231,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * @throws \Com\Tecnick\File\Exception
      * @throws \Com\Tecnick\Pdf\Image\Exception
      */
+    #[\Override]
     public function setLink(float $posx, float $posy, float $width, float $height, string $link, string $desc = ''): int
     {
         $opt = ['subtype' => 'Link'];

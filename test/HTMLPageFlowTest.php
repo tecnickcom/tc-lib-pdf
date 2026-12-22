@@ -28,6 +28,7 @@ namespace Test;
  */
 class HTMLPageFlowTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

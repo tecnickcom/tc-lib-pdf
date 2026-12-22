@@ -111,31 +111,37 @@ class PageTemplate implements PageTemplateInterface
         $this->mediaBox = $mediaBox;
     }
 
+    #[\Override]
     public function getXobjId(): string
     {
         return $this->xobjId;
     }
 
+    #[\Override]
     public function getWidth(): float
     {
         return $this->width;
     }
 
+    #[\Override]
     public function getHeight(): float
     {
         return $this->height;
     }
 
+    #[\Override]
     public function getRotation(): int
     {
         return $this->rotation;
     }
 
+    #[\Override]
     public function getSourceId(): string
     {
         return $this->sourceId;
     }
 
+    #[\Override]
     public function getSourcePage(): int
     {
         return $this->sourcePage;
@@ -144,6 +150,7 @@ class PageTemplate implements PageTemplateInterface
     /**
      * @return array<int, float>
      */
+    #[\Override]
     public function getMediaBox(): array
     {
         return $this->mediaBox;

@@ -27,6 +27,7 @@ namespace Test;
  */
 class SVGGlyphRotationTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

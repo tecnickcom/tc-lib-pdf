@@ -32,6 +32,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class PageLabelOutputTest extends TestUtil
 {
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();

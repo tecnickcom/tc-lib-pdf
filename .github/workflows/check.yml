@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.2", "8.3", "8.4", "8.5", "8.6"]
+        php-version: ["8.3", "8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -144,17 +144,17 @@ jobs:
           name: php-${{ matrix.php-version }}-ubuntu-latest
 
   test-lowest:
-    name: Test lowest supported dependencies on php 8.2
+    name: Test lowest supported dependencies on php 8.3
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use php 8.2
+      - name: Use php 8.3
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: "8.2"
+          php-version: "8.3"
           coverage: none
           # curl and intl are composer 'suggest' entries and tidy guards a
           # HTMLTest case: without them those tests skip silently, which a

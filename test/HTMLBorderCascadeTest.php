@@ -30,27 +30,27 @@ class HTMLBorderCascadeTest extends HTMLBorderTestCase
     /**
      * Fill colour operator of #cc0000.
      */
-    private const RED = '0.800000 0.000000 0.000000 rg';
+    private const string RED = '0.800000 0.000000 0.000000 rg';
 
     /**
      * Fill colour operator of #0000ff.
      */
-    private const BLUE = '0.000000 0.000000 1.000000 rg';
+    private const string BLUE = '0.000000 0.000000 1.000000 rg';
 
     /**
      * Fill colour operator of #008000.
      */
-    private const GREEN = '0.000000 0.501961 0.000000 rg';
+    private const string GREEN = '0.000000 0.501961 0.000000 rg';
 
     /**
      * The medium border width (3px) in mm.
      */
-    private const MEDIUM = 2.25 / self::PT;
+    private const float MEDIUM = 2.25 / self::PT;
 
     /**
      * The cellpadding="2" (2px) in mm.
      */
-    private const PAD = 1.5 / self::PT;
+    private const float PAD = 1.5 / self::PT;
 
     /**
      * Return the border array of the nth opening tag with the given name.

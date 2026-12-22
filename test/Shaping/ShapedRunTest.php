@@ -36,7 +36,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class ShapedRunTest extends TestUtil
 {
-    private const MIXED = "m\u{00F6}\u{10348}n";
+    private const string MIXED = "m\u{00F6}\u{10348}n";
 
     /**
      * Returns one glyph per cluster value.

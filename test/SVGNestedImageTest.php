@@ -30,17 +30,17 @@ class SVGNestedImageTest extends TestUtil
     /**
      * Fill operator of the first parent shape.
      */
-    private const FILL_A = '0.121569 0.435294 0.545098 rg';
+    private const string FILL_A = '0.121569 0.435294 0.545098 rg';
 
     /**
      * Fill operator of the second parent shape.
      */
-    private const FILL_B = '0.419608 0.247059 0.627451 rg';
+    private const string FILL_B = '0.419608 0.247059 0.627451 rg';
 
     /**
      * Fill operator of the badge drawn by the nested SVG.
      */
-    private const BADGE_FILL = '0.850980 0.470588 0.164706 rg';
+    private const string BADGE_FILL = '0.850980 0.470588 0.164706 rg';
 
     private string $tmpdir = '';
 

@@ -31,7 +31,7 @@ class HTMLBorderBoxTest extends HTMLBorderTestCase
     /**
      * Fill colour of the #333 borders.
      */
-    private const GREY = '0.200000 0.200000 0.200000 rg';
+    private const string GREY = '0.200000 0.200000 0.200000 rg';
 
     /**
      * Return the bounding box of each #333 border path.

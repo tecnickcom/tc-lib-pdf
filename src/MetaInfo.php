@@ -74,7 +74,7 @@ abstract class MetaInfo extends \Com\Tecnick\Pdf\HTML
      *
      * @var array<string>
      */
-    protected const VALIDZOOM = ['fullpage', 'fullwidth', 'real', 'default'];
+    protected const array VALIDZOOM = ['fullpage', 'fullwidth', 'real', 'default'];
 
     /**
      * Document family ID (32 hexadecimal digits) used for the XMP xmpMM:DocumentID
@@ -94,7 +94,7 @@ abstract class MetaInfo extends \Com\Tecnick\Pdf\HTML
      *
      * @var array<string, string>
      */
-    protected const VALID_PAGE_BOXES = [
+    protected const array VALID_PAGE_BOXES = [
         'mediabox' => 'MediaBox',
         'cropbox' => 'CropBox',
         'bleedbox' => 'BleedBox',
@@ -106,7 +106,7 @@ abstract class MetaInfo extends \Com\Tecnick\Pdf\HTML
      * User access permission bit granting content extraction for accessibility
      * (PDF 32000-1 table 22, bit 10) in the encryption /P value.
      */
-    protected const PERMBITEXTRACT = 512;
+    protected const int PERMBITEXTRACT = 512;
 
     /**
      * Namespace prefixes in scope at each custom XMP insertion point.
@@ -116,7 +116,7 @@ abstract class MetaInfo extends \Com\Tecnick\Pdf\HTML
      *
      * @var array<string, array<string, string>>
      */
-    protected const CUSTOMXMPNS = [
+    protected const array CUSTOMXMPNS = [
         'x:xmpmeta' => [
             'x' => 'adobe:ns:meta/',
         ],
@@ -156,6 +156,7 @@ abstract class MetaInfo extends \Com\Tecnick\Pdf\HTML
      * @throws \Com\Tecnick\Pdf\Encrypt\Exception
      * @throws \Com\Tecnick\Unicode\Exception
      */
+    #[\Override]
     protected function getOutTextString(string $str, int $oid, bool $bom = false): string
     {
         if ($this->isunicode) {

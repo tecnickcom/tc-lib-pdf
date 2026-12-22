@@ -38,7 +38,7 @@ class ListStyle
     /**
      * Maximum number representable with the Roman notation, using two vinculum layers.
      */
-    public const ROMAN_LIMIT = 3_999_999_999;
+    public const int ROMAN_LIMIT = 3_999_999_999;
 
     /**
      * Maps the case-sensitive HTML list "type" attribute values
@@ -46,7 +46,7 @@ class ListStyle
      *
      * @var array<array-key, string>
      */
-    private const TYPE_ATTR = [
+    private const array TYPE_ATTR = [
         '1' => 'decimal',
         'a' => 'lower-alpha',
         'A' => 'upper-alpha',
@@ -59,7 +59,7 @@ class ListStyle
      *
      * @var array<string, string>
      */
-    private const TYPE_ALIAS = [
+    private const array TYPE_ALIAS = [
         'lower-latin' => 'lower-alpha',
         'upper-latin' => 'upper-alpha',
         'armenian' => 'upper-armenian',
@@ -71,7 +71,7 @@ class ListStyle
      *
      * @var array<string>
      */
-    private const TYPE_SENTINEL = [
+    private const array TYPE_SENTINEL = [
         '!',
         '#',
         '^',
@@ -82,7 +82,7 @@ class ListStyle
      *
      * @var array<string>
      */
-    private const UNORDERED = [
+    private const array UNORDERED = [
         'circle',
         'disc',
         'none',
@@ -94,7 +94,7 @@ class ListStyle
      *
      * @var array<string, array<string>>
      */
-    private const ALPHABETIC = [
+    private const array ALPHABETIC = [
         'lower-alpha' => [
             'a',
             'b',
@@ -382,7 +382,7 @@ class ListStyle
      *
      * @var array<string, array<int, string>>
      */
-    private const ADDITIVE = [
+    private const array ADDITIVE = [
         'hebrew' => [
             10_000 => "\u{05D9}\u{05F3}",
             9000 => "\u{05D8}\u{05F3}",
@@ -582,7 +582,7 @@ class ListStyle
      *
      * @var array<string, int>
      */
-    private const ROMAN_VINCULUM = [
+    private const array ROMAN_VINCULUM = [
         "\u{033F}" => 1_000_000,
         "\u{0305}" => 1_000,
         '' => 1,
@@ -593,7 +593,7 @@ class ListStyle
      *
      * @var array<string, int>
      */
-    private const ROMAN_SYMBOL = [
+    private const array ROMAN_SYMBOL = [
         'M' => 1_000,
         'CM' => 900,
         'D' => 500,
@@ -614,7 +614,7 @@ class ListStyle
      *
      * @var array<string, int>
      */
-    private const COUNTER_MAX = [
+    private const array COUNTER_MAX = [
         'cjk-ideographic' => 9_999,
         'georgian' => 19_999,
         'hebrew' => 10_999,
@@ -636,7 +636,7 @@ class ListStyle
      *
      * @var array<string, string>
      */
-    private const PDFUA_NUMBERING = [
+    private const array PDFUA_NUMBERING = [
         'circle' => 'Circle',
         'cjk-ideographic' => 'Decimal',
         'decimal' => 'Decimal',

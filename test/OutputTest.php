@@ -34,6 +34,7 @@ class OutputTest extends TestUtil
         $prop->setValue($encrypt, \array_replace($data, $updates));
     }
 
+    #[\Override]
     public static function setUpBeforeClass(): void
     {
         self::setUpFontsPath();
@@ -5896,6 +5897,7 @@ class OutputTest extends TestUtil
             /**
              * @throws \Throwable
              */
+            #[\Override]
             public function fileGetContents(string $file): string
             {
                 throw new \Com\Tecnick\Pdf\Exception('mock unreadable file: ' . $file);
