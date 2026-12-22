@@ -320,12 +320,19 @@ abstract class Output extends \Com\Tecnick\Pdf\MetaInfo
      * @param float    $width  annotation width
      * @param float    $height annotation height
      * @param string $stream appearance stream
+     * @param float    $posx   abscissa of the bottom-left corner of the bounding box
+     * @param float    $posy   ordinate of the bottom-left corner of the bounding box
      *
      * @throws EncryptException
      * @throws PdfException
      */
-    protected function getOutAPXObjects(float $width = 0, float $height = 0, string $stream = ''): string
-    {
+    protected function getOutAPXObjects(
+        float $width = 0,
+        float $height = 0,
+        string $stream = '',
+        float $posx = 0,
+        float $posy = 0,
+    ): string {
         $stream = \trim($this->resolvePageAliasMarks($stream));
         $oid = ++$this->pon;
         $out = $oid . ' 0 obj' . "\n";
@@ -341,10 +348,11 @@ abstract class Output extends \Com\Tecnick\Pdf\MetaInfo
         }
 
         $stream = $this->encrypt->encryptString($stream, $oid);
-        $rect = \sprintf('%F %F', $width, $height);
+        $origin = $posx === 0.0 && $posy === 0.0 ? '0 0' : \sprintf('%F %F', $posx, $posy);
+        $rect = \sprintf('%s %F %F', $origin, $posx + $width, $posy + $height);
         $resobj = $this->objid['resdic'];
         return $out
-        . ' /BBox [0 0 '
+        . ' /BBox ['
         . $rect
         . ']'
         . ' /Matrix [1 0 0 1 0 0]'

@@ -185,9 +185,29 @@ trait Annotation
                     $out .= ' /Contents ' . $this->getOutTextString($annot['txt'], $oid, true);
                 }
 
+                // An appearance placed from a template keeps its own size and shows the
+                // part of it left after clipping.
+                $apbox = $rawAnnot['apbox'] ?? null;
+                $apx = 0.0;
+                $apy = 0.0;
+                $apw = $width;
+                $aph = $height;
+                if ($apbox !== null && $this->hasAnnotationAppearance($annotOpt)) {
+                    $apx = $this->toPoints($apbox[0]);
+                    $apy = $this->toPoints($apbox[1]);
+                    $apw = $this->toPoints($apbox[2]);
+                    $aph = $this->toPoints($apbox[3]);
+                }
+
                 $annotOpt = $this->getConformingAnnotationAppearance($subtype, $annotOpt, $width, $height);
 
-                list($aas, $apx) = $this->getAnnotationAppearanceStream(['opt' => $annotOpt], $width, $height);
+                list($aas, $apxobj) = $this->getAnnotationAppearanceStream(
+                    ['opt' => $annotOpt],
+                    $apw,
+                    $aph,
+                    $apx,
+                    $apy,
+                );
 
                 $out .=
                     ' /P '
@@ -219,7 +239,7 @@ trait Annotation
                     . "\n"
                     . 'endobj'
                     . "\n"
-                    . $apx;
+                    . $apxobj;
                 if (!$formfield) {
                     continue;
                 }
@@ -565,14 +585,21 @@ trait Annotation
      * @param array{opt: array<string, mixed>} $annot  Array containing page annotation options.
      * @param float    $width  Annotation width.
      * @param float    $height Annotation height.
+     * @param float    $posx   Abscissa of the bottom-left corner of the appearance box.
+     * @param float    $posy   Ordinate of the bottom-left corner of the appearance box.
      *
      * @return array{string, string}
      *
      * @throws EncryptException
      * @throws PdfException
      */
-    protected function getAnnotationAppearanceStream(array $annot, float $width = 0, float $height = 0): array
-    {
+    protected function getAnnotationAppearanceStream(
+        array $annot,
+        float $width = 0,
+        float $height = 0,
+        float $posx = 0,
+        float $posy = 0,
+    ): array {
         $out = '';
         if (isset($annot['opt']['as']) && \is_string($annot['opt']['as']) && $annot['opt']['as'] !== '') {
             $out .= ' /AS /' . $this->encrypt->encodeNameObject($annot['opt']['as']);
@@ -600,7 +627,13 @@ trait Annotation
                             continue;
                         }
                         // reference to XObject that define the appearance for this mode-state
-                        $apxout .= $this->getOutAPXObjects($width, $height, $annot['opt']['ap'][$mode][$apstate]);
+                        $apxout .= $this->getOutAPXObjects(
+                            $width,
+                            $height,
+                            $annot['opt']['ap'][$mode][$apstate],
+                            $posx,
+                            $posy,
+                        );
                         $out .= ' /' . $this->encrypt->encodeNameObject((string) $apstate) . ' ' . $this->pon . ' 0 R';
                     }
 
@@ -611,7 +644,7 @@ trait Annotation
                     }
 
                     // reference to XObject that define the appearance for this mode
-                    $apxout .= $this->getOutAPXObjects($width, $height, $annot['opt']['ap'][$mode]);
+                    $apxout .= $this->getOutAPXObjects($width, $height, $annot['opt']['ap'][$mode], $posx, $posy);
                     $out .= ' /' . \strtoupper($mode) . ' ' . $this->pon . ' 0 R';
                 }
             }

@@ -523,9 +523,13 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *        'action'?: string|array<array-key, mixed>,
  *    }
  *
- * Extra annotation entries: the deferred widget text ('deferred').
+ * Extra annotation entries: the part of the appearance shown in the annotation
+ * rectangle ('apbox': x, y, width and height in user units, origin at the bottom-left
+ * corner of the appearance, written as the appearance /BBox) and the deferred widget
+ * text ('deferred').
  *
  * @phpstan-type TAnnotExtra array{
+ *        'apbox'?: array{0: float, 1: float, 2: float, 3: float},
  *        'deferred'?: TAnnotDeferred,
  *    }
  *
@@ -537,6 +541,7 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *        'h': float,
  *        'txt': string,
  *        'opt': TAnnotOpts,
+ *        'apbox'?: array{0: float, 1: float, 2: float, 3: float},
  *        'deferred'?: TAnnotDeferred,
  *    }
  *

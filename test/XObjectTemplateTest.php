@@ -1061,6 +1061,85 @@ class XObjectTemplateTest extends TestUtil
     }
 
     /**
+     * Returns the object ID of the normal appearance of an annotation.
+     */
+    private function getNormalAppearanceObject(string $annot): int
+    {
+        $match = [];
+        $this->assertSame(1, \preg_match('/\/AP << \/N ([0-9]+) 0 R/', $annot, $match));
+
+        return (int) ($match[1] ?? 0);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testScaledWidgetKeepsItsAppearanceSize(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 8);
+        $pdf->addFFButton('halfsize', 0, 0, 40, 8, 'Half', 'app.beep(0);');
+        $pdf->exitXObjectTemplate();
+        $pdf->getXObjectTemplate($tid, 10, 10, 20);
+        $pdf->getXObjectTemplate($tid, 10, 40);
+
+        $refs = $this->getAnnotRefs($pdf);
+        $raw = $pdf->getOutPDFString();
+
+        $ptmm = 72.0 / 25.4;
+        $bbox = \sprintf('/BBox [0 0 %F %F]', 40 * $ptmm, 8 * $ptmm);
+        $this->assertCount(2, $refs);
+        foreach ($refs as $oid) {
+            $annot = $this->getObjectText($raw, $oid);
+            $apobj = $this->getObjectText($raw, $this->getNormalAppearanceObject($annot));
+            $this->assertStringContainsString($bbox, $apobj);
+        }
+
+        $this->assertEqualsWithDelta([10.0, 10.0, 20.0, 4.0], $this->getAnnotationRect($pdf, $refs[0] ?? 0), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testClippedWidgetShowsTheVisiblePartOfItsAppearance(): void
+    {
+        $pdf = $this->newDocument();
+        $inner = $pdf->newXObjectTemplate(60, 20);
+        $pdf->addFFButton('edge', -10, 12, 30, 10, 'Edge', 'app.beep(0);');
+        $pdf->exitXObjectTemplate();
+        $outer = $pdf->newXObjectTemplate(40, 20);
+        $pdf->addXObjectContent($outer, $pdf->getXObjectTemplate($inner, 0, -14));
+        $pdf->exitXObjectTemplate();
+        $pdf->getXObjectTemplate($inner, 10, 10);
+        $pdf->getXObjectTemplate($outer, 10, 50);
+
+        $refs = $this->getAnnotRefs($pdf);
+        $raw = $pdf->getOutPDFString();
+
+        $ptmm = 72.0 / 25.4;
+        $this->assertCount(2, $refs);
+        $this->assertEqualsWithDelta([10.0, 22.0, 20.0, 8.0], $this->getAnnotationRect($pdf, $refs[0] ?? 0), 0.0001);
+        $this->assertEqualsWithDelta([10.0, 50.0, 20.0, 6.0], $this->getAnnotationRect($pdf, $refs[1] ?? 0), 0.0001);
+        $boxes = [
+            [10.0, 2.0, 30.0, 10.0],
+            [10.0, 2.0, 30.0, 8.0],
+        ];
+        foreach ($refs as $idx => $oid) {
+            $box = $boxes[$idx] ?? [];
+            $apobj = $this->getObjectText($raw, $this->getNormalAppearanceObject($this->getObjectText($raw, $oid)));
+            $this->assertStringContainsString(
+                \vsprintf('/BBox [%F %F %F %F]', [
+                    ($box[0] ?? 0.0) * $ptmm,
+                    ($box[1] ?? 0.0) * $ptmm,
+                    ($box[2] ?? 0.0) * $ptmm,
+                    ($box[3] ?? 0.0) * $ptmm,
+                ]),
+                $apobj,
+            );
+        }
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testSharedButtonWithANumericOnStateShowsItOnEachKid(): void

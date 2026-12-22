@@ -1597,7 +1597,19 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 continue;
             }
 
-            $extra = [];
+            // The appearance keeps its unscaled size, and the box selects the part left
+            // after clipping: viewers fit that box to the placed rectangle.
+            $apbox = $annot['apbox'] ?? [0.0, 0.0, $annot['w'], $annot['h']];
+            $apsx = $annot['w'] > 0.0 ? $apbox[2] / $annot['w'] : 1.0;
+            $apsy = $annot['h'] > 0.0 ? $apbox[3] / $annot['h'] : 1.0;
+            $extra = [
+                'apbox' => [
+                    $apbox[0] + (($left - $annot['x']) * $apsx),
+                    $apbox[1] + (($annot['y'] + $annot['h'] - $bottom) * $apsy),
+                    $clipw * $apsx,
+                    $cliph * $apsy,
+                ],
+            ];
             if (isset($annot['deferred'])) {
                 $extra['deferred'] = $annot['deferred'];
             }
