@@ -435,6 +435,43 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testHtmlCellInATemplateIsAddedToTheTemplate(): void
+    {
+        $pdf = $this->newDocument();
+        $content = $pdf->page->getPage()['content'];
+        $pages = $pdf->page->getPages();
+        $tid = $pdf->newXObjectTemplate(60, 20);
+
+        $pdf->addHTMLCell('<p>Alpha <a href="https://example.com">Bravo</a></p>', 0, 0, 60);
+        $pdf->exitXObjectTemplate();
+
+        $this->assertSame($content, $pdf->page->getPage()['content']);
+        $this->assertCount(\count($pages), $pdf->page->getPages());
+        $tpl = $this->getTemplate($pdf, $tid);
+        $this->assertStringContainsString('Alpha', $tpl['outdata']);
+        $this->assertCount(1, $tpl['annotations']);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testLongHtmlCellInATemplateAddsNoPage(): void
+    {
+        $pdf = $this->newDocument();
+        $content = $pdf->page->getPage()['content'];
+        $pages = $pdf->page->getPages();
+        $pdf->newXObjectTemplate(50, 20);
+
+        $pdf->addHTMLCell(\str_repeat('<p>Charlie delta echo foxtrot.</p>', 100), 0, 0, 50);
+        $pdf->exitXObjectTemplate();
+
+        $this->assertSame($content, $pdf->page->getPage()['content']);
+        $this->assertCount(\count($pages), $pdf->page->getPages());
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testTemplateUsesTheDocumentResourcesAndKeepsItsGroup(): void
     {
         $pdf = $this->newDocument();
@@ -513,6 +550,30 @@ class XObjectTemplateTest extends TestUtil
         $this->assertStringContainsString('/Subtype /Link', $annot);
         $this->assertStringContainsString('/StructParent ', $annot);
         $this->assertMatchesRegularExpression('/\/S \/Link\b/', $raw);
+        $this->assertObjectsResolved($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTaggedHtmlInATemplateHasNoMarkedContentIds(): void
+    {
+        $pdf = $this->newDocument(true, false, null, 'pdfua1');
+        $pdf->setTitle('Template HTML');
+        $pdf->setLanguage('en');
+        $tid = $pdf->newXObjectTemplate(80, 20);
+        $pdf->addHTMLCell('<p>See <a href="https://example.com/html">the site</a></p>', 0, 0, 80);
+        $pdf->exitXObjectTemplate();
+        $pdf->page->addContent($pdf->getXObjectTemplate($tid, 10, 10));
+        $pdf->addPage();
+        $pdf->page->addContent($pdf->getXObjectTemplate($tid, 10, 10));
+
+        $tpl = $this->getTemplate($pdf, $tid);
+        $this->assertStringContainsString('the site', $tpl['outdata']);
+        $this->assertStringNotContainsString('MCID', $tpl['outdata']);
+        $raw = $pdf->getOutPDFString();
+        $this->assertSame(0, \preg_match('/\/Type \/MCR/', $raw));
+        $this->assertSame(2, \preg_match_all('/\/StructParent /', $raw));
         $this->assertObjectsResolved($raw);
     }
 

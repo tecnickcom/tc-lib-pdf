@@ -976,6 +976,7 @@ trait Render
      * The content is laid out on the current page: content taller than the
      * remaining region continues below it. Use addHTMLCell() for content that
      * continues on the following pages.
+     * While an XObject template is open, the content is not tagged (PDF/UA).
      *
      * @param string      $html        HTML code to be processed.
      * @param float       $posx        Abscissa of upper-left corner.
@@ -1039,6 +1040,7 @@ trait Render
         $this->initHTMLCellContext($hrc, $contentx, $contenty, $contentw, $contenth);
         $savedSinglePage = $this->htmlSinglePage;
         $this->htmlSinglePage = true;
+        $tagging = $this->xobjtid === '' ? null : $this->suspendPdfUaTagging();
         // The cell content is a q/Q group, so the caller graphics state is unchanged after it.
         $gsave = $this->graph->getStartTransform();
         try {
@@ -1067,6 +1069,9 @@ trait Render
             $this->htmlSinglePage = $savedSinglePage;
             $grestore = $this->graph->getStopTransform();
             --$this->htmlCellDepth;
+            if ($tagging !== null) {
+                $this->resumePdfUaTagging($tagging);
+            }
         }
 
         $this->clearHTMLCellContext($hrc);
@@ -1079,6 +1084,8 @@ trait Render
      * Adds an HTML block inside a rectangular cell.
      * Accounts for automatic page and region breaks while appending
      * page-specific content directly to each affected page stream.
+     * When an XObject template is open, the block is added to the template
+     * as a single page block (see getHTMLCell).
      *
      * @param string      $html        HTML code to be processed.
      * @param float       $posx        Abscissa of upper-left corner.
@@ -1105,6 +1112,14 @@ trait Render
         ?array $cell = null,
         array $styles = [],
     ): void {
+        if ($this->xobjtid !== '') {
+            $this->addXObjectContent(
+                $this->xobjtid,
+                $this->getHTMLCell($html, $posx, $posy, $width, $height, $cell, $styles),
+            );
+            return;
+        }
+
         if ($this->htmlCellDepth === 0) {
             $this->htmlDestLog = [];
         }
