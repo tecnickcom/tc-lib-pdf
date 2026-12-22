@@ -1236,8 +1236,8 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      *
      * The template content starts with the selection of the current font, if any.
      *
-     * @param float $width  Width of the XObject.
-     * @param float $height Height of the XObject.
+     * @param float $width  Width of the XObject (default: page region width).
+     * @param float $height Height of the XObject (default: page region height).
      * @param ?TGTransparency $transpgroup Optional group attributes.
      *
      * @return string XObject template object ID.
@@ -1352,8 +1352,8 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * @param string      $tid         The XObject Template object as returned by the newXObjectTemplate method.
      * @param float       $posx        Abscissa of the reference point (see $halign).
      * @param float       $posy        Ordinate of the reference point (see $valign).
-     * @param float       $width       Width.
-     * @param float       $height      Height.
+     * @param float       $width       Width (see getXObjectTemplateSize).
+     * @param float       $height      Height (see getXObjectTemplateSize).
      * @param string      $valign      Template side at the reference point: T=top; C=center; B=bottom.
      * @param string      $halign      Template side at the reference point: L=left; C=center; R=right.
      *
@@ -1373,25 +1373,15 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         string $halign = 'L',
     ): string {
         $this->xobjtid = '';
-        $region = $this->page->getRegion();
-        $regionWidth = $region['RW'];
-        $regionHeight = $region['RH'];
-
         $xobj = $this->getXObjectByID($tid);
         if ($xobj === null) {
             return '';
         }
+
         $xobjWidth = $xobj['w'];
         $xobjHeight = $xobj['h'];
         $xobjId = $xobj['id'];
-
-        if ($width <= 0) {
-            $width = \min($xobjWidth, $regionWidth);
-        }
-
-        if ($height <= 0) {
-            $height = \min($xobjHeight, $regionHeight);
-        }
+        [$width, $height] = $this->getXObjectTemplateSize($tid, $width, $height);
 
         $tplx = match ($halign) {
             'C' => $posx - ($width / 2),
@@ -1455,6 +1445,54 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         }
 
         return $out;
+    }
+
+    /**
+     * Returns the width and height used to draw the specified XObject template.
+     *
+     * When only one dimension is given, the other follows the template aspect ratio.
+     * When none is given, the template size is used, scaled down to fit the page
+     * region when larger.
+     *
+     * @param string $tid    The XObject Template object as returned by the newXObjectTemplate method.
+     * @param float  $width  Width, or zero.
+     * @param float  $height Height, or zero.
+     *
+     * @return array{float, float} Width and height, or zeros for an unknown template.
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    public function getXObjectTemplateSize(string $tid, float $width = 0, float $height = 0): array
+    {
+        $xobj = $this->getXObjectByID($tid);
+        if ($xobj === null) {
+            return [0.0, 0.0];
+        }
+
+        $xobjWidth = $xobj['w'];
+        $xobjHeight = $xobj['h'];
+        if ($width > 0.0 && $height > 0.0) {
+            return [$width, $height];
+        }
+
+        if ($width > 0.0) {
+            return [$width, $xobjWidth > 0.0 ? ($width * $xobjHeight) / $xobjWidth : $width];
+        }
+
+        if ($height > 0.0) {
+            return [$xobjHeight > 0.0 ? ($height * $xobjWidth) / $xobjHeight : $height, $height];
+        }
+
+        $region = $this->page->getRegion();
+        $ratio = 1.0;
+        if ($xobjWidth > $region['RW']) {
+            $ratio = $region['RW'] / $xobjWidth;
+        }
+
+        if (($xobjHeight * $ratio) > $region['RH']) {
+            $ratio = $region['RH'] / $xobjHeight;
+        }
+
+        return [$xobjWidth * $ratio, $xobjHeight * $ratio];
     }
 
     /**

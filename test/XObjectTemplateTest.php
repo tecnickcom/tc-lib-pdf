@@ -294,6 +294,38 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testTemplateSizeFollowsTheGivenDimensionsAndTheAspectRatio(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->exitXObjectTemplate();
+
+        $this->assertSame([30.0, 50.0], $pdf->getXObjectTemplateSize($tid, 30, 50));
+        $this->assertSame([80.0, 40.0], $pdf->getXObjectTemplateSize($tid, 80));
+        $this->assertSame([20.0, 10.0], $pdf->getXObjectTemplateSize($tid, 0, 10));
+        $this->assertSame([40.0, 20.0], $pdf->getXObjectTemplateSize($tid));
+        $this->assertSame([0.0, 0.0], $pdf->getXObjectTemplateSize('XT999999'));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTemplateLargerThanTheRegionIsScaledUniformly(): void
+    {
+        $pdf = $this->newDocument();
+        $region = $pdf->page->getRegion();
+        $wide = $pdf->newXObjectTemplate($region['RW'] * 2, $region['RH']);
+        $pdf->exitXObjectTemplate();
+        $tall = $pdf->newXObjectTemplate($region['RW'], $region['RH'] * 4);
+        $pdf->exitXObjectTemplate();
+
+        $this->assertEqualsWithDelta([$region['RW'], $region['RH'] / 2], $pdf->getXObjectTemplateSize($wide), 0.0001);
+        $this->assertEqualsWithDelta([$region['RW'] / 4, $region['RH']], $pdf->getXObjectTemplateSize($tall), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testTaggedLinkInATemplateHasAStructureElement(): void
     {
         self::setUpFontsPath();
