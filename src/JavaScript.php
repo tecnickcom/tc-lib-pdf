@@ -1016,6 +1016,47 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     abstract protected function isDiscardedOutput(): bool;
 
     /**
+     * Moves down by the given offset the annotations stored in the open XObject
+     * template, from index $from to index $to (excluded), and the named
+     * destinations stored in it.
+     *
+     * @param int           $from   First annotation index.
+     * @param int           $to     Annotation index after the last one.
+     * @param array<string> $names  Encoded destination names.
+     * @param float         $offset Vertical offset in user units.
+     *
+     * @return array<string> Destination names not stored in the template.
+     */
+    protected function moveXObjectTemplateLinksDown(int $from, int $to, array $names, float $offset): array
+    {
+        $xobj = $this->xobjects[$this->xobjtid] ?? null;
+        if ($xobj === null) {
+            return $names;
+        }
+
+        foreach (\array_slice($xobj['annotations'], $from, \max(0, $to - $from), true) as $idx => $annot) {
+            $annot['y'] += $offset;
+            $xobj['annotations'][$idx] = $annot;
+        }
+
+        $dests = $xobj['dests'] ?? [];
+        $stored = [];
+        foreach ($dests as $dname => $dest) {
+            // Numeric names are integer keys.
+            // @mago-expect analysis:redundant-cast
+            $key = (string) $dname;
+            $stored[] = $key;
+            $dest['y'] += \in_array($key, $names, true) ? $offset : 0.0;
+            $dests[$dname] = $dest;
+        }
+
+        $xobj['dests'] = $dests;
+        $this->xobjects[$this->xobjtid] = $xobj;
+
+        return \array_values(\array_diff($names, $stored));
+    }
+
+    /**
      * Add an annotation and returns the object id.
      *
      * @param float      $posx   Abscissa of upper-left corner.

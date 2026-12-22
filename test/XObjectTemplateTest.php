@@ -867,4 +867,34 @@ class XObjectTemplateTest extends TestUtil
         $this->assertEqualsWithDelta(['p' => 0, 'x' => 17.0, 'y' => 28.0], $dests['mark'] ?? [], 0.0001);
         $this->assertEqualsWithDelta(['p' => 0, 'x' => 19.0, 'y' => 30.0], $dests['2026'] ?? [], 0.0001);
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testAlignedHtmlInATemplateMovesItsAnnotationsAndDestinations(): void
+    {
+        $html =
+            '<table><tr><td height="30mm" style="vertical-align:bottom">'
+            . '<a id="low" href="https://example.com/low">Low corner</a> <span id="2027">year</span></td></tr></table>';
+        $page = $this->newDocument();
+        $page->addHTMLCell($html, 0, 0, 100);
+        /** @var array<int, array{y: float}> $annotation */
+        $annotation = $this->getObjectProperty($page, 'annotation');
+        $this->assertCount(1, $annotation);
+        $expected = \reset($annotation)['y'] ?? 0.0;
+        /** @var array<string, array{y: float}> $pagedests */
+        $pagedests = $this->getObjectProperty($page, 'dests');
+        $this->assertGreaterThan(20.0, $expected);
+
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(100, 60);
+        $pdf->addHTMLCell($html, 0, 0, 100);
+        $pdf->exitXObjectTemplate();
+
+        $tpl = $this->getTemplate($pdf, $tid);
+        $this->assertCount(1, $tpl['annotations']);
+        $this->assertEqualsWithDelta($expected, $tpl['annotations'][0]['y'] ?? 0.0, 0.0001);
+        $this->assertEqualsWithDelta($pagedests['low']['y'] ?? -1.0, $tpl['dests']['low']['y'] ?? 0.0, 0.0001);
+        $this->assertEqualsWithDelta($pagedests['2027']['y'] ?? -1.0, $tpl['dests']['2027']['y'] ?? 0.0, 0.0001);
+    }
 }

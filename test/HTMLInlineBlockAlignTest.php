@@ -380,7 +380,7 @@ class HTMLInlineBlockAlignTest extends HTMLBorderTestCase
     {
         self::setUpFontsPath();
         $obj = new TestableHTML();
-        $range = [0, 0, 0, 0, 0, 0];
+        $range = [0, 0, 0, 0, 0, 0, 0, 0];
         $item = [
             'start' => 0,
             'end' => 4,
@@ -388,7 +388,7 @@ class HTMLInlineBlockAlignTest extends HTMLBorderTestCase
             'pid' => 0,
             'bottom' => 30.0,
             'valign' => 'bottom',
-            'mark' => [0, 0, 0],
+            'mark' => [0, 0, 0, 0],
             'range' => $range,
         ];
         $tall = ['start' => 4, 'end' => -1, 'bottom' => 80.0, 'valign' => 'top'] + $item;

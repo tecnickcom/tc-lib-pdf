@@ -1229,13 +1229,19 @@ trait TableLayout
 
     /**
      * Returns the current capture mark: the last object number, the number of
-     * completed structure elements and the number of named destinations set from HTML.
+     * completed structure elements, the number of named destinations set from HTML
+     * and the number of annotations stored in the open XObject template.
      *
      * @return THTMLCaptureMark
      */
     protected function getHTMLCaptureMark(): array
     {
-        return [$this->pon, \count($this->pdfuaStructLog), \count($this->htmlDestLog)];
+        return [
+            $this->pon,
+            \count($this->pdfuaStructLog),
+            \count($this->htmlDestLog),
+            \count($this->xobjects[$this->xobjtid]['annotations'] ?? []),
+        ];
     }
 
     /**
@@ -1249,13 +1255,13 @@ trait TableLayout
     {
         $end = $this->getHTMLCaptureMark();
 
-        return [$mark[0], $mark[1], $end[0], $end[1], $mark[2], $end[2]];
+        return [$mark[0], $mark[1], $end[0], $end[1], $mark[2], $end[2], $mark[3], $end[3]];
     }
 
     /**
-     * Moves down by the given offset the annotations created, the structure element
-     * boxes completed and the named destinations set in a capture range. Nothing moves
-     * while the output is discarded.
+     * Moves down by the given offset the annotations created or stored in the open
+     * XObject template, the structure element boxes completed and the named
+     * destinations set in a capture range. Nothing moves while the output is discarded.
      *
      * @param THTMLCaptureRange $range Capture range.
      * @param float $offset Vertical offset in user units.
@@ -1283,6 +1289,7 @@ trait TableLayout
         }
 
         $names = \array_unique(\array_slice($this->htmlDestLog, $range[4], \max(0, $range[5] - $range[4])));
+        $names = $this->moveXObjectTemplateLinksDown($range[6], $range[7], $names, $offset);
         foreach ($names as $name) {
             if (!isset($this->dests[$name])) {
                 continue;

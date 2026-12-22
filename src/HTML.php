@@ -59,8 +59,8 @@ namespace Com\Tecnick\Pdf;
  * }
  * @phpstan-type THTMLCornerMask array{TL: bool, TR: bool, BR: bool, BL: bool}
  * @phpstan-type THTMLEdgeWidths array{T: float, R: float, B: float, L: float}
- * @phpstan-type THTMLCaptureMark array{0: int, 1: int, 2: int}
- * @phpstan-type THTMLCaptureRange array{0: int, 1: int, 2: int, 3: int, 4: int, 5: int}
+ * @phpstan-type THTMLCaptureMark array{0: int, 1: int, 2: int, 3: int}
+ * @phpstan-type THTMLCaptureRange array{0: int, 1: int, 2: int, 3: int, 4: int, 5: int, 6: int, 7: int}
  * @phpstan-type THTMLInlineBlockRowItem array{
  *     start: int,
  *     end: int,
