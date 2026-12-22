@@ -1345,6 +1345,26 @@ class HTMLTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testAddHTMLCellRadiosWithoutValueStayExclusive(): void
+    {
+        $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);
+        $this->initFontAndPage($obj);
+
+        $obj->addHTMLCell(
+            '<form><input type="radio" name="lane" /> <input type="radio" name="lane" />'
+            . ' <input type="radio" name="lane" /></form>',
+            15,
+            20,
+            180,
+        );
+        $out = $obj->getOutPDFString();
+
+        $this->assertSame(1, \preg_match('/\/Ff 49152 \/T \(lane\)/', $out));
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testMeasuringPassRegistersNoRadioGroup(): void
     {
         $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);

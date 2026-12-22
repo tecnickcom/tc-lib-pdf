@@ -532,6 +532,36 @@ trait Annotation
     }
 
     /**
+     * Returns true when the radio buttons of a group that share an on state are all
+     * copies of one widget (a radio button placed from a template more than once), so
+     * that they turn on and off in unison (RadiosInUnison). Distinct buttons that
+     * share an on state stay mutually exclusive.
+     *
+     * @param array<array{'n': int, 'def': string, 'on'?: string, 'src'?: string}> $kids Radio button kids.
+     */
+    protected function isRadioGroupInUnison(array $kids): bool
+    {
+        $sources = [];
+        foreach ($kids as $kid) {
+            $onstate = $kid['on'] ?? '';
+            if ($onstate !== '') {
+                $sources[$onstate][] = $kid['src'] ?? 'n' . $kid['n'];
+            }
+        }
+
+        $copies = false;
+        foreach ($sources as $src) {
+            if (\count(\array_unique($src)) > 1) {
+                return false;
+            }
+
+            $copies = $copies || \count($src) > 1;
+        }
+
+        return $copies;
+    }
+
+    /**
      * Returns the Annotation code for Radio buttons.
      *
      * @param TAnnot $annot Array containing page annotations.
@@ -547,11 +577,12 @@ trait Annotation
 
         $oid = $radio['n'];
         $out = $oid . ' 0 obj' . "\n" . '<< /Type /Annot /Subtype /Widget /Rect [0 0 0 0]';
+        $unison = $this->isRadioGroupInUnison($radio['kids']) ? 33_554_432 : 0;
         if ($radio['#readonly#']) {
             // read only
-            $out .= ' /F 68 /Ff 49153';
+            $out .= ' /F 68 /Ff ' . (49_153 + $unison);
         } else {
-            $out .= ' /F 4 /Ff 49152'; // default print for PDF/A
+            $out .= ' /F 4 /Ff ' . (49_152 + $unison); // default print for PDF/A
         }
 
         $out .= ' /T ' . $this->encrypt->escapeDataString($annot['txt'], $oid);

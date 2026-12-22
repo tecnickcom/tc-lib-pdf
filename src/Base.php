@@ -525,12 +525,14 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *
  * Extra annotation entries: the part of the appearance shown in the annotation
  * rectangle ('apbox': x, y, width and height in user units, origin at the bottom-left
- * corner of the appearance, written as the appearance /BBox) and the deferred widget
- * text ('deferred').
+ * corner of the appearance, written as the appearance /BBox), the deferred widget
+ * text ('deferred') and the template annotation an annotation was placed from
+ * ('src', the same for every copy of it).
  *
  * @phpstan-type TAnnotExtra array{
  *        'apbox'?: array{0: float, 1: float, 2: float, 3: float},
  *        'deferred'?: TAnnotDeferred,
+ *        'src'?: string,
  *    }
  *
  * @phpstan-type TAnnot array{
@@ -543,6 +545,7 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *        'opt': TAnnotOpts,
  *        'apbox'?: array{0: float, 1: float, 2: float, 3: float},
  *        'deferred'?: TAnnotDeferred,
+ *        'src'?: string,
  *    }
  *
  * @phpstan-type TGTransparency array{

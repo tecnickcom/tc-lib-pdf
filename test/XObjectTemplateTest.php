@@ -1015,6 +1015,51 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testRadioGroupPlacedTwiceTurnsOnInUnison(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 10);
+        $pdf->addFFRadioButton('twice', 1, 1, 5, 'A', true);
+        $pdf->addFFRadioButton('twice', 10, 1, 5, 'B', false);
+        $pdf->exitXObjectTemplate();
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->getXObjectTemplate($tid, 10, 30);
+        $pdf->page->addAnnotRef($pdf->addFFRadioButton('once', 10, 60, 5, 'A', true));
+        $pdf->page->addAnnotRef($pdf->addFFRadioButton('once', 20, 60, 5, 'B', false));
+
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertSame(1, \preg_match('/\/Ff 33603584 \/T \(twice\)/', $raw));
+        $this->assertSame(1, \preg_match('/\/Ff 49152 \/T \(once\)/', $raw));
+        $this->assertObjectsResolved($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testDistinctRadioButtonsSharingAnOnStateStayExclusive(): void
+    {
+        $pdf = $this->newDocument();
+        foreach ([10.0, 20.0, 30.0] as $posx) {
+            $pdf->page->addAnnotRef($pdf->addFFRadioButton('plain', $posx, 10, 5));
+        }
+
+        $tid = $pdf->newXObjectTemplate(20, 10);
+        $pdf->addFFRadioButton('mixed', 1, 1, 5, 'A', true);
+        $pdf->exitXObjectTemplate();
+        $pdf->getXObjectTemplate($tid, 10, 30);
+        $pdf->getXObjectTemplate($tid, 10, 50);
+        $pdf->page->addAnnotRef($pdf->addFFRadioButton('mixed', 40, 30, 5, 'A'));
+
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertSame(1, \preg_match('/\/Ff 49152 \/T \(plain\)/', $raw));
+        $this->assertSame(1, \preg_match('/\/Ff 49152 \/T \(mixed\)/', $raw));
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testSharedCheckBoxesWithDifferentExportValuesGetDistinctOnStates(): void
     {
         $pdf = $this->newDocument();

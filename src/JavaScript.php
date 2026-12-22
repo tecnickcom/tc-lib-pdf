@@ -39,6 +39,8 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @phpstan-type TRadioButtonItem array{
  *         'n': int,
  *         'def': string,
+ *         'on'?: string,
+ *         'src'?: string,
  *     }
  *
  * @phpstan-type TRadioButton array{
@@ -1130,6 +1132,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
 
         if ($this->xobjtid !== '' && isset($this->xobjects[$this->xobjtid])) {
             // Store annotationparameters for later use on a XObject template.
+            $src = $this->xobjtid . '/' . \count($this->xobjects[$this->xobjtid]['annotations']);
             $this->xobjects[$this->xobjtid]['annotations'][] =
                 [
                     'n' => 0,
@@ -1140,12 +1143,13 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                     'txt' => $txt,
                     'opt' => $opt,
                 ]
-                + $extra;
+                + $extra
+                + ['src' => $src];
 
             return 0;
         }
         $oid = ++$this->pon;
-        $this->addRadioButtonKid($oid, $txt, $opt);
+        $this->addRadioButtonKid($oid, $txt, $opt, $extra['src'] ?? 'n' . $oid);
         $this->annotation[$oid] =
             [
                 'n' => $oid,
@@ -1185,8 +1189,9 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * @param int                  $oid Annotation object ID.
      * @param string               $txt Annotation text (radio group name).
      * @param array<string, mixed> $opt Annotation options.
+     * @param string               $src Widget the kid is a copy of (the same for every copy).
      */
-    protected function addRadioButtonKid(int $oid, string $txt, array $opt): void
+    protected function addRadioButtonKid(int $oid, string $txt, array $opt, string $src): void
     {
         /** @var mixed $state */
         $state = $opt['as'] ?? null;
@@ -1194,9 +1199,14 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             return;
         }
 
+        $states = \is_array($opt['ap']['n'] ?? null) ? \array_map('strval', \array_keys($opt['ap']['n'])) : [];
+        $onstate = \array_values(\array_diff($states, ['Off']))[0] ?? '';
+
         $this->radiobuttons[$txt]['kids'][] = [
             'n' => $oid,
             'def' => $state,
+            'on' => $onstate,
+            'src' => $src,
         ];
     }
 
@@ -1612,6 +1622,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             ];
             if (isset($annot['deferred'])) {
                 $extra['deferred'] = $annot['deferred'];
+            }
+
+            if (isset($annot['src'])) {
+                $extra['src'] = $annot['src'];
             }
 
             $aoid = $this->addAnnotationEntry(
