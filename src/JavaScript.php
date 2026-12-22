@@ -32,6 +32,7 @@ use Com\Tecnick\Pdf\Exception as PdfException;
  * @link      https://github.com/tecnickcom/tc-lib-pdf
  *
  * @phpstan-import-type TAnnotOpts from \Com\Tecnick\Pdf\Base
+ * @phpstan-import-type TAnnotExtra from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TGTransparency from \Com\Tecnick\Pdf\Base
  * @phpstan-import-type TXOBject from \Com\Tecnick\Pdf\Base
  *
@@ -1091,6 +1092,34 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             'subtype' => 'text',
         ],
     ): int {
+        return $this->addAnnotationEntry($posx, $posy, $width, $height, $txt, $opt);
+    }
+
+    /**
+     * Add an annotation with extra entries and returns the object id (see setAnnotation).
+     *
+     * @param float       $posx   Abscissa of upper-left corner.
+     * @param float       $posy   Ordinate of upper-left corner.
+     * @param float       $width  Width.
+     * @param float       $height Height.
+     * @param string      $txt    Annotation text or alternate content.
+     * @param TAnnotOpts  $opt    Array of options (Annotation Types).
+     * @param TAnnotExtra $extra  Extra annotation entries.
+     *
+     * @return int Object ID, or 0 when the annotation is stored in the open XObject template or not added.
+     * @throws PdfException in case of error.
+     * @throws \Com\Tecnick\Pdf\Image\Exception
+     * @throws \Com\Tecnick\File\Exception
+     */
+    protected function addAnnotationEntry(
+        float $posx,
+        float $posy,
+        float $width,
+        float $height,
+        string $txt,
+        array $opt,
+        array $extra = [],
+    ): int {
         $raw = $this->getRawAnnotationSubtype($opt);
         $subtype = \strtolower($raw);
         $opt = $this->setAnnotationSubtype($opt, self::ANNOT_SUBTYPES[$subtype] ?? $raw);
@@ -1101,29 +1130,32 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
 
         if ($this->xobjtid !== '' && isset($this->xobjects[$this->xobjtid])) {
             // Store annotationparameters for later use on a XObject template.
-            $this->xobjects[$this->xobjtid]['annotations'][] = [
-                'n' => 0,
+            $this->xobjects[$this->xobjtid]['annotations'][] =
+                [
+                    'n' => 0,
+                    'x' => $posx,
+                    'y' => $posy,
+                    'w' => $width,
+                    'h' => $height,
+                    'txt' => $txt,
+                    'opt' => $opt,
+                ]
+                + $extra;
+
+            return 0;
+        }
+        $oid = ++$this->pon;
+        $this->addRadioButtonKid($oid, $txt, $opt);
+        $this->annotation[$oid] =
+            [
+                'n' => $oid,
                 'x' => $posx,
                 'y' => $posy,
                 'w' => $width,
                 'h' => $height,
                 'txt' => $txt,
                 'opt' => $opt,
-            ];
-
-            return 0;
-        }
-        $oid = ++$this->pon;
-        $this->addRadioButtonKid($oid, $txt, $opt);
-        $this->annotation[$oid] = [
-            'n' => $oid,
-            'x' => $posx,
-            'y' => $posy,
-            'w' => $width,
-            'h' => $height,
-            'txt' => $txt,
-            'opt' => $opt,
-        ];
+            ] + $extra;
         switch ($subtype) {
             case 'fileattachment':
             case 'sound':
@@ -1565,13 +1597,19 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 continue;
             }
 
-            $aoid = $this->setAnnotation(
+            $extra = [];
+            if (isset($annot['deferred'])) {
+                $extra['deferred'] = $annot['deferred'];
+            }
+
+            $aoid = $this->addAnnotationEntry(
                 $tplx + ($scalex * $left),
                 $tply + ($scaley * $top),
                 $scalex * $clipw,
                 $scaley * $cliph,
                 $annot['txt'],
                 $annot['opt'],
+                $extra,
             );
             $this->page->addAnnotRef($aoid);
         }
@@ -1965,74 +2003,102 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         if (!isset($opt['mk'])) {
             $opt['mk'] = [];
         }
-        $oid = $this->pon + 1; // from setAnnotation
-        $opt['mk']['ca'] = $this->getOutTextString($caption, $oid, true);
-        $opt['mk']['rc'] = $this->getOutTextString($caption, $oid, true);
-        $opt['mk']['ac'] = $this->getOutTextString($caption, $oid, true);
-        // ISO 19005 forbids an action of any type on a form field, so neither the
-        // JavaScript action nor the form action is emitted in a PDF/A mode.
-        if ($action !== '' && $action !== [] && !$this->forbidsWidgetActions()) {
-            if (\is_string($action)) {
-                $opt['a'] = '/S /JavaScript /JS ' . $this->getOutTextString($action, $oid, true);
-            } else {
-                // form action options as in section 12.7.5 of PDF32000_2008.
-                $opt['a'] = '/S';
-                $bmode = ['SubmitForm', 'ResetForm', 'ImportData'];
-                if (isset($action['S']) && \is_string($action['S']) && \in_array($action['S'], $bmode, strict: true)) {
-                    $opt['a'] = '/S /' . $action['S'];
-                }
-                if (isset($action['F']) && \is_string($action['F']) && $action['F'] !== '') {
-                    $opt['a'] .= ' /F ' . $this->encrypt->escapeDataString($action['F'], $oid);
-                }
-                if (isset($action['Fields']) && \is_array($action['Fields']) && $action['Fields'] !== []) {
-                    $opt['a'] .= ' /Fields [';
-                    /** @var array<int, string> $fields */
-                    $fields = \array_values(\array_filter($action['Fields'], 'is_string'));
-                    foreach ($fields as $field) {
-                        $opt['a'] .= ' ' . $this->getOutTextString($field, $oid);
-                    }
-                    $opt['a'] .= ']';
-                }
-                if (isset($action['Flags'])) {
-                    $flg = 0;
-                    if (\is_numeric($action['Flags'])) {
-                        $flg = intval($action['Flags']);
-                    } elseif (\is_array($action['Flags'])) {
-                        $flg = \array_reduce(
-                            $action['Flags'],
-                            static fn(int $carry, mixed $flag): int => !\is_string($flag)
-                                ? $carry
-                                : $carry
-                                    + match ($flag) {
-                                        'Include/Exclude' => 1,
-                                        'IncludeNoValueFields' => 1 << 1,
-                                        'ExportFormat' => 1 << 2,
-                                        'GetMethod' => 1 << 3,
-                                        'SubmitCoordinates' => 1 << 4,
-                                        'XFDF' => 1 << 5,
-                                        'IncludeAppendSaves' => 1 << 6,
-                                        'IncludeAnnotations' => 1 << 7,
-                                        'SubmitPDF' => 1 << 8,
-                                        'CanonicalFormat' => 1 << 9,
-                                        'ExclNonUserAnnots' => 1 << 10,
-                                        'ExclFKey' => 1 << 11,
-                                        'EmbedForm' => 1 << 13,
-                                        default => 0,
-                                    },
-                            0,
-                        );
-                    }
-                    $opt['a'] .= ' /Flags ' . $flg;
-                }
-            }
-        }
         if (isset($this->xobjects[$tid])) {
             unset($this->xobjects[$tid]);
         }
-        unset($opt['mk']['i'], $opt['mk']['ri'], $opt['mk']['ix']);
+        unset(
+            $opt['mk']['i'],
+            $opt['mk']['ri'],
+            $opt['mk']['ix'],
+            $opt['mk']['ca'],
+            $opt['mk']['rc'],
+            $opt['mk']['ac'],
+        );
+        $text = $this->isunicode ? "\xFE\xFF" . $this->uniconv->toUTF16BE($caption) : $caption;
         /** @var TAnnotOpts $annotOpt */
         $annotOpt = $opt;
-        return $this->setAnnotation($posx, $posy, $width, $height, $name, $annotOpt);
+        return $this->addAnnotationEntry($posx, $posy, $width, $height, $name, $annotOpt, [
+            'deferred' => [
+                'mk' => ['ca' => $text, 'rc' => $text, 'ac' => $text],
+                'action' => $action,
+            ],
+        ]);
+    }
+
+    /**
+     * Returns the action entries of a button widget, encrypted for the given object,
+     * or an empty string when the button has no action.
+     *
+     * @param string|array<array-key, mixed> $action JavaScript code, or form action options
+     *                                               as in section 12.7.5 of PDF32000_2008.
+     * @param int                            $oid    Annotation object ID.
+     *
+     * @throws \Com\Tecnick\Pdf\Encrypt\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function getFFButtonAction(string|array $action, int $oid): string
+    {
+        // ISO 19005 forbids an action of any type on a form field, so neither the
+        // JavaScript action nor the form action is emitted in a PDF/A mode.
+        if ($action === '' || $action === [] || $this->forbidsWidgetActions()) {
+            return '';
+        }
+
+        if (\is_string($action)) {
+            return '/S /JavaScript /JS ' . $this->getOutTextString($action, $oid, true);
+        }
+
+        // form action options as in section 12.7.5 of PDF32000_2008.
+        $out = '/S';
+        $bmode = ['SubmitForm', 'ResetForm', 'ImportData'];
+        if (isset($action['S']) && \is_string($action['S']) && \in_array($action['S'], $bmode, strict: true)) {
+            $out = '/S /' . $action['S'];
+        }
+        if (isset($action['F']) && \is_string($action['F']) && $action['F'] !== '') {
+            $out .= ' /F ' . $this->encrypt->escapeDataString($action['F'], $oid);
+        }
+        if (isset($action['Fields']) && \is_array($action['Fields']) && $action['Fields'] !== []) {
+            $out .= ' /Fields [';
+            /** @var array<int, string> $fields */
+            $fields = \array_values(\array_filter($action['Fields'], 'is_string'));
+            foreach ($fields as $field) {
+                $out .= ' ' . $this->getOutTextString($field, $oid);
+            }
+            $out .= ']';
+        }
+        if (isset($action['Flags'])) {
+            $flg = 0;
+            if (\is_numeric($action['Flags'])) {
+                $flg = intval($action['Flags']);
+            } elseif (\is_array($action['Flags'])) {
+                $flg = \array_reduce(
+                    $action['Flags'],
+                    static fn(int $carry, mixed $flag): int => !\is_string($flag)
+                        ? $carry
+                        : $carry
+                            + match ($flag) {
+                                'Include/Exclude' => 1,
+                                'IncludeNoValueFields' => 1 << 1,
+                                'ExportFormat' => 1 << 2,
+                                'GetMethod' => 1 << 3,
+                                'SubmitCoordinates' => 1 << 4,
+                                'XFDF' => 1 << 5,
+                                'IncludeAppendSaves' => 1 << 6,
+                                'IncludeAnnotations' => 1 << 7,
+                                'SubmitPDF' => 1 << 8,
+                                'CanonicalFormat' => 1 << 9,
+                                'ExclNonUserAnnots' => 1 << 10,
+                                'ExclFKey' => 1 << 11,
+                                'EmbedForm' => 1 << 13,
+                                default => 0,
+                            },
+                    0,
+                );
+            }
+            $out .= ' /Flags ' . $flg;
+        }
+
+        return $out;
     }
 
     /**
@@ -2298,7 +2364,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         if (!isset($opt['mk'])) {
             $opt['mk'] = [];
         }
-        $opt['mk']['ca'] = '(l)';
+        unset($opt['mk']['ca']);
         $opt['Subtype'] = 'Widget';
         $opt['ft'] = 'Btn';
         if ($checked) {
@@ -2315,7 +2381,9 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $this->font->popLastFont();
         /** @var TAnnotOpts $annotOpt */
         $annotOpt = $opt;
-        return $this->setAnnotation($posx, $posy, $width, $width, $name, $annotOpt);
+        return $this->addAnnotationEntry($posx, $posy, $width, $width, $name, $annotOpt, [
+            'deferred' => ['mk' => ['ca' => 'l']],
+        ]);
     }
 
     /**

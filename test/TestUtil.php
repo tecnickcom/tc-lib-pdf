@@ -94,6 +94,25 @@ class TestUtil extends TestCase
         $this->fail('Property not found: ' . $name);
     }
 
+    /**
+     * Returns the action entries written at output for a button widget annotation,
+     * or an empty string. The annotation ID defaults to the last annotation.
+     *
+     * @throws \ReflectionException
+     */
+    protected function getButtonActionString(\Com\Tecnick\Pdf\Tcpdf $obj, int $oid = 0): string
+    {
+        /** @var array<int, array{'deferred'?: array{'action'?: string|array<array-key, mixed>}}> $ann */
+        $ann = $this->getObjectProperty($obj, 'annotation');
+        if ($oid === 0) {
+            $oid = (int) \array_key_last($ann);
+        }
+
+        $action = $ann[$oid]['deferred']['action'] ?? '';
+        /** @var string */
+        return (new \ReflectionMethod($obj, 'getFFButtonAction'))->invoke($obj, $action, $oid);
+    }
+
     /** @throws \Throwable */
     protected function initFont(\Com\Tecnick\Pdf\Tcpdf $obj): void
     {

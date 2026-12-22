@@ -38,6 +38,7 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  *
  * @phpstan-import-type StyleDataOpt from \Com\Tecnick\Pdf\Graph\Base
  * @phpstan-import-type TAnnot from \Com\Tecnick\Pdf\Base
+ * @phpstan-import-type TAnnotDeferred from \Com\Tecnick\Pdf\Base
  *
  * @phpstan-type TSharedField array{
  *     'ft': string,
@@ -124,6 +125,7 @@ trait Annotation
                     $opt['tu'] = \is_string($opt['t'] ?? null) && $opt['t'] !== '' ? $opt['t'] : $rawTxt;
                 }
 
+                $opt = $this->getDeferredWidgetOptions($rawAnnot['deferred'] ?? [], $opt, (int) $oid);
                 $kidstate = $this->fieldkidstates[(int) $oid] ?? null;
                 if ($kidstate !== null) {
                     $opt['as'] = $kidstate['as'];
@@ -231,6 +233,38 @@ trait Annotation
         }
 
         return $out . $this->getOutSharedFieldParents($fields);
+    }
+
+    /**
+     * Returns the widget options with the deferred widget text encrypted for the annotation object.
+     *
+     * @param TAnnotDeferred       $deferred Deferred widget text.
+     * @param array<string, mixed> $opt      Annotation options (lowercase keys).
+     * @param int                  $oid      Annotation object ID.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws \Com\Tecnick\Pdf\Encrypt\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     */
+    protected function getDeferredWidgetOptions(array $deferred, array $opt, int $oid): array
+    {
+        if ($deferred === []) {
+            return $opt;
+        }
+
+        $mk = \is_array($opt['mk'] ?? null) ? $opt['mk'] : [];
+        foreach ($deferred['mk'] ?? [] as $key => $text) {
+            $mk[$key] = $this->encrypt->escapeDataString($text, $oid);
+        }
+
+        $opt['mk'] = $mk;
+        $action = $this->getFFButtonAction($deferred['action'] ?? '', $oid);
+        if ($action !== '') {
+            $opt['a'] = $action;
+        }
+
+        return $opt;
     }
 
     /**

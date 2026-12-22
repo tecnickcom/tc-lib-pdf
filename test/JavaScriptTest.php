@@ -686,8 +686,8 @@ class JavaScriptTest extends TestUtil
         $this->assertSame('Btn', $opt['ft'] ?? null);
         $this->assertSame('Caption', $opt['t'] ?? null);
         $this->assertSame('btnField', $opt['v'] ?? null);
-        $this->assertArrayHasKey('a', $opt);
-        $this->assertStringContainsString('/S /JavaScript /JS', $this->getRequiredString($opt, 'a', 'button action'));
+        $this->assertArrayNotHasKey('a', $opt);
+        $this->assertStringContainsString('/S /JavaScript /JS', $this->getButtonActionString($obj, $oid));
     }
 
     /**
@@ -708,12 +708,13 @@ class JavaScriptTest extends TestUtil
         $ann = $this->getObjectProperty($obj, 'annotation');
         $this->assertArrayHasKey($oid, $ann);
         $opt = $this->getAnnotationOpt($ann, $oid);
-        $actionString = $this->getRequiredString($opt, 'a', 'structured action');
+        $this->assertArrayNotHasKey('a', $opt);
+        $actionString = $this->getButtonActionString($obj, $oid);
         $this->assertStringContainsString('/S /SubmitForm', $actionString);
         $this->assertStringContainsString('/Fields [', $actionString);
         $this->assertStringContainsString('/Flags 8450', $actionString);
 
-        $obj->addFFButton('allFlags', 1, 2, 30, 10, 'Submit', [
+        $all = $obj->addFFButton('allFlags', 1, 2, 30, 10, 'Submit', [
             'S' => 'SubmitForm',
             'Flags' => [
                 'Include/Exclude',
@@ -730,6 +731,7 @@ class JavaScriptTest extends TestUtil
                 'UnknownFlag',
             ],
         ]);
+        $this->assertStringContainsString('/Flags 3837', $this->getButtonActionString($obj, $all));
     }
 
     /**
@@ -1257,7 +1259,8 @@ class JavaScriptTest extends TestUtil
         $annotation = $this->getObjectProperty($obj, 'annotation');
         $this->assertArrayHasKey($oid, $annotation);
         $opt = $this->getAnnotationOpt($annotation, $oid);
-        $actionString = $this->getRequiredString($opt, 'a', 'numeric flags action');
+        $this->assertArrayNotHasKey('a', $opt);
+        $actionString = $this->getButtonActionString($obj, $oid);
         $this->assertStringContainsString('/S /ResetForm', $actionString);
         $this->assertStringContainsString('/Flags 1024', $actionString);
     }

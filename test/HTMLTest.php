@@ -20878,7 +20878,7 @@ class HTMLTest extends TestUtil
 
         $opt = $this->getLastAnnotationOptFromObject($obj);
         $this->assertSame('Btn', $this->getMapString($opt, 'ft'));
-        $action = $this->getMapString($opt, 'a');
+        $action = $this->getButtonActionString($obj);
         $this->assertNotSame('', $action);
         $this->assertStringContainsString('/S /SubmitForm', $action);
         $this->assertStringContainsString('/F (https://example.test/form)', $action);
@@ -20897,7 +20897,7 @@ class HTMLTest extends TestUtil
 
         $opt = $this->getLastAnnotationOptFromObject($obj);
         $this->assertSame('Btn', $this->getMapString($opt, 'ft'));
-        $this->assertStringContainsString('/S /ResetForm', $this->getMapString($opt, 'a'));
+        $this->assertStringContainsString('/S /ResetForm', $this->getButtonActionString($obj));
     }
 
     /**

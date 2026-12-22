@@ -1095,4 +1095,70 @@ class XObjectTemplateTest extends TestUtil
 
         $this->assertStringContainsString('/AS /Off', $this->getObjectText($raw, $bare));
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testEncryptedTemplateWidgetsUseTheirOwnObjectNumber(): void
+    {
+        $enc = new Encrypt(true, 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6', 2, ['print'], 'owl', 'raven');
+        $pdf = $this->newDocument(true, false, $enc);
+        $tid = $pdf->newXObjectTemplate(60, 10);
+        $pdf->addFFButton('ring', 0, 0, 30, 8, 'Ring', 'app.beep(0);');
+        $pdf->addFFRadioButton('tone', 35, 1, 5, 'Low', true);
+        $pdf->exitXObjectTemplate();
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->getXObjectTemplate($tid, 10, 40);
+
+        $refs = $this->getAnnotRefs($pdf);
+        $raw = $pdf->getOutPDFString();
+        $ring = "\xFE\xFF\0R\0i\0n\0g";
+        $dot = 'l';
+        $beep = "\xFE\xFF\0a\0p\0p\0.\0b\0e\0e\0p\0(\x000\0)\0;";
+
+        $this->assertCount(4, $refs);
+        foreach ([
+            [$refs[0] ?? 0, $ring],
+            [$refs[2] ?? 0, $ring],
+            [$refs[1] ?? 0, $dot],
+            [$refs[3] ?? 0, $dot],
+        ] as $kid) {
+            $this->assertSame($kid[1], $this->decryptEntry($enc, $raw, $kid[0], 'CA'));
+        }
+
+        foreach ([$refs[0] ?? 0, $refs[2] ?? 0] as $oid) {
+            $this->assertSame($beep, $this->decryptEntry($enc, $raw, $oid, 'JS'));
+        }
+    }
+
+    /**
+     * Returns an AES-128 encrypted literal string entry of an object, decrypted with the object key.
+     *
+     * @throws \Throwable
+     */
+    private function decryptEntry(Encrypt $enc, string $raw, int $oid, string $key): string
+    {
+        $match = [];
+        if (
+            \preg_match('/\/' . $key . ' \(((?:\\\\.|[^\\\\)])*)\)/s', $this->getObjectText($raw, $oid), $match) !== 1
+        ) {
+            $this->fail('Missing /' . $key . ' in object ' . $oid);
+        }
+
+        $bin = (string) \preg_replace_callback(
+            '/\\\\(.)/s',
+            static fn(array $chr): string => ($chr[1] ?? '') === 'r' ? "\r" : $chr[1] ?? '',
+            $match[1] ?? '',
+        );
+        $plain = \openssl_decrypt(
+            \substr($bin, 16),
+            'aes-128-cbc',
+            $enc->getObjectKey($oid),
+            OPENSSL_RAW_DATA,
+            \substr($bin, 0, 16),
+        );
+        $this->assertIsString($plain);
+
+        return $plain;
+    }
 }

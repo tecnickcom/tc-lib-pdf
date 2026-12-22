@@ -515,6 +515,20 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *
  * @phpstan-type TAnnotOpts TAnnotOptsA|TAnnotOptsB|TAnnotOptsC|TAnnotOptsD|TAnnotOptsE
  *
+ * Widget text encrypted at output time with the annotation object number: the /MK
+ * string bytes ('mk': CA, RC and AC) and the button action ('action').
+ *
+ * @phpstan-type TAnnotDeferred array{
+ *        'mk'?: array<string, string>,
+ *        'action'?: string|array<array-key, mixed>,
+ *    }
+ *
+ * Extra annotation entries: the deferred widget text ('deferred').
+ *
+ * @phpstan-type TAnnotExtra array{
+ *        'deferred'?: TAnnotDeferred,
+ *    }
+ *
  * @phpstan-type TAnnot array{
  *        'n': int,
  *        'x': float,
@@ -523,6 +537,7 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *        'h': float,
  *        'txt': string,
  *        'opt': TAnnotOpts,
+ *        'deferred'?: TAnnotDeferred,
  *    }
  *
  * @phpstan-type TGTransparency array{
