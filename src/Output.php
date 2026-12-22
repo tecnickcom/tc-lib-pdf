@@ -168,6 +168,13 @@ abstract class Output extends \Com\Tecnick\Pdf\MetaInfo
     protected array $annotstructparents = [];
 
     /**
+     * Parent field object IDs of the widgets that share a field name, by widget object ID.
+     *
+     * @var array<int, int>
+     */
+    protected array $fieldparents = [];
+
+    /**
      * Object ID of the first structure element emitted on each page object ID.
      *
      * @var array<int, int>

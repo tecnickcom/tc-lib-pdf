@@ -38,6 +38,13 @@ use Com\Tecnick\Unicode\Exception as UnicodeException;
  *
  * @phpstan-import-type StyleDataOpt from \Com\Tecnick\Pdf\Graph\Base
  * @phpstan-import-type TAnnot from \Com\Tecnick\Pdf\Base
+ *
+ * @phpstan-type TSharedField array{
+ *     'ft': string,
+ *     't': string,
+ *     'opt': array<string, mixed>,
+ *     'kids': array<int, int>,
+ * }
  */
 trait Annotation
 {
@@ -81,6 +88,7 @@ trait Annotation
      */
     protected function getOutAnnotations(): string
     {
+        $fields = $this->setSharedFieldParents();
         $out = '';
         $pages = $this->page->getPages();
         foreach ($pages as $num => $page) {
@@ -207,12 +215,160 @@ trait Annotation
                     continue;
                 }
 
-                if (isset($this->radiobuttons[$annot['txt']])) {
+                if (isset($this->radiobuttons[$annot['txt']]) || isset($this->fieldparents[(int) $oid])) {
                     continue;
                 }
 
                 $this->objid['form'][] = $oid;
             }
+        }
+
+        return $out . $this->getOutSharedFieldParents($fields);
+    }
+
+    /**
+     * Assigns a parent field to the form field widgets that share a field type and
+     * name, so that they are written as kids of a single field (ISO 32000-1 12.7.3.2).
+     * Radio buttons are grouped by their radio group.
+     *
+     * The parent takes the value of the first kid that is set (for buttons, the first
+     * one that is not off).
+     *
+     * @return array<int, TSharedField> Parent fields by object ID.
+     */
+    protected function setSharedFieldParents(): array
+    {
+        $this->fieldparents = [];
+        /** @var array<string, array{'ft': string, 't': string, 'kids': array<int, array<string, mixed>>}> $groups */
+        $groups = [];
+        foreach ($this->page->getPages() as $page) {
+            foreach ($page['annotrefs'] as $oid) {
+                $annot = $this->annotation[(int) $oid] ?? null;
+                if ($annot === null || isset($this->radiobuttons[$annot['txt']])) {
+                    continue;
+                }
+
+                $opt = \array_change_key_case($annot['opt'], CASE_LOWER);
+                if (
+                    !\is_string($opt['subtype'] ?? null)
+                    || \strtolower($opt['subtype']) !== 'widget'
+                    || !\is_string($opt['t'] ?? null)
+                    || $opt['t'] === ''
+                    || !\is_string($opt['ft'] ?? null)
+                    || !\in_array($opt['ft'], ['Btn', 'Tx', 'Ch'], true)
+                ) {
+                    continue;
+                }
+
+                $name = $opt['t'];
+                $ftype = $opt['ft'];
+                $key = $ftype . "\0" . $name;
+                $groups[$key] ??= ['ft' => $ftype, 't' => $name, 'kids' => []];
+                $groups[$key]['kids'][(int) $oid] = $opt;
+            }
+        }
+
+        $fields = [];
+        foreach ($groups as $group) {
+            if (\count($group['kids']) < 2) {
+                continue;
+            }
+
+            $poid = ++$this->pon;
+            $fields[$poid] = $this->getSharedField($group['ft'], $group['t'], $group['kids']);
+            foreach (\array_keys($group['kids']) as $kid) {
+                $this->fieldparents[$kid] = $poid;
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Returns the parent field of the widgets that share a field name.
+     *
+     * @param string                              $ftype Field type.
+     * @param string                              $name  Field name.
+     * @param array<int, array<string, mixed>>    $kids  Options of the kid widgets by object ID.
+     *
+     * @return TSharedField
+     */
+    protected function getSharedField(string $ftype, string $name, array $kids): array
+    {
+        $valuekid = (int) \array_key_first($kids);
+        $opt = $kids[$valuekid] ?? [];
+        foreach ($kids as $kid => $kidopt) {
+            $set = $ftype === 'Btn'
+                ? \is_string($kidopt['as'] ?? null) && $kidopt['as'] !== 'Off'
+                : isset($kidopt['v']) && $kidopt['v'] !== '' && $kidopt['v'] !== [];
+            if ($set) {
+                $valuekid = $kid;
+                break;
+            }
+        }
+
+        $value = $kids[$valuekid] ?? [];
+
+        foreach (['v', 'dv'] as $key) {
+            unset($opt[$key]);
+            if (isset($value[$key])) {
+                $opt[$key] = $value[$key];
+            }
+        }
+
+        return ['ft' => $ftype, 't' => $name, 'opt' => $opt, 'kids' => \array_keys($kids)];
+    }
+
+    /**
+     * Returns the parent field objects of the widgets that share a field name.
+     *
+     * @param array<int, TSharedField> $fields Parent fields by object ID.
+     *
+     * @throws \Throwable
+     */
+    protected function getOutSharedFieldParents(array $fields): string
+    {
+        $out = '';
+        foreach ($fields as $oid => $field) {
+            $out .= $oid . ' 0 obj' . "\n" . '<< /FT /' . $field['ft'];
+            $out .= ' /T ' . $this->encrypt->escapeDataString($field['t'], $oid);
+            $out .= ' /Kids [';
+            foreach ($field['kids'] as $kid) {
+                $out .= ' ' . $kid . ' 0 R';
+            }
+
+            $out .= ' ]';
+            $opt = $field['opt'];
+            // ISO 14289-1 7.18.1: in tagged mode every field has a description.
+            $desc = \is_string($opt['tu'] ?? null) && $opt['tu'] !== '' ? $opt['tu'] : '';
+            if ($desc === '' && $this->isTaggedMode()) {
+                $desc = $field['t'];
+            }
+
+            if ($desc !== '') {
+                $out .= ' /TU ' . $this->encrypt->escapeDataString($desc, $oid);
+            }
+
+            if (\is_int($opt['ff'] ?? null) || \is_array($opt['ff'] ?? null)) {
+                /** @var array<int, int>|int $flags */
+                $flags = $opt['ff'];
+                $out .= ' /Ff ' . $this->getAnnotationWidgetFieldFlags($flags);
+            }
+
+            foreach (['v' => 'V', 'dv' => 'DV'] as $key => $name) {
+                if (!isset($opt[$key])) {
+                    continue;
+                }
+
+                $out .= $this->getOutAnnotationFieldValue($name, $opt[$key], $oid);
+            }
+
+            if (\is_array($opt['opt'] ?? null) && $opt['opt'] !== []) {
+                $out .= $this->getOutAnnotationWidgetOptList($opt['opt'], $oid);
+            }
+
+            $out .= ' >>' . "\n" . 'endobj' . "\n";
+            $this->objid['form'][] = $oid;
         }
 
         return $out;

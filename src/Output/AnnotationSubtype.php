@@ -849,11 +849,14 @@ trait AnnotationSubtype
         }
 
         // --- Entries for field dictionaries ---
-        if (isset($this->radiobuttons[$annot['txt']]['n'])) {
+        $parent = $this->fieldparents[$oid] ?? 0;
+        if ($parent > 0) {
+            $out .= ' /Parent ' . $parent . ' 0 R';
+        } elseif (isset($this->radiobuttons[$annot['txt']]['n'])) {
             $out .= ' /Parent ' . $this->radiobuttons[$annot['txt']]['n'] . ' 0 R';
         }
 
-        if (isset($annot['opt']['t'])) {
+        if (isset($annot['opt']['t']) && $parent === 0) {
             $out .= ' /T ' . $this->encrypt->escapeDataString($annot['opt']['t'], $oid);
         }
 
@@ -873,11 +876,11 @@ trait AnnotationSubtype
             $out .= ' /MaxLen ' . (int) $annot['opt']['maxlen'];
         }
 
-        if (isset($annot['opt']['v'])) {
+        if ($parent === 0 && isset($annot['opt']['v'])) {
             $out .= $this->getOutAnnotationFieldValue('V', $annot['opt']['v'], $oid);
         }
 
-        if (isset($annot['opt']['dv'])) {
+        if ($parent === 0 && isset($annot['opt']['dv'])) {
             $out .= $this->getOutAnnotationFieldValue('DV', $annot['opt']['dv'], $oid);
         }
 
@@ -903,7 +906,7 @@ trait AnnotationSubtype
             $out .= ' /Q ' . (int) $annot['opt']['q'];
         }
 
-        if (isset($annot['opt']['opt']) && $annot['opt']['opt'] !== []) {
+        if ($parent === 0 && isset($annot['opt']['opt']) && $annot['opt']['opt'] !== []) {
             $out .= $this->getOutAnnotationWidgetOptList($annot['opt']['opt'], $oid);
         }
 

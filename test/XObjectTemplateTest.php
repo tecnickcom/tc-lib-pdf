@@ -897,4 +897,87 @@ class XObjectTemplateTest extends TestUtil
         $this->assertEqualsWithDelta($pagedests['low']['y'] ?? -1.0, $tpl['dests']['low']['y'] ?? 0.0, 0.0001);
         $this->assertEqualsWithDelta($pagedests['2027']['y'] ?? -1.0, $tpl['dests']['2027']['y'] ?? 0.0, 0.0001);
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testFieldsInATemplatePlacedTwiceShareOneParentField(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(80, 20);
+        $pdf->addFFText('city', 1, 1, 30, 6, ['subtype' => 'text', 'v' => 'Lyon']);
+        $pdf->addFFCheckBox('agree', 40, 1, 5, 'Yes', true);
+        $pdf->exitXObjectTemplate();
+        $single = $pdf->addFFText('alone', 10, 200, 30, 6);
+        $pdf->page->addAnnotRef($single);
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->getXObjectTemplate($tid, 10, 40);
+
+        $raw = $pdf->getOutPDFString();
+        $this->assertObjectsResolved($raw);
+        $parents = [];
+        \preg_match_all(
+            '/\n([0-9]+) 0 obj\n<< \/FT \/(Tx|Btn) \/T \(([a-z]+)\) \/Kids \[([0-9 R]+)\]([^\n]*)>>\nendobj/',
+            $raw,
+            $parents,
+            PREG_SET_ORDER,
+        );
+        $this->assertCount(2, $parents);
+        $fields = [];
+        $this->assertSame(1, \preg_match('/\/AcroForm << \/Fields \[([0-9 R]+)\]/', $raw, $fields));
+        $fieldrefs = \array_map('intval', \explode(' 0 R', \trim(\str_replace('  ', ' ', $fields[1] ?? ''))));
+        $this->assertContains($single, $fieldrefs);
+        $this->assertStringContainsString('/T (alone)', $this->getObjectText($raw, $single));
+        $this->assertStringNotContainsString('/Parent', $this->getObjectText($raw, $single));
+        foreach ($parents as $parent) {
+            $poid = (int) ($parent[1] ?? 0);
+            $this->assertContains($poid, $fieldrefs);
+            $this->assertSame(['Tx' => 'city', 'Btn' => 'agree'][$parent[2] ?? ''] ?? '', $parent[3] ?? '');
+            $kids = [];
+            \preg_match_all('/([0-9]+) 0 R/', $parent[4] ?? '', $kids);
+            $this->assertCount(2, $kids[1] ?? []);
+            $value = [];
+            $this->assertSame(1, \preg_match('/\/V (\([^)]*\)|\/[A-Za-z]+)/', $parent[5] ?? '', $value));
+            foreach ($kids[1] ?? [] as $kid) {
+                $this->assertNotContains((int) $kid, $fieldrefs);
+                $kidobj = $this->getObjectText($raw, (int) $kid);
+                $this->assertStringContainsString('/Parent ' . $poid . ' 0 R', $kidobj);
+                $this->assertStringNotContainsString('/T (', $kidobj);
+                $this->assertStringNotContainsString('/V ', $kidobj);
+                $this->assertStringNotContainsString('/Opt ', $kidobj);
+            }
+        }
+
+        $this->assertStringContainsString('L' . "\0" . 'y' . "\0" . 'o' . "\0" . 'n', $parents[0][5] ?? '');
+        $this->assertStringContainsString('/V /Yes', $parents[1][5] ?? '');
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testSharedFieldParentHasADescription(): void
+    {
+        self::setUpFontsPath();
+        $pdf = new Tcpdf('mm', true, false, false, 'pdfua1');
+        $pdf->setTitle('Shared fields');
+        $pdf->setLanguage('en');
+        $font = $pdf->font->insert($pdf->pon, 'freesans', '', 12);
+        $pdf->addPage();
+        $pdf->page->addContent($font['out']);
+        $tid = $pdf->newXObjectTemplate(80, 20);
+        $pdf->addFFText('harbor', 1, 1, 30, 6, ['subtype' => 'text', 'tu' => 'Harbor name']);
+        $pdf->addFFText('pier', 1, 10, 30, 6);
+        $pdf->exitXObjectTemplate();
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->getXObjectTemplate($tid, 10, 40);
+
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertSame(1, \preg_match(
+            '/<< \/FT \/Tx \/T \(harbor\) \/Kids \[[0-9 R]+\] \/TU \(Harbor name\)/',
+            $raw,
+        ));
+        $this->assertSame(1, \preg_match('/<< \/FT \/Tx \/T \(pier\) \/Kids \[[0-9 R]+\] \/TU \(pier\)/', $raw));
+        $this->assertObjectsResolved($raw);
+    }
 }
