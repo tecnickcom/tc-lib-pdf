@@ -56,6 +56,10 @@ trait Resources
     /**
      * Returns the PDF XObjects entry.
      *
+     * The templates of newXObjectTemplate() are always written, also when empty,
+     * and use the document resource dictionary. Other entries with no content are
+     * written by their owner (e.g. the importer) and are skipped.
+     *
      * @throws ColorException
      * @throws EncryptException
      * @throws FontException
@@ -65,7 +69,8 @@ trait Resources
     {
         $out = '';
         foreach ($this->xobjects as $data) {
-            if ($data['outdata'] === '') {
+            $doctpl = $data['doctpl'] ?? false;
+            if ($data['outdata'] === '' && !$doctpl) {
                 continue;
             }
 
@@ -86,6 +91,14 @@ trait Resources
                 $this->toPoints($data['w'] + $data['x']),
                 $this->toPoints($data['h'] - $data['y']),
             );
+
+            if ($doctpl) {
+                $out .= ' /Matrix [1 0 0 1 0 0] /Resources ' . $this->page->getResourceDictObjID() . ' 0 R';
+                $out .= $this->getOutXObjectGroup($data);
+                $stream = $this->encrypt->encryptString($stream, $data['n']);
+                $out .= $this->getOutStreamObjectEnd($stream);
+                continue;
+            }
 
             $out .= ' /Matrix [1 0 0 1 0 0] /Resources << /ProcSet [/PDF /Text /ImageB /ImageC /ImageI]';
 

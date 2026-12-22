@@ -1262,6 +1262,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $pheight = $this->page->setPagePHeight($this->toPoints($height));
         $gheight = $this->graph->setPageHeight($height);
         $this->xobjects[$tid] = $this->newXObjectEntry($tid, $oid, $width, $height, $pheight, $gheight, $transpgroup);
+        $this->xobjects[$tid]['doctpl'] = true;
 
         return $tid;
     }

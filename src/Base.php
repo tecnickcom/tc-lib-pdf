@@ -551,6 +551,7 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *         'h': float,
  *         'pheight': float,
  *         'gheight': float,
+ *         'doctpl'?: bool,
  *     }
  *
  * @phpstan-type TPatternObject array{
