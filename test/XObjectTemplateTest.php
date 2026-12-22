@@ -239,4 +239,75 @@ class XObjectTemplateTest extends TestUtil
         $this->assertMatchesRegularExpression('/\/AP << \/N [0-9]+ 0 R/', $raw);
         $this->assertObjectsResolved($raw);
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTemplateStartsWithTheCurrentFont(): void
+    {
+        $pdf = $this->newDocument();
+        $current = $pdf->font->getCurrentFont();
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->exitXObjectTemplate();
+
+        $tpl = $this->getTemplate($pdf, $tid);
+        $this->assertSame($current['out'] . "\n", $tpl['outdata']);
+        $this->assertSame([$current['key']], $tpl['font']);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTemplateWithoutACurrentFontStartsEmpty(): void
+    {
+        $pdf = $this->newDocument(false);
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->exitXObjectTemplate();
+
+        $tpl = $this->getTemplate($pdf, $tid);
+        $this->assertSame('', $tpl['outdata']);
+        $this->assertSame([], $tpl['font']);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testFontChangeInATemplateFollowsTheInitialSelection(): void
+    {
+        $pdf = $this->newDocument();
+        $initial = $pdf->font->getCurrentFont()['out'];
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $times = $pdf->font->insert($pdf->pon, 'times', 'B', 14);
+        $pdf->addXObjectContent($tid, $times['out']);
+        $pdf->exitXObjectTemplate();
+
+        $outdata = $this->getTemplate($pdf, $tid)['outdata'];
+        $this->assertStringStartsWith($initial . "\n", $outdata);
+        $this->assertGreaterThan(\strpos($outdata, $initial), \strpos($outdata, $times['out']));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTemplateTextKeepsTheCreationFontAfterAFontChange(): void
+    {
+        $pdf = $this->newDocument();
+        $initial = $pdf->font->getCurrentFont()['out'];
+        $tid = $pdf->newXObjectTemplate(100, 20);
+        $pdf->addXObjectContent($tid, $pdf->getTextCell('WWWW helvetica', 0, 0, 60, 8));
+        $pdf->exitXObjectTemplate();
+        $courier = $pdf->font->insert($pdf->pon, 'courier', 'B', 30);
+        $pdf->page->addContent($courier['out']);
+        $pdf->page->addContent($pdf->getXObjectTemplate($tid, 10, 50));
+
+        $raw = $pdf->getOutPDFString();
+
+        $obj = $this->getObjectText($raw, $this->getTemplateObjectNumber($tid));
+        $fontpos = \strpos($obj, $initial);
+        $textpos = \strpos($obj, 'WWWW');
+        $this->assertNotFalse($fontpos);
+        $this->assertNotFalse($textpos);
+        $this->assertLessThan($textpos, $fontpos);
+        $this->assertStringNotContainsString($courier['out'], $obj);
+    }
 }

@@ -1234,12 +1234,15 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * produces the same results each time, subject only to the graphics state
      * at the time it is invoked.
      *
+     * The template content starts with the selection of the current font, if any.
+     *
      * @param float $width  Width of the XObject.
      * @param float $height Height of the XObject.
      * @param ?TGTransparency $transpgroup Optional group attributes.
      *
      * @return string XObject template object ID.
      * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
      */
     public function newXObjectTemplate(float $width = 0, float $height = 0, ?array $transpgroup = null): string
     {
@@ -1263,6 +1266,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $gheight = $this->graph->setPageHeight($height);
         $this->xobjects[$tid] = $this->newXObjectEntry($tid, $oid, $width, $height, $pheight, $gheight, $transpgroup);
         $this->xobjects[$tid]['doctpl'] = true;
+        if ($this->font->hasCurrentFont()) {
+            $this->xobjects[$tid]['font'][] = $this->font->getCurrentFontKey();
+            $this->xobjects[$tid]['outdata'] = $this->font->getOutCurrentFont() . "\n";
+        }
 
         return $tid;
     }
