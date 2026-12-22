@@ -1345,6 +1345,38 @@ class HTMLTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testMeasuringPassRegistersNoRadioGroup(): void
+    {
+        $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);
+        $this->initFontAndPage($obj);
+
+        $measure = new \ReflectionMethod($obj, 'measureHTMLCellRenderedHeight');
+        $measure->invoke($obj, '<p><input type="radio" name="cove" value="reef" /></p>', 10, 10, 180);
+        $this->assertSame([], $this->getObjectProperty($obj, 'radiobuttons'));
+
+        $obj->addHTMLCell(
+            '<p><input type="text" name="cove" value="tide" /> <input type="radio" name="cove" value="reef" /></p>',
+            10,
+            10,
+            180,
+        );
+        $out = $obj->getOutPDFString();
+
+        /** @var array<string, mixed> $radios */
+        $radios = $this->getObjectProperty($obj, 'radiobuttons');
+        $this->assertSame(['cove_2'], \array_keys($radios));
+        $field = [];
+        $this->assertSame(1, \preg_match(
+            '/<< \/Type \/Annot \/Subtype \/Widget[^\n]*\/T \(cove\)[^\n]*/',
+            $out,
+            $field,
+        ));
+        $this->assertStringNotContainsString('/Parent', $field[0] ?? '');
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testFormFieldInARepeatedTableHeadIsAddedOncePerDrawnHead(): void
     {
         $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);

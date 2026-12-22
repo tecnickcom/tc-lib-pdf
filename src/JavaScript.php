@@ -2249,6 +2249,11 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         ],
         array $jsp = [],
     ): int {
+        // A render pass whose output is discarded adds no widget, so it registers no group.
+        if ($this->isDiscardedOutput()) {
+            return 0;
+        }
+
         $font = $this->font->insert($this->pon, 'zapfdingbats');
         /** @var array{cw: array<int, float>, ascent: float, descent: float, outraw: string} $font */
         $color = $this->getPDFDefFillColor();
