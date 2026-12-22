@@ -1531,6 +1531,8 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * listed in its resources and the annotations and destinations are stored in it.
      * Placing the current template, or a template that encloses it, first closes
      * the open templates up to that one (see exitXObjectTemplate).
+     * In tagged (PDF/UA) mode the returned code is not marked: tag it as other
+     * graphics content, for example with addTaggedFigureContent() or addArtifactContent().
      *
      * See: newXObjectTemplate.
      *
