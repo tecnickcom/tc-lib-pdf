@@ -1059,6 +1059,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             return 0;
         }
         $oid = ++$this->pon;
+        $this->addRadioButtonKid($oid, $txt, $opt);
         $this->annotation[$oid] = [
             'n' => $oid,
             'x' => $posx,
@@ -1089,6 +1090,27 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             }
         }
         return $oid;
+    }
+
+    /**
+     * Register a button widget named after a radio group as a kid of that group.
+     *
+     * @param int                  $oid Annotation object ID.
+     * @param string               $txt Annotation text (radio group name).
+     * @param array<string, mixed> $opt Annotation options.
+     */
+    protected function addRadioButtonKid(int $oid, string $txt, array $opt): void
+    {
+        /** @var mixed $state */
+        $state = $opt['as'] ?? null;
+        if (!isset($this->radiobuttons[$txt]) || ($opt['ft'] ?? '') !== 'Btn' || !\is_string($state)) {
+            return;
+        }
+
+        $this->radiobuttons[$txt]['kids'][] = [
+            'n' => $oid,
+            'def' => $state,
+        ];
     }
 
     /**
@@ -2130,7 +2152,6 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $jsp['borderStyle'] = 'inset';
         $opt = $this->mergeAnnotOptions($opt, $jsp, $color);
         $onvalue = $onvalue === '' ? 'On' : $onvalue;
-        $defval = $checked ? $onvalue : 'Off';
         if (!isset($this->radiobuttons[$name])) {
             $oid = ++$this->pon;
             $this->radiobuttons[$name] = [
@@ -2139,10 +2160,6 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 'kids' => [],
             ];
         }
-        $this->radiobuttons[$name]['kids'][] = [
-            'n' => $this->pon + 1, // this is assigned on setAnnotation
-            'def' => $defval,
-        ];
         $opt['ap'] = [];
         $opt['ap']['n'] = [];
         $cw108 = isset($font['cw'][108]) ? $font['cw'][108] : 0.0;

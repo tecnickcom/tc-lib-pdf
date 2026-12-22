@@ -403,6 +403,38 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testRadioGroupInATemplateListsEachPlacedWidget(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(40, 10);
+        $this->assertSame(0, $pdf->addFFRadioButton('choice', 1, 1, 5, 'A', true));
+        $this->assertSame(0, $pdf->addFFRadioButton('choice', 10, 1, 5, 'B', false));
+        $pdf->exitXObjectTemplate();
+
+        /** @var array<string, array{kids: array<int, array{n: int, def: string}>}> $radio */
+        $radio = $this->getObjectProperty($pdf, 'radiobuttons');
+        $this->assertSame([], $radio['choice']['kids'] ?? null);
+
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->getXObjectTemplate($tid, 10, 30);
+
+        /** @var array<string, array{kids: array<int, array{n: int, def: string}>}> $radio */
+        $radio = $this->getObjectProperty($pdf, 'radiobuttons');
+        $kids = $radio['choice']['kids'] ?? [];
+        $this->assertSame($this->getAnnotRefs($pdf), \array_column($kids, 'n'));
+        $this->assertSame(['A', 'Off', 'A', 'Off'], \array_column($kids, 'def'));
+
+        $raw = $pdf->getOutPDFString();
+        $this->assertObjectsResolved($raw);
+        $kidlist = [];
+        $this->assertSame(1, \preg_match('/\/FT \/Btn \/Kids \[([0-9 R]+)\]/', $raw, $kidlist));
+        $this->assertSame(4, \substr_count($kidlist[1] ?? '', ' R'));
+        $this->assertStringContainsString('/V /A', $raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testTemplateUsesTheDocumentResourcesAndKeepsItsGroup(): void
     {
         $pdf = $this->newDocument();
