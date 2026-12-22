@@ -640,6 +640,38 @@ trait TagOpen
     }
 
     /**
+     * Returns the PDF field name of an HTML form control. A name already used by
+     * another control gets the first free suffix _2, _3, ..., so that independent
+     * controls are separate fields. The radio buttons of a group share one name.
+     * Discarded render passes register no name.
+     */
+    protected function getHTMLFormFieldName(string $name, bool $radio = false): string
+    {
+        if ($radio && isset($this->htmlRadioNames[$name])) {
+            return $this->htmlRadioNames[$name];
+        }
+
+        if ($this->isDiscardedOutput()) {
+            return $name;
+        }
+
+        $field = $name;
+        $num = $this->htmlFieldNames[$name] ?? 1;
+        while (isset($this->htmlFieldNames[$field])) {
+            ++$num;
+            $field = $name . '_' . $num;
+        }
+
+        $this->htmlFieldNames[$field] = 1;
+        $this->htmlFieldNames[$name] = $num;
+        if ($radio) {
+            $this->htmlRadioNames[$name] = $field;
+        }
+
+        return $field;
+    }
+
+    /**
      * Process HTML opening tag <input>.
      *
      * @param THTMLRenderContext $hrc HTML render context.
@@ -686,7 +718,8 @@ trait TagOpen
 
         $name = isset($attrStr['name']) && $attrStr['name'] !== ''
             ? $attrStr['name']
-            : 'input_' . \count($this->tagvspaces);
+            : 'input_' . ++$this->htmlFieldCount;
+        $name = $this->getHTMLFormFieldName($name, $type === 'radio');
         $lineheight = $this->getHTMLLineAdvance($hrc, $key);
         $fieldy = $tpy + $this->getHTMLBaselineOffset($hrc, $key);
         $maxwidth = $tpw > 0 ? $tpw : $hrc['cellctx']['maxwidth'];
@@ -1091,7 +1124,8 @@ trait TagOpen
 
         $name = isset($attrStr['name']) && $attrStr['name'] !== ''
             ? $attrStr['name']
-            : 'select_' . \count($this->tagvspaces);
+            : 'select_' . ++$this->htmlFieldCount;
+        $name = $this->getHTMLFormFieldName($name);
         $lineheight = $this->getHTMLLineAdvance($hrc, $key);
         $fieldy = $tpy + $this->getHTMLBaselineOffset($hrc, $key);
         $maxwidth = $tpw > 0 ? $tpw : $hrc['cellctx']['maxwidth'];
@@ -1999,7 +2033,8 @@ trait TagOpen
         $attr = $elm['attribute'];
         $name = isset($attr['name']) && \is_string($attr['name'])
             ? $attr['name']
-            : 'textarea_' . \count($this->tagvspaces);
+            : 'textarea_' . ++$this->htmlFieldCount;
+        $name = $this->getHTMLFormFieldName($name);
         $value = isset($attr['value']) && \is_string($attr['value']) ? $attr['value'] : '';
         $fieldlabel = $this->getHTMLLabelTextForControl($hrc, $key);
         $fieldelm = $elm;

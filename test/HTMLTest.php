@@ -1263,6 +1263,88 @@ class HTMLTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testAddHTMLCellGivesUnnamedFormFieldsDistinctNames(): void
+    {
+        $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);
+        $this->initFontAndPage($obj);
+
+        $obj->addHTMLCell(
+            '<form><input type="text" value="north" /> <input type="text" value="south" />'
+            . ' <select><option>east</option></select> <select><option>west</option></select>'
+            . ' <textarea>upper</textarea> <textarea>lower</textarea></form>',
+            15,
+            20,
+            180,
+        );
+        $out = $obj->getOutPDFString();
+
+        $names = [];
+        \preg_match_all('/\/T \(((?:input|select|textarea)_[0-9]+)\)/', $out, $names);
+        $this->assertCount(6, $names[1] ?? []);
+        $this->assertCount(6, \array_unique($names[1] ?? []));
+        $this->assertSame(0, \preg_match('/<< \/FT \/[A-Za-z]+ \/T \([^)]*\) \/Kids \[/', $out));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testAddHTMLCellKeepsSameNameControlsSeparate(): void
+    {
+        $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);
+        $this->initFontAndPage($obj);
+
+        $obj->addHTMLCell(
+            '<form><input type="checkbox" name="fruit[]" value="pear" />'
+            . ' <input type="checkbox" name="fruit[]" value="plum" checked="checked" />'
+            . ' <input type="text" name="note" value="one" /> <input type="text" name="note" value="two" />'
+            . ' <input type="radio" name="size" value="s" /> <input type="radio" name="size" value="l" /></form>',
+            15,
+            20,
+            180,
+        );
+        $out = $obj->getOutPDFString();
+
+        foreach (['fruit[]', 'fruit[]_2', 'note', 'note_2', 'size'] as $name) {
+            $this->assertSame(1, \substr_count($out, '/T (' . $name . ')'), $name);
+        }
+
+        $this->assertSame(0, \preg_match('/<< \/FT \/[A-Za-z]+ \/T \([^)]*\) \/Kids \[/', $out));
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testAddHTMLCellGivesEachControlAnUnusedName(): void
+    {
+        $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);
+        $this->initFontAndPage($obj);
+
+        $obj->addHTMLCell(
+            '<form><input type="text" name="memo" value="first" /> <input type="text" name="memo" value="second" />'
+            . ' <input type="text" name="memo_2" value="third" /> <input type="text" name="input_1" value="fourth" />'
+            . ' <input type="text" value="fifth" />'
+            . ' <input type="checkbox" name="tint" value="teal" />'
+            . ' <input type="radio" name="tint" value="rose" /> <input type="radio" name="tint" value="sand" />'
+            . ' <input type="radio" name="hue" value="ash" /> <input type="checkbox" name="hue" value="ink" /></form>',
+            15,
+            20,
+            180,
+        );
+        $out = $obj->getOutPDFString();
+
+        foreach (['memo', 'memo_2', 'memo_2_2', 'input_1', 'input_1_2', 'tint', 'tint_2', 'hue', 'hue_2'] as $name) {
+            $this->assertSame(1, \substr_count($out, '/T (' . $name . ')'), $name);
+        }
+
+        $radio = [];
+        $this->assertSame(1, \preg_match('/\/T \(tint_2\)[^\n]*\/Kids \[ ?([0-9]+ 0 R ?)+\]/', $out, $radio));
+        $this->assertSame(2, \substr_count($radio[0] ?? '', ' 0 R'));
+        $this->assertSame(0, \preg_match('/<< \/FT \/[A-Za-z]+ \/T \([^)]*\) \/Kids \[/', $out));
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testFormFieldInARepeatedTableHeadIsAddedOncePerDrawnHead(): void
     {
         $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);

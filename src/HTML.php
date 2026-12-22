@@ -1338,6 +1338,25 @@ abstract class HTML extends \Com\Tecnick\Pdf\JavaScript
     protected int $htmlDiscardDepth = 0;
 
     /**
+     * Number of HTML form fields named automatically (no name attribute).
+     */
+    protected int $htmlFieldCount = 0;
+
+    /**
+     * HTML form field names in use, with the last numeric suffix tried for each name.
+     *
+     * @var array<string, int>
+     */
+    protected array $htmlFieldNames = [];
+
+    /**
+     * PDF field name of each HTML radio group, by group name.
+     *
+     * @var array<string, string>
+     */
+    protected array $htmlRadioNames = [];
+
+    /**
      * Encoded names of the named destinations set from HTML id attributes by the
      * outermost HTML cell, in creation order.
      *
