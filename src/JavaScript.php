@@ -165,6 +165,13 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     protected array $radiobuttons = [];
 
     /**
+     * IDs of the XObject templates enclosing the current one, outermost first.
+     *
+     * @var array<int, string>
+     */
+    protected array $xobjtplstack = [];
+
+    /**
      * Javascript block to add.
      */
     protected string $javascript = '';
@@ -1234,7 +1241,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * produces the same results each time, subject only to the graphics state
      * at the time it is invoked.
      *
-     * The template content starts with the selection of the current font, if any.
+     * The new template becomes the current one. A template opened while another
+     * is current is nested in it: exitXObjectTemplate() makes the enclosing
+     * template current again. The template content starts with the selection of
+     * the current font, if any.
      *
      * @param float $width  Width of the XObject (default: page region width).
      * @param float $height Height of the XObject (default: page region height).
@@ -1248,6 +1258,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     {
         $oid = ++$this->pon;
         $tid = 'XT' . $oid;
+        $this->xobjtplstack[] = $this->xobjtid;
         $this->xobjtid = $tid;
 
         $region = $this->page->getRegion();
@@ -1320,7 +1331,9 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     }
 
     /**
-     * Exit from the XObject template mode.
+     * Close the current XObject template and make the enclosing one current, if any.
+     *
+     * The page height in use before the template was opened is restored.
      *
      * See: newXObjectTemplate.
      *
@@ -1328,16 +1341,13 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      */
     public function exitXObjectTemplate(): void
     {
-        if ($this->xobjtid === '' || !isset($this->xobjects[$this->xobjtid])) {
-            $this->xobjtid = '';
-            return;
+        $xobj = $this->xobjects[$this->xobjtid] ?? null;
+        if ($xobj !== null) {
+            $this->page->setPagePHeight($xobj['pheight']);
+            $this->graph->setPageHeight($xobj['gheight']);
         }
 
-        $this->page->setPagePHeight($this->xobjects[$this->xobjtid]['pheight']);
-        $this->graph->setPageHeight($this->xobjects[$this->xobjtid]['gheight']);
-
-        // restore page height
-        $this->xobjtid = '';
+        $this->xobjtid = (string) \array_pop($this->xobjtplstack);
     }
 
     /**
@@ -1346,6 +1356,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * The annotations of the template are set at each placement, on the current
      * page: annotations are clipped to the template box, and those outside the box
      * are skipped.
+     * When a template is open, the placement is added to it: the template is
+     * listed in its resources and the annotations are stored in it.
+     * Placing the current template, or a template that encloses it, first closes
+     * the open templates up to that one (see exitXObjectTemplate).
      *
      * See: newXObjectTemplate.
      *
@@ -1357,7 +1371,8 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * @param string      $valign      Template side at the reference point: T=top; C=center; B=bottom.
      * @param string      $halign      Template side at the reference point: L=left; C=center; R=right.
      *
-     * @return string The PDF code to render the specified XObject template.
+     * @return string The PDF code to render the specified XObject template, or an empty string
+     *                for an unknown template.
      * @throws PdfException in case of error.
      * @throws \Com\Tecnick\Pdf\Page\Exception
      * @throws \Com\Tecnick\File\Exception
@@ -1372,7 +1387,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         string $valign = 'T',
         string $halign = 'L',
     ): string {
-        $this->xobjtid = '';
+        if ($tid !== '' && ($tid === $this->xobjtid || \in_array($tid, $this->xobjtplstack, true))) {
+            $this->closeXObjectTemplatesUpTo($tid);
+        }
+
         $xobj = $this->getXObjectByID($tid);
         if ($xobj === null) {
             return '';
@@ -1417,6 +1435,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $out .= '/' . $xobjId . ' Do' . "\n";
         $out .= $this->graph->getStopTransform();
 
+        if ($this->xobjtid !== '') {
+            $this->addXObjectXObjectID($this->xobjtid, $xobjId);
+        }
+
         foreach ($xobj['annotations'] as $annot) {
             $left = \max(0.0, $annot['x']);
             $top = \max(0.0, $annot['y']);
@@ -1445,6 +1467,24 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         }
 
         return $out;
+    }
+
+    /**
+     * Close the open XObject templates up to and including the specified one.
+     *
+     * @param string $tid XObject template ID, open or enclosing the open one.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    protected function closeXObjectTemplatesUpTo(string $tid): void
+    {
+        while ($this->xobjtid !== '') {
+            $closed = $this->xobjtid;
+            $this->exitXObjectTemplate();
+            if ($closed === $tid) {
+                return;
+            }
+        }
     }
 
     /**

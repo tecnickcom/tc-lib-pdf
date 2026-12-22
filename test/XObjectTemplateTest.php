@@ -221,6 +221,88 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testNestedPlacementStoresTheAnnotationsInTheEnclosingTemplate(): void
+    {
+        $pdf = $this->newDocument();
+        $inner = $pdf->newXObjectTemplate(20, 10);
+        $pdf->setLink(1, 1, 5, 5, 'https://example.com/inner');
+        $pdf->exitXObjectTemplate();
+
+        $outer = $pdf->newXObjectTemplate(60, 40);
+        $pdf->setLink(0, 0, 10, 10, 'https://example.com/outer');
+        $pdf->addXObjectContent($outer, $pdf->getXObjectTemplate($inner, 5, 5, 40, 20));
+        $this->assertSame([], $this->getAnnotRefs($pdf));
+        $tpl = $this->getTemplate($pdf, $outer);
+        $this->assertContains($inner, $tpl['xobject']);
+        /** @var array<int, array{x: float, y: float, w: float, h: float}> $annots */
+        $annots = $tpl['annotations'];
+        $this->assertCount(2, $annots);
+        $this->assertEqualsWithDelta(
+            [7.0, 7.0, 10.0, 10.0],
+            [$annots[1]['x'] ?? 0.0, $annots[1]['y'] ?? 0.0, $annots[1]['w'] ?? 0.0, $annots[1]['h'] ?? 0.0],
+            0.0001,
+        );
+        $pdf->exitXObjectTemplate();
+
+        $pdf->getXObjectTemplate($outer, 10, 10, 60, 40);
+
+        $refs = $this->getAnnotRefs($pdf);
+        $this->assertCount(2, $refs);
+        $this->assertEqualsWithDelta([17.0, 17.0, 10.0, 10.0], $this->getAnnotationRect($pdf, $refs[1] ?? 0), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testPlacingAnEnclosingTemplateClosesTheTemplatesUpToIt(): void
+    {
+        $pdf = $this->newDocument();
+        $pheight = $pdf->page->getPage()['pheight'];
+        $outer = $pdf->newXObjectTemplate(60, 40);
+        $pdf->setLink(0, 0, 10, 10, 'https://example.com/outer');
+        $inner = $pdf->newXObjectTemplate(20, 10);
+        $pdf->setLink(0, 0, 5, 5, 'https://example.com/inner');
+
+        $this->assertSame('', $pdf->getXObjectTemplate('', 0, 0));
+        $this->assertSame($inner, $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertSame('', $pdf->getXObjectTemplate('XT999999', 0, 0));
+
+        $this->assertStringContainsString('/' . $outer . ' Do', $pdf->getXObjectTemplate($outer, 10, 10));
+        $this->assertSame('', $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertSame([], $this->getObjectProperty($pdf, 'xobjtplstack'));
+        $this->assertEqualsWithDelta($pheight, $pdf->page->getPage()['pheight'], 0.0001);
+        $this->assertCount(1, $this->getAnnotRefs($pdf));
+
+        $this->assertStringContainsString('/' . $inner . ' Do', $pdf->getXObjectTemplate($inner, 10, 60));
+        $this->assertCount(2, $this->getAnnotRefs($pdf));
+        $this->assertNotContains($inner, $this->getTemplate($pdf, $outer)['xobject']);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testPlacingTheCurrentTemplateClosesIt(): void
+    {
+        $pdf = $this->newDocument();
+        $pheight = $pdf->page->getPage()['pheight'];
+        $outer = $pdf->newXObjectTemplate(60, 40);
+        $inner = $pdf->newXObjectTemplate(20, 10);
+        $pdf->setLink(0, 0, 5, 5, 'https://example.com/inner');
+
+        $this->assertStringContainsString('/' . $inner . ' Do', $pdf->getXObjectTemplate($inner, 5, 5));
+        $this->assertContains($inner, $this->getTemplate($pdf, $outer)['xobject']);
+        $this->assertCount(1, $this->getTemplate($pdf, $outer)['annotations']);
+        $this->assertSame([], $this->getAnnotRefs($pdf));
+
+        $this->assertStringContainsString('/' . $outer . ' Do', $pdf->getXObjectTemplate($outer, 10, 10));
+        $this->assertCount(1, $this->getAnnotRefs($pdf));
+        $this->assertEqualsWithDelta($pheight, $pdf->page->getPage()['pheight'], 0.0001);
+        $this->assertNotSame('', $pdf->getXObjectTemplate($outer, 10, 60));
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testPlacementAlignmentIgnoresTheCellMargins(): void
     {
         $pdf = $this->newDocument();
@@ -265,6 +347,57 @@ class XObjectTemplateTest extends TestUtil
         $refs = $this->getAnnotRefs($pdf);
         $this->assertCount(1, $refs);
         $this->assertEqualsWithDelta([30.0, 35.0, 0.0, 0.0], $this->getAnnotationRect($pdf, $refs[0] ?? 0), 0.0001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testExitRestoresTheEnclosingTemplateAndThePageHeight(): void
+    {
+        $pdf = $this->newDocument();
+        $page = $pdf->page->getPage();
+        /** @var float $pageh */
+        $pageh = $this->getObjectProperty($pdf->graph, 'pageh');
+
+        $outer = $pdf->newXObjectTemplate(60, 40);
+        $inner = $pdf->newXObjectTemplate(20, 10);
+        $this->assertSame($inner, $this->getObjectProperty($pdf, 'xobjtid'));
+        $pdf->exitXObjectTemplate();
+        $this->assertSame($outer, $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertEqualsWithDelta(40.0, $pdf->page->getPage()['height'], 0.0001);
+        $pdf->exitXObjectTemplate();
+
+        $this->assertSame('', $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertSame($page['pheight'], $pdf->page->getPage()['pheight']);
+        $this->assertSame($pageh, $this->getObjectProperty($pdf->graph, 'pageh'));
+
+        $pdf->exitXObjectTemplate();
+        $this->assertSame('', $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertSame($page['pheight'], $pdf->page->getPage()['pheight']);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testFormFieldInATemplateKeepsTheTemplateOpen(): void
+    {
+        $pdf = $this->newDocument();
+        $page = $pdf->page->getPage();
+        $tid = $pdf->newXObjectTemplate(60, 40);
+
+        $this->assertSame(0, $pdf->addFFText('name', 1, 1, 30, 6));
+        $this->assertSame(0, $pdf->addFFButton('send', 1, 10, 30, 6, 'Send', 'https://example.com'));
+
+        $this->assertSame($tid, $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertEqualsWithDelta(40.0, $pdf->page->getPage()['height'], 0.0001);
+        $this->assertCount(2, $this->getTemplate($pdf, $tid)['annotations']);
+        $pdf->exitXObjectTemplate();
+        $this->assertSame('', $this->getObjectProperty($pdf, 'xobjtid'));
+        $this->assertSame($page['pheight'], $pdf->page->getPage()['pheight']);
+
+        $pdf->getXObjectTemplate($tid, 20, 30);
+        $this->assertCount(2, $this->getAnnotRefs($pdf));
+        $this->assertObjectsResolved($pdf->getOutPDFString());
     }
 
     /**
@@ -408,6 +541,33 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testEmptyTemplateInsideATemplateIsWritten(): void
+    {
+        $pdf = $this->newDocument(false);
+        $inner = $pdf->newXObjectTemplate(50, 50);
+        $pdf->exitXObjectTemplate();
+        $outer = $pdf->newXObjectTemplate(100, 100);
+        $pdf->addXObjectContent($outer, $pdf->getXObjectTemplate($inner, 0, 0));
+        $pdf->exitXObjectTemplate();
+        $pdf->page->addContent($pdf->getXObjectTemplate($outer, 10, 10));
+
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertStringContainsString('/Subtype /Form', $this->getObjectText(
+            $raw,
+            $this->getTemplateObjectNumber($inner),
+        ));
+        $this->assertStringContainsString('/' . $inner . ' Do', $this->getObjectText(
+            $raw,
+            $this->getTemplateObjectNumber($outer),
+        ));
+        $this->assertObjectsResolved($raw);
+        $this->assertOnlyObjectZeroIsFree($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testImportedPageIsWrittenOnceNextToAnEmptyTemplate(): void
     {
         $pdf = $this->newDocument(false);
@@ -440,6 +600,42 @@ class XObjectTemplateTest extends TestUtil
 
         $this->assertMatchesRegularExpression('/\/AP << \/N [0-9]+ 0 R/', $raw);
         $this->assertObjectsResolved($raw);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testTemplateInsideATemplateIsPaintedAndKeepsThePageGeometry(): void
+    {
+        $pdf = $this->newDocument();
+        $page = $pdf->page->getPage();
+        /** @var float $pageh */
+        $pageh = $this->getObjectProperty($pdf->graph, 'pageh');
+        $inner = $pdf->newXObjectTemplate(100, 100);
+        $pdf->addXObjectContent($inner, $pdf->getTextCell('A simple test', 0, 0, 100, 10));
+        $pdf->exitXObjectTemplate();
+
+        $outer = $pdf->newXObjectTemplate(200, 200);
+        $pdf->addXObjectContent($outer, $pdf->getXObjectTemplate($inner, 0, 0));
+        $this->assertSame($outer, $this->getObjectProperty($pdf, 'xobjtid'));
+        $pdf->exitXObjectTemplate();
+        $this->assertSame($page['pheight'], $pdf->page->getPage()['pheight']);
+        $this->assertSame($pageh, $this->getObjectProperty($pdf->graph, 'pageh'));
+        $pdf->page->addContent($pdf->getXObjectTemplate($outer, 10, 10));
+
+        $raw = $pdf->getOutPDFString();
+
+        $this->assertContains($inner, $this->getTemplate($pdf, $outer)['xobject']);
+        $obj = $this->getObjectText($raw, $this->getTemplateObjectNumber($outer));
+        $this->assertStringContainsString('/Resources ' . $pdf->page->getResourceDictObjID() . ' 0 R', $obj);
+        $this->assertStringContainsString('/' . $inner . ' Do', $obj);
+        $resdic = $this->getObjectText($raw, $pdf->page->getResourceDictObjID());
+        $this->assertStringContainsString(
+            '/' . $inner . ' ' . $this->getTemplateObjectNumber($inner) . ' 0 R',
+            $resdic,
+        );
+        $this->assertObjectsResolved($raw);
+        $this->assertOnlyObjectZeroIsFree($raw);
     }
 
     /**
