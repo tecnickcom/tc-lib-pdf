@@ -132,5 +132,45 @@ foreach ($instances as [$alpha, $x, $y, $size]) {
 
 $pdf->page->addContent($pdf->graph->getAlpha(1.0));
 
+// A template can paint other templates: the frame template paints the star template twice.
+$setFont($pdf, 'helvetica', '', 10);
+$pdf->page->addContent($pdf->getTextCell(
+    'A frame template painting the star template twice, placed at its own size and at 100 mm width.'
+    . ' Expected: two stars in each frame; the next line stays on this page at 275 mm.',
+    15.0,
+    208.0,
+    180.0,
+    0.0,
+    drawcell: false,
+    valign: \Com\Tecnick\Pdf\TextVAlign::Top,
+    halign: \Com\Tecnick\Pdf\TextHAlign::Left,
+));
+
+$frameWidth = 70.0;
+$frameHeight = 35.0;
+$frameId = $pdf->newXObjectTemplate($frameWidth, $frameHeight);
+$frameContent = $pdf->graph->getBasicRect(0.5, 0.5, $frameWidth - 1.0, $frameHeight - 1.0, 'D', [
+    'lineWidth' => 1.0,
+    'lineColor' => 'rgb(0,0,255)',
+]);
+$frameContent .= $pdf->getXObjectTemplate($templateId, 2.5, 2.5, 30.0, 30.0);
+$frameContent .= $pdf->getXObjectTemplate($templateId, 37.5, 2.5, 30.0, 30.0);
+$pdf->addXObjectContent($frameId, $frameContent);
+$pdf->exitXObjectTemplate();
+
+$pdf->page->addContent($pdf->getXObjectTemplate($frameId, 15.0, 220.0));
+$pdf->page->addContent($pdf->getXObjectTemplate($frameId, 95.0, 220.0, 100.0));
+
+$pdf->page->addContent($pdf->getTextCell(
+    'This line is drawn at 275 mm on page 1.',
+    15.0,
+    275.0,
+    180.0,
+    0.0,
+    drawcell: false,
+    valign: \Com\Tecnick\Pdf\TextVAlign::Top,
+    halign: \Com\Tecnick\Pdf\TextHAlign::Left,
+));
+
 $rawpdf = $pdf->getOutPDFString();
 $pdf->renderPDF(rawpdf: $rawpdf);
