@@ -467,6 +467,19 @@ trait Estimate
     }
 
     /**
+     * Adds a destination set by a template placement inside an HTML cell to the
+     * destinations moved by the layout shifts of the cell.
+     */
+    protected function logPlacedDestination(string $ename): void
+    {
+        if ($this->htmlCellDepth === 0) {
+            return;
+        }
+
+        $this->htmlDestLog[] = $ename;
+    }
+
+    /**
      * Measure the actual rendered height consumed by an HTML cell fragment.
      *
      * Follows the getHTMLCell() rendering flow and discards the output, so

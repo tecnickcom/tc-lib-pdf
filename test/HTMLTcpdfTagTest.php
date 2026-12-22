@@ -384,4 +384,29 @@ class HTMLTcpdfTagTest extends TestUtil
         $annotation = $this->getObjectProperty($obj, 'annotation');
         $this->assertCount(2, $annotation);
     }
+
+    /** @throws \Throwable */
+    public function testObjectInAnAlignedCellMovesItsLinkAndDestination(): void
+    {
+        $obj = $this->getObject();
+        $box = $obj->serializeHTMLTcpdfTag('box', [20, 10, 'inline', 'bottom', '', 'link']);
+        $obj->addHTMLCell(
+            '<table border="1"><tr><td height="40mm" style="vertical-align:bottom">'
+            . '<tcpdf data="'
+            . $box
+            . '" /></td></tr></table>',
+            10,
+            10,
+            180,
+        );
+
+        /** @var array<int, array{y: float}> $annotation */
+        $annotation = $this->getObjectProperty($obj, 'annotation');
+        $this->assertCount(1, $annotation);
+        $linky = \reset($annotation)['y'] ?? 0.0;
+        $this->assertGreaterThan(30.0, $linky);
+        /** @var array<string, array{y: float}> $dests */
+        $dests = $this->getObjectProperty($obj, 'dests');
+        $this->assertEqualsWithDelta($linky, $dests['boxtop']['y'] ?? 0.0, 0.0001);
+    }
 }

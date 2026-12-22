@@ -1016,6 +1016,14 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     abstract protected function isDiscardedOutput(): bool;
 
     /**
+     * Records the name of a named destination set by a template placement, so that
+     * the layout shifts of the enclosing content move it.
+     *
+     * @param string $ename Destination name, encoded as a PDF name.
+     */
+    abstract protected function logPlacedDestination(string $ename): void;
+
+    /**
      * Moves down by the given offset the annotations stored in the open XObject
      * template, from index $from to index $to (excluded), and the named
      * destinations stored in it.
@@ -1582,6 +1590,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 $tplx + ($scalex * $dest['x']),
                 $tply + ($scaley * $dest['y']),
             );
+            $this->logPlacedDestination($name);
         }
 
         return $out;
