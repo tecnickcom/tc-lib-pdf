@@ -362,4 +362,26 @@ class HTMLTcpdfTagTest extends TestUtil
         $this->assertStringContainsString(' Do', $second);
         $this->assertStringContainsString('(last) Tj', $second);
     }
+
+    /** @throws \Throwable */
+    public function testObjectInARepeatedHeaderAddsOneLinkPerDrawnHeader(): void
+    {
+        $obj = $this->getObject();
+        $box = $obj->serializeHTMLTcpdfTag('box', [20, 10, 'inline', 'bottom', '', 'link']);
+        $rows = \str_repeat('<tr><td>body row</td></tr>', 70);
+        $obj->addHTMLCell(
+            '<table border="1"><thead><tr><td><tcpdf data="' . $box . '" /></td></tr></thead>' . $rows . '</table>',
+            10,
+            10,
+            180,
+        );
+
+        $pages = $obj->page->getPages();
+        $this->assertCount(2, $pages);
+        $this->assertCount(1, $pages[0]['annotrefs'] ?? []);
+        $this->assertCount(1, $pages[1]['annotrefs'] ?? []);
+        /** @var array<int, mixed> $annotation */
+        $annotation = $this->getObjectProperty($obj, 'annotation');
+        $this->assertCount(2, $annotation);
+    }
 }

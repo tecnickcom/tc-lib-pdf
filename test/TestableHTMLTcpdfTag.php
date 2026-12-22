@@ -18,7 +18,9 @@ namespace Test;
 /**
  * Implements the TCPDF tag hooks for the tests.
  *
- * The 'box' method draws a filled rectangle object: params [width, height, display, valign, halign].
+ * The 'box' method draws a filled rectangle object: params [width, height, display, valign, halign, 'link'];
+ * with 'link' the object holds a link annotation over the whole box and the named destination 'boxtop'
+ * at its top-left corner.
  * The 'fail' method throws from the object hook.
  * The 'mark' method is a call that returns a PDF comment with its first param.
  *
@@ -46,7 +48,10 @@ class TestableHTMLTcpdfTag extends TestableHTML
      * @return ?THTMLTcpdfObject
      *
      * @throws \Com\Tecnick\Pdf\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
      * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\File\Exception
+     * @throws \Com\Tecnick\Pdf\Image\Exception
      */
     protected function getHTMLTcpdfTagObject(string $method, array $params): ?array
     {
@@ -65,6 +70,11 @@ class TestableHTMLTcpdfTag extends TestableHTML
         $this->addXObjectContent($tid, $this->graph->getBasicRect(0, 0, $width, $height, 'F', [
             'fillColor' => 'red',
         ]));
+        if (($params[5] ?? '') === 'link') {
+            $this->setLink(0, 0, $width, $height, 'https://example.com/box');
+            $this->setNamedDestination('boxtop', -1, 0, 0);
+        }
+
         $this->exitXObjectTemplate();
 
         return [

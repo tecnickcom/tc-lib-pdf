@@ -459,6 +459,14 @@ trait Estimate
     }
 
     /**
+     * Returns true while an HTML render pass discards its output.
+     */
+    protected function isDiscardedOutput(): bool
+    {
+        return $this->htmlDiscardDepth > 0;
+    }
+
+    /**
      * Measure the actual rendered height consumed by an HTML cell fragment.
      *
      * Follows the getHTMLCell() rendering flow and discards the output, so

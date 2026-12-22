@@ -1010,6 +1010,12 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     }
 
     /**
+     * Returns true while the drawn output is discarded (measuring passes):
+     * no annotation is created, and placed templates set no named destination.
+     */
+    abstract protected function isDiscardedOutput(): bool;
+
+    /**
      * Add an annotation and returns the object id.
      *
      * @param float      $posx   Abscissa of upper-left corner.
@@ -1040,7 +1046,7 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
         $subtype = \strtolower($raw);
         $opt = $this->setAnnotationSubtype($opt, self::ANNOT_SUBTYPES[$subtype] ?? $raw);
 
-        if ($this->isBlockedAnnotSubtype($subtype)) {
+        if ($this->isBlockedAnnotSubtype($subtype) || $this->isDiscardedOutput()) {
             return 0;
         }
 
@@ -1488,6 +1494,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
 
         if ($this->xobjtid !== '') {
             $this->addXObjectXObjectID($this->xobjtid, $xobjId);
+        }
+
+        if ($this->isDiscardedOutput()) {
+            return $out;
         }
 
         foreach ($xobj['annotations'] as $annot) {

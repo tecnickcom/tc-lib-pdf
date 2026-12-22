@@ -1263,6 +1263,33 @@ class HTMLTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testFormFieldInARepeatedTableHeadIsAddedOncePerDrawnHead(): void
+    {
+        $obj = new \Com\Tecnick\Pdf\Tcpdf(unit: 'mm', isunicode: true, subsetfont: false, compress: false);
+        $this->initFontAndPage($obj);
+
+        $rows = \str_repeat('<tr><td>meadow row</td></tr>', 70);
+        $obj->addHTMLCell(
+            '<table border="1"><thead><tr><td><input type="text" name="heading" value="crest" /></td></tr></thead>'
+            . $rows
+            . '</table>',
+            10,
+            10,
+            180,
+        );
+
+        $pages = $obj->page->getPages();
+        $this->assertCount(2, $pages);
+        $this->assertCount(1, $pages[0]['annotrefs'] ?? []);
+        $this->assertCount(1, $pages[1]['annotrefs'] ?? []);
+        /** @var array<int, mixed> $annotation */
+        $annotation = $this->getObjectProperty($obj, 'annotation');
+        $this->assertCount(2, $annotation);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testGetHTMLDOMResolvesFontRelativeFontSizeUnitsAgainstTheParentFontSize(): void
     {
         $obj = $this->getInternalTestObject();
