@@ -552,6 +552,7 @@ use Com\Tecnick\Unicode\Convert as ObjUniConvert;
  *         'pheight': float,
  *         'gheight': float,
  *         'doctpl'?: bool,
+ *         'dests'?: array<string, array{'x': float, 'y': float}>,
  *     }
  *
  * @phpstan-type TPatternObject array{

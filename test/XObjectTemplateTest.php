@@ -801,4 +801,70 @@ class XObjectTemplateTest extends TestUtil
         $this->assertLessThan($textpos, $fontpos);
         $this->assertStringNotContainsString($courier['out'], $obj);
     }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testHtmlIdInATemplateSetsTheDestinationAtEachPlacement(): void
+    {
+        $pdf = $this->newDocument();
+        $tid = $pdf->newXObjectTemplate(60, 40);
+        $pdf->addHTMLCell('<p>Opening line</p><p id="spot">Landing line</p>', 0, 0, 60);
+        $this->assertSame('#fixed', $pdf->setNamedDestination('fixed', 0, 5, 6));
+        $pdf->setNamedDestination('below', -1, 5, 50);
+        $pdf->exitXObjectTemplate();
+
+        /** @var array<string, array{p: int, x: float, y: float}> $dests */
+        $dests = $this->getObjectProperty($pdf, 'dests');
+        $this->assertSame(['fixed'], \array_keys($dests));
+        $spot = $this->getTemplate($pdf, $tid)['dests']['spot'] ?? null;
+        $this->assertNotNull($spot);
+        $this->assertGreaterThan(0.0, $spot['y']);
+
+        $pdf->getXObjectTemplate($tid, 10, 10);
+        $pdf->addPage();
+        $pdf->getXObjectTemplate($tid, 20, 100, 120, 80);
+
+        /** @var array<string, array{p: int, x: float, y: float}> $dests */
+        $dests = $this->getObjectProperty($pdf, 'dests');
+        $this->assertArrayNotHasKey('below', $dests);
+        $placed = $dests['spot'] ?? null;
+        $this->assertNotNull($placed);
+        $this->assertSame(1, $placed['p']);
+        $this->assertEqualsWithDelta(
+            [20.0 + (2.0 * $spot['x']), 100.0 + (2.0 * $spot['y'])],
+            [$placed['x'], $placed['y']],
+            0.0001,
+        );
+        $this->assertObjectsResolved($pdf->getOutPDFString());
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testNestedPlacementStoresTheDestinationsInTheEnclosingTemplate(): void
+    {
+        $pdf = $this->newDocument();
+        $inner = $pdf->newXObjectTemplate(20, 10);
+        $pdf->setNamedDestination('mark', -1, 2, 3);
+        $pdf->setNamedDestination('2026', -1, 4, 5);
+        $pdf->exitXObjectTemplate();
+        $outer = $pdf->newXObjectTemplate(60, 40);
+        $pdf->addXObjectContent($outer, $pdf->getXObjectTemplate($inner, 5, 5));
+        $pdf->exitXObjectTemplate();
+
+        $this->assertSame([], $this->getObjectProperty($pdf, 'dests'));
+        $this->assertEqualsWithDelta(
+            ['x' => 7.0, 'y' => 8.0],
+            $this->getTemplate($pdf, $outer)['dests']['mark'] ?? [],
+            0.0001,
+        );
+
+        $pdf->getXObjectTemplate($outer, 10, 20);
+
+        /** @var array<string, array{p: int, x: float, y: float}> $dests */
+        $dests = $this->getObjectProperty($pdf, 'dests');
+        $this->assertEqualsWithDelta(['p' => 0, 'x' => 17.0, 'y' => 28.0], $dests['mark'] ?? [], 0.0001);
+        $this->assertEqualsWithDelta(['p' => 0, 'x' => 19.0, 'y' => 30.0], $dests['2026'] ?? [], 0.0001);
+    }
 }

@@ -1167,7 +1167,10 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * Add a named destination.
      *
      * @param string $name Named destination (must be unique).
-     * @param int    $page Page number.
+     * @param int    $page Page number (default: current page). With the current page
+     *                     and an open XObject template, the position is in template
+     *                     coordinates and the destination is set at each placement
+     *                     of the template.
      * @param float  $posx Abscissa of upper-left corner.
      * @param float  $posy Ordinate of upper-left corner.
      *
@@ -1176,12 +1179,37 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     public function setNamedDestination(string $name, int $page = -1, float $posx = 0, float $posy = 0): string
     {
         $ename = $this->encrypt->encodeNameObject($name);
+        $this->setEncodedNamedDestination($ename, $page, $posx, $posy);
+        return '#' . $ename;
+    }
+
+    /**
+     * Set a named destination from its encoded name.
+     *
+     * With a negative page and an open XObject template, the destination is
+     * stored in the template, in template coordinates, and set at each placement
+     * of the template (see getXObjectTemplate).
+     *
+     * @param string $ename Destination name, encoded as a PDF name.
+     * @param int    $page  Page number, or a negative value for the current page.
+     * @param float  $posx  Abscissa.
+     * @param float  $posy  Ordinate.
+     */
+    protected function setEncodedNamedDestination(string $ename, int $page, float $posx, float $posy): void
+    {
+        if ($page < 0 && $this->xobjtid !== '' && isset($this->xobjects[$this->xobjtid])) {
+            $this->xobjects[$this->xobjtid]['dests'][$ename] = [
+                'x' => $posx,
+                'y' => $posy,
+            ];
+            return;
+        }
+
         $this->dests[$ename] = [
             'p' => $page < 0 ? $this->page->getPageID() : $page,
             'x' => $posx,
             'y' => $posy,
         ];
-        return '#' . $ename;
     }
 
     /**
@@ -1375,11 +1403,12 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
     /**
      * Returns the PDF code to render the specified XObject template.
      *
-     * The annotations of the template are set at each placement, on the current
-     * page: annotations are clipped to the template box, and those outside the box
-     * are skipped.
+     * The annotations and the named destinations of the template are set at each
+     * placement, on the current page: annotations are clipped to the template box,
+     * and those outside the box are skipped, as are destinations outside the box.
+     * A destination placed more than once points to its last placement.
      * When a template is open, the placement is added to it: the template is
-     * listed in its resources and the annotations are stored in it.
+     * listed in its resources and the annotations and destinations are stored in it.
      * Placing the current template, or a template that encloses it, first closes
      * the open templates up to that one (see exitXObjectTemplate).
      *
@@ -1486,6 +1515,22 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
                 $annot['opt'],
             );
             $this->page->addAnnotRef($aoid);
+        }
+
+        foreach ($xobj['dests'] ?? [] as $ename => $dest) {
+            if ($dest['x'] < 0.0 || $dest['y'] < 0.0 || $dest['x'] > $xobjWidth || $dest['y'] > $xobjHeight) {
+                continue;
+            }
+
+            // Numeric names are integer keys.
+            // @mago-expect analysis:redundant-cast
+            $name = (string) $ename;
+            $this->setEncodedNamedDestination(
+                $name,
+                -1,
+                $tplx + ($scalex * $dest['x']),
+                $tply + ($scaley * $dest['y']),
+            );
         }
 
         return $out;
