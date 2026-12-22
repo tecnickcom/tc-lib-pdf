@@ -1350,12 +1350,12 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
      * See: newXObjectTemplate.
      *
      * @param string      $tid         The XObject Template object as returned by the newXObjectTemplate method.
-     * @param float       $posx        Abscissa of upper-left corner.
-     * @param float       $posy        Ordinate of upper-left corner.
+     * @param float       $posx        Abscissa of the reference point (see $halign).
+     * @param float       $posy        Ordinate of the reference point (see $valign).
      * @param float       $width       Width.
      * @param float       $height      Height.
-     * @param string      $valign      Vertical alignment inside the specified box: T=top; C=center; B=bottom.
-     * @param string      $halign      Horizontal alignment inside the specified box: L=left; C=center; R=right.
+     * @param string      $valign      Template side at the reference point: T=top; C=center; B=bottom.
+     * @param string      $halign      Template side at the reference point: L=left; C=center; R=right.
      *
      * @return string The PDF code to render the specified XObject template.
      * @throws PdfException in case of error.
@@ -1393,8 +1393,16 @@ abstract class JavaScript extends \Com\Tecnick\Pdf\CSS
             $height = \min($xobjHeight, $regionHeight);
         }
 
-        $tplx = $this->cellHPos($posx, $width, $halign, $this->defcell);
-        $tply = $this->cellVPos($posy, $height, $valign, $this->defcell);
+        $tplx = match ($halign) {
+            'C' => $posx - ($width / 2),
+            'R' => $posx - $width,
+            default => $posx,
+        };
+        $tply = match ($valign) {
+            'C' => $posy - ($height / 2),
+            'B' => $posy - $height,
+            default => $posy,
+        };
 
         $this->bbox = $this->getNextBBoxList($this->bbox, [
             'x' => $tplx,

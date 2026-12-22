@@ -221,6 +221,37 @@ class XObjectTemplateTest extends TestUtil
     /**
      * @throws \Throwable
      */
+    public function testPlacementAlignmentIgnoresTheCellMargins(): void
+    {
+        $pdf = $this->newDocument();
+        $pdf->setDefaultCellMargin(5, 5, 5, 5);
+        $tid = $pdf->newXObjectTemplate(40, 20);
+        $pdf->setLink(0, 0, 40, 20, 'https://example.com/box');
+        $pdf->exitXObjectTemplate();
+        $expected = [
+            'TL' => [50.0, 60.0],
+            'CC' => [30.0, 50.0],
+            'BR' => [10.0, 40.0],
+        ];
+        foreach ($expected as $align => $corner) {
+            $pdf->getXObjectTemplate($tid, 50, 60, 40, 20, $align[0], $align[1]);
+            $refs = $this->getAnnotRefs($pdf);
+            $rect = $this->getAnnotationRect($pdf, (int) \end($refs));
+            $this->assertEqualsWithDelta([$corner[0], $corner[1], 40.0, 20.0], $rect, 0.0001, $align);
+        }
+
+        $out = $pdf->getXObjectTemplate($tid, 50, 60, 40, 20);
+        $ctm = [];
+        $this->assertSame(1, \preg_match('/1\.0+ 0\.0+ 0\.0+ 1\.0+ ([0-9.]+) ([0-9.]+) cm/', $out, $ctm));
+        $ptmm = 72.0 / 25.4;
+        $this->assertEqualsWithDelta(50.0 * $ptmm, (float) ($ctm[1] ?? 0), 0.01);
+        $pageh = $pdf->page->getPage()['height'];
+        $this->assertEqualsWithDelta(($pageh - 80.0) * $ptmm, (float) ($ctm[2] ?? 0), 0.01);
+    }
+
+    /**
+     * @throws \Throwable
+     */
     public function testZeroSizeAnnotationInsideTheTemplateIsPlaced(): void
     {
         $pdf = $this->newDocument();
