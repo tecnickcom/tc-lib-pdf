@@ -971,9 +971,10 @@ class XObjectTemplateTest extends TestUtil
             $raw,
             $parent,
         ));
-        $this->assertStringContainsString('/V /Yes', $parent[1] ?? '');
+        $pdict = $parent[1] ?? '';
+        $this->assertStringContainsString('/V /Yes', $pdict);
         $amber = "(\xFE\xFF\0a\0m\0b\0e\0r)";
-        $this->assertStringContainsString('/Opt [' . $amber . $amber . ']', $parent[1]);
+        $this->assertStringContainsString('/Opt [' . $amber . $amber . ']', $pdict);
         foreach ([$first, $second] as $kid) {
             $kidobj = $this->getObjectText($raw, $kid);
             $this->assertStringContainsString('/AS /Yes', $kidobj);
@@ -1086,11 +1087,12 @@ class XObjectTemplateTest extends TestUtil
 
         $parent = [];
         $this->assertSame(1, \preg_match('/<< \/FT \/Btn \/T \(mood\) \/Kids \[[^\]]*\]([^\n]*)>>/', $raw, $parent));
-        $this->assertStringContainsString('/V /1', $parent[1] ?? '');
+        $pdict = $parent[1] ?? '';
+        $this->assertStringContainsString('/V /1', $pdict);
         $calm = "(\xFE\xFF\0c\0a\0l\0m)";
         $brisk = "(\xFE\xFF\0b\0r\0i\0s\0k)";
         $freshopt = "(\xFE\xFF\0f\0r\0e\0s\0h)";
-        $this->assertStringContainsString('/Opt [' . $calm . $brisk . $brisk . $freshopt . ']', $parent[1]);
+        $this->assertStringContainsString('/Opt [' . $calm . $brisk . $brisk . $freshopt . ']', $pdict);
         $expected = [
             ['/AS /Off', '/N << /0 '],
             ['/AS /1',   '/N << /1 '],
