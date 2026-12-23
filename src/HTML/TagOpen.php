@@ -1427,7 +1427,7 @@ trait TagOpen
         }
 
         // Compute actual table width from column widths, cellspacing gutters and frame.
-        $contentWidth = ($cellspacingh * ($cols + 1)) + (float) \array_sum($colwidths) + $frame['L'] + $frame['R'];
+        $contentWidth = ($cellspacingh * ($cols + 1)) + \array_sum($colwidths) + $frame['L'] + $frame['R'];
         if ($isPercentWidth) {
             // Percentage widths are already resolved against the available box;
             // keep the computed content width to avoid collapsing to tiny values.

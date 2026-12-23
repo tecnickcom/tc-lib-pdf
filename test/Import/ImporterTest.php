@@ -145,8 +145,8 @@ class ImporterTest extends TestCase
         $xrefStart = strlen($pdf);
         $size = count($objects) + 1;
         $pdf .= "xref\n0 {$size}\n0000000000 65535 f \n";
-        foreach (array_keys($objects) as $num) {
-            $pdf .= sprintf("%010d 00000 n \n", $offsets[$num]);
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
 
         return $pdf . "trailer\n<< /Size {$size} /Root 1 0 R >>\nstartxref\n{$xrefStart}\n%%EOF";
@@ -181,8 +181,8 @@ class ImporterTest extends TestCase
         $xrefStart = strlen($pdf);
         $size = count($objects) + 1;
         $pdf .= "xref\n0 {$size}\n0000000000 65535 f \n";
-        foreach (array_keys($objects) as $num) {
-            $pdf .= sprintf("%010d 00000 n \n", $offsets[$num]);
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
 
         return $pdf . "trailer\n<< /Size {$size} /Root 1 0 R >>\nstartxref\n{$xrefStart}\n%%EOF";
@@ -227,8 +227,8 @@ class ImporterTest extends TestCase
         $xrefStart = strlen($pdf);
         $size = count($objects) + 1;
         $pdf .= "xref\n0 {$size}\n0000000000 65535 f \n";
-        foreach (array_keys($objects) as $num) {
-            $pdf .= sprintf("%010d 00000 n \n", $offsets[$num]);
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
 
         return $pdf . "trailer\n<< /Size {$size} /Root 1 0 R >>\nstartxref\n{$xrefStart}\n%%EOF";

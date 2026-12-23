@@ -35,18 +35,18 @@
     "ext-pcre": "*",
     "ext-xml": "*",
     "ext-zlib": "*",
-    "tecnickcom/tc-lib-barcode": "~2.18.0",
-    "tecnickcom/tc-lib-color": "~3.3.0",
-    "tecnickcom/tc-lib-pdf-image": "~3.17.0",
-    "tecnickcom/tc-lib-pdf-font": "~4.15.0",
-    "tecnickcom/tc-lib-file": "~3.10.0",
-    "tecnickcom/tc-lib-pdf-encrypt": "~2.13.0",
-    "tecnickcom/tc-lib-pdf-sign": "~2.1.0",
-    "tecnickcom/tc-lib-unicode-data": "~3.2.0",
-    "tecnickcom/tc-lib-unicode": "~3.5.0",
-    "tecnickcom/tc-lib-pdf-page": "~4.21.0",
-    "tecnickcom/tc-lib-pdf-graph": "~2.21.0",
-    "tecnickcom/tc-lib-pdf-parser": "~3.17.0"
+    "tecnickcom/tc-lib-barcode": "~2.18.1",
+    "tecnickcom/tc-lib-color": "~3.3.1",
+    "tecnickcom/tc-lib-pdf-image": "~3.17.1",
+    "tecnickcom/tc-lib-pdf-font": "~4.15.1",
+    "tecnickcom/tc-lib-file": "~3.10.2",
+    "tecnickcom/tc-lib-pdf-encrypt": "~2.13.1",
+    "tecnickcom/tc-lib-pdf-sign": "~2.1.1",
+    "tecnickcom/tc-lib-unicode-data": "~3.2.1",
+    "tecnickcom/tc-lib-unicode": "~3.5.1",
+    "tecnickcom/tc-lib-pdf-page": "~4.21.1",
+    "tecnickcom/tc-lib-pdf-graph": "~2.21.1",
+    "tecnickcom/tc-lib-pdf-parser": "~3.18.1"
   },
   "suggest": {
     "ext-curl": "Required to contact a Timestamp Authority (RFC 3161) when timestamping signatures",
@@ -56,9 +56,9 @@
   "prefer-stable": true,
   "require-dev": {
     "ext-gd": "*",
-    "carthage-software/mago": "1.68.0",
+    "carthage-software/mago": "1.69.0",
     "pdepend/pdepend": "~3.1.0",
-    "phpunit/phpunit": "~12.5.50 || ~13.5.4"
+    "phpunit/phpunit": "~12.5.50 || ~13.5.5"
   },
   "autoload": {
     "psr-4": {

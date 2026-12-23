@@ -14,16 +14,25 @@ Security fixes are applied only to the **latest stable release** on the `main` b
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-1. **Email** the maintainer at **[info@tecnick.com](mailto:info@tecnick.com)** with the subject line:  
-   `[SECURITY] tc-lib-pdf - <brief description>`
+1. Report it privately through one of these channels:
+   - **GitHub Security (preferred)**: [open a private vulnerability report](https://github.com/tecnickcom/tc-lib-pdf/security/advisories/new).
+   - **Email**: write to the maintainer at **[info@tecnick.com](mailto:info@tecnick.com)** with the subject line:  
+     `[SECURITY] tc-lib-pdf - <brief description>`
 2. Include the details listed under [What to Include](#what-to-include).
 3. An acknowledgement follows, then a fix or mitigation.
 
-If you receive no response, reply to the same email thread.
+If you receive no response, reply in the same GitHub report or email thread.
 
 ---
 
 ## What to Include
+
+> [!IMPORTANT]
+> Please describe the problem, not the solution.
+>
+> Patches, diffs, and proposed code included in vulnerability reports cannot be used: unsolicited code cannot be merged without a signed CLA, and reading it prevents the change from being implemented independently.
+>
+> Pull requests are restricted to project collaborators and require a signed CLA, so please keep reports focused on the behaviour you observed.
 
 - **Description**: summary of the vulnerability and its impact.
 - **Affected component**: the class, method, or feature involved.
@@ -31,7 +40,6 @@ If you receive no response, reply to the same email thread.
 - **Expected vs. actual behaviour**.
 - **Environment**: PHP version, OS, library version (output of `composer show tecnickcom/tc-lib-pdf`).
 - **CVE / CWE reference** (optional).
-- **Suggested fix** (optional): a patch or proposed mitigation.
 
 ---
 
@@ -52,6 +60,7 @@ If you receive no response, reply to the same email thread.
 
 | Channel | Details |
 |---------|---------|
+| Security report (preferred) | <https://github.com/tecnickcom/tc-lib-pdf/security/advisories/new> |
 | Security email | [info@tecnick.com](mailto:info@tecnick.com) |
 | Project website | <https://tcpdf.org> |
 | GitHub repository | <https://github.com/tecnickcom/tc-lib-pdf> |
