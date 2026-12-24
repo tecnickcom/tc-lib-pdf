@@ -92,6 +92,7 @@ namespace Com\Tecnick\Pdf;
  *     lastseg?: int,
  *     lastbottom?: float,
  *     minheight?: float,
+ *     continued?: bool,
  *     bordext?: THTMLEdgeWidths,
  *     range?: THTMLCaptureRange
  * }
@@ -183,6 +184,7 @@ namespace Com\Tecnick\Pdf;
  *     frag?: bool,
  *     segindex?: int,
  *     segbuffers?: array<int, string>,
+ *     continued?: bool,
  *     bordext?: THTMLEdgeWidths,
  *     mark?: THTMLCaptureMark
  * }

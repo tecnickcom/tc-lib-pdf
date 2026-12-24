@@ -781,6 +781,7 @@ trait TagClose
                 'bstyles' => $cellctx['bstyles'],
                 'fillstyle' => $cellctx['fillstyle'],
                 'buffer' => $cellctx['buffer'],
+                'continued' => $cellctx['continued'] ?? false,
             ];
             if (isset($cellctx['radius'])) {
                 $table['rowspans'][\array_key_last($table['rowspans'])]['radius'] = $cellctx['radius'];
@@ -827,6 +828,8 @@ trait TagClose
             }
             $first = $table['frag']['segments'][0] ?? null;
             if ($first !== null) {
+                $lastrx = $table['frag']['segments'][$segindex]['rx'] ?? $first['rx'];
+                $hrc['cellctx']['regionoffset'] = ($hrc['cellctx']['regionoffset'] ?? 0.0) + $first['rx'] - $lastrx;
                 $this->setCurrentPage($first['pid']);
                 $this->page->selectRegion($first['region']);
             }
@@ -841,6 +844,7 @@ trait TagClose
                 'bstyles' => $cellctx['bstyles'],
                 'fillstyle' => $cellctx['fillstyle'],
                 'buffer' => $cellctx['buffer'],
+                'continued' => $cellctx['continued'] ?? false,
             ];
             if (isset($cellctx['radius'])) {
                 $table['cells'][\array_key_last($table['cells'])]['radius'] = $cellctx['radius'];
@@ -1019,7 +1023,15 @@ trait TagClose
         $out = '';
         if ($table['cells'] !== []) {
             foreach ($table['cells'] as $cell) {
-                $radii = $this->getHTMLSlicedRadii($cell['radius'] ?? null, $cell['cellw'], $rowheight, false, false);
+                $continued = $cell['continued'] ?? false;
+                $radii = $this->getHTMLSlicedRadii(
+                    $cell['radius'] ?? null,
+                    $cell['cellw'],
+                    $rowheight,
+                    $continued,
+                    false,
+                );
+                $bstyles = $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, false);
                 $out .= $this->renderHTMLTableCell(
                     $cell['cellx'],
                     $table['rowtop'],
@@ -1041,11 +1053,11 @@ trait TagClose
                         $table['rowtop'],
                         $cell['cellw'],
                         $rowheight,
-                        $cell['bstyles'],
+                        $bstyles,
                         $radii,
                         $cell['bordext'] ?? [],
                     ),
-                    $cell['bstyles'],
+                    $bstyles,
                 );
                 $table['borderbuf'] = $borderbuf;
             }

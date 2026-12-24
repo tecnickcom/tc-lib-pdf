@@ -406,7 +406,9 @@ trait Render
         if ($didpagebreak && $elm['value'] === 'tr') {
             $parent = $elm['parent'];
             $theadhtml = $this->getHTMLTableRowReplayHead($hrc, $key, $tabletheadmap);
-            if ($theadhtml !== '') {
+            if ($hrc['bcellctx'] !== []) {
+                $appendFragment($this->replayHTMLOpenTableHead($hrc, $theadhtml, $tpx, $tpy, $tpw, $tph, $parent));
+            } elseif ($theadhtml !== '') {
                 $appendFragment($this->replayHTMLTableHead($hrc, $theadhtml, $tpx, $tpy, $tpw, $tph, $parent));
             }
         }
@@ -474,14 +476,14 @@ trait Render
         $remaining = $this->getHTMLRemainingHeight($hrc, $tpy);
         // A row taller than an empty region is split over the pages:
         // it starts here unless too little room is left for its first
-        // lines, as kept together by the orphans property.
+        // lines, as kept together by the orphans property. A row with a
+        // page break requested by its content is split at the break.
+        $tallRow = false;
         $fragmentRow = false;
-        if (
-            !$this->isHTMLFragmentingCell($hrc)
-            && $requiredh > ($this->getHTMLTableRowRegionHeight($hrc, $theadhtml, $parent) + self::WIDTH_TOLERANCE)
-            && $this->canFragmentHTMLTableRow($hrc, $key)
-        ) {
-            $fragmentRow = true;
+        if (!$this->isHTMLFragmentingCell($hrc) && $this->canFragmentHTMLTableRow($hrc, $key)) {
+            $tallRow =
+                $requiredh > ($this->getHTMLTableRowRegionHeight($hrc, $theadhtml, $parent) + self::WIDTH_TOLERANCE);
+            $fragmentRow = $tallRow || $this->hasHTMLTableRowPageBreak($hrc, $key);
         }
 
         $willBreak = false;
@@ -489,8 +491,8 @@ trait Render
             $requiredh > 0.0
             && $requiredh > ($remaining + self::WIDTH_TOLERANCE)
             && $tpy > ($regiontop + self::WIDTH_TOLERANCE)
-            && !$this->isHTMLFragmentingCell($hrc)
-            && (!$fragmentRow || $remaining < \max(2.0 * $this->getHTMLLineAdvance($hrc, $key), $rowcells['firstpart']))
+            && !$this->isHTMLTableRowOpen($hrc)
+            && (!$tallRow || $remaining < \max(2.0 * $this->getHTMLLineAdvance($hrc, $key), $rowcells['firstpart']))
         ) {
             $willBreak = true;
         }

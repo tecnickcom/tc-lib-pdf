@@ -34,6 +34,9 @@ namespace Com\Tecnick\Pdf\HTML;
  * @phpstan-import-type THTMLRowSegment from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRenderContext from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLRadii from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLAttrib from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLTableCell from \Com\Tecnick\Pdf\HTML
+ * @phpstan-import-type THTMLTableCellContext from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type THTMLTableState from \Com\Tecnick\Pdf\HTML
  * @phpstan-import-type BorderStyle from \Com\Tecnick\Pdf\CSS
  */
@@ -141,6 +144,422 @@ trait PageFlow
     }
 
     /**
+     * Move to the next page region, or to the next page of the given side.
+     *
+     * @param string $mode 'left' or 'right' to continue on a page of that side,
+     *                     any other value for the next region.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws \Throwable
+     */
+    protected function breakHTMLPageToSide(string $mode): void
+    {
+        $pid = $this->pageBreak();
+        if ($mode !== 'left' && $mode !== 'right') {
+            return;
+        }
+
+        $leftmode = $this->rtl ^ ($pid % 2) === 0;
+        if ($mode === 'left' && $leftmode || $mode === 'right' && !$leftmode) {
+            $this->pageBreak();
+        }
+    }
+
+    /**
+     * Returns true when a row of the innermost open table is open with at least one
+     * cell, or when the current content is inside a table cell.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     */
+    protected function isHTMLTableRowOpen(array $hrc): bool
+    {
+        if ($hrc['bcellctx'] !== []) {
+            return true;
+        }
+
+        $tidx = \array_key_last($hrc['tablestack']);
+
+        return $tidx !== null && ($hrc['tablestack'][$tidx]['colindex'] ?? 0) > 0;
+    }
+
+    /**
+     * Returns the ordinate where the content of the open tables starts when the first
+     * of them starts at the given ordinate: the content top of the innermost open cell,
+     * or the row top of the innermost table when none of its cells is open.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $first Index of the first table in the table stack.
+     */
+    protected function getHTMLOpenRowsTop(array $hrc, int $first, float $top): float
+    {
+        $numtables = \count($hrc['tablestack']);
+        for ($tidx = $first; $tidx < $numtables; ++$tidx) {
+            $top += $hrc['tablestack'][$tidx]['cellspacingv'] ?? 0.0;
+            $cell = $hrc['bcellctx'][$tidx] ?? null;
+            if ($cell !== null) {
+                $top += $cell['margin']['T'] + $cell['padding']['T'];
+            }
+        }
+
+        return $top;
+    }
+
+    /**
+     * Break to the next page or region inside an open table row. The open rows are
+     * closed on the page being left and continue on the next one. In a split table row
+     * the content continues in the next part of the row.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param bool $forced True to break also when the content is at the top of the
+     *                     page, for a break requested by the content.
+     * @param string $mode 'left' or 'right' to continue on a page of that side,
+     *                     any other value for the next page.
+     *
+     * @return bool True when the content moved to the next page or region.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws \Throwable
+     */
+    protected function breakHTMLOpenRows(
+        array &$hrc,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        bool $forced,
+        string $mode,
+    ): bool {
+        if ($this->getHTMLFragmentingTableIndex($hrc) >= 0) {
+            return $this->advanceHTMLTableCellSegment($hrc, $tpx, $tpy, $tpw, $tph, $forced, $mode);
+        }
+
+        $oldregion = $this->page->getRegion();
+        if (
+            !$this->htmlCanAdvanceRegion()
+            || !$forced && $tpy <= ($this->getHTMLOpenRowsTop($hrc, 0, $oldregion['RY']) + self::WIDTH_TOLERANCE)
+        ) {
+            return false;
+        }
+
+        $hrc['pageout'][] = [
+            'pid' => (int) $this->page->getPageId(),
+            'out' => $this->closeHTMLOpenRowsPart($hrc, $tpy, 0),
+        ];
+        $this->breakHTMLPageToSide($mode);
+
+        $region = $this->page->getRegion();
+        $rwDelta = $region['RW'] - $oldregion['RW'];
+        if (isset($hrc['bcellctx'][0]) && $hrc['bcellctx'][0]['maxwidth'] > 0.0) {
+            // The writable width of the content after the table.
+            $hrc['bcellctx'][0]['maxwidth'] = \max(0.0, $hrc['bcellctx'][0]['maxwidth'] + $rwDelta);
+        }
+
+        $this->continueHTMLOpenRows($hrc, 0, $region['RY'], $region['RX'] - $oldregion['RX'], $tpx, $tpy, $tpw);
+
+        return true;
+    }
+
+    /**
+     * Appends PDF code to the innermost open block buffer opened at a table cell depth,
+     * and returns the PDF code of the open blocks of that depth down to the given
+     * ordinate; returns the given code when there are none.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    protected function flushHTMLBlocksAround(array &$hrc, string $code, float $tpy, int $depth): string
+    {
+        $lastidx = null;
+        $last = null;
+        foreach ($hrc['blockbuf'] as $bidx => $blk) {
+            if ($blk['celldepth'] !== $depth) {
+                continue;
+            }
+
+            $lastidx = $bidx;
+            $last = $blk;
+        }
+
+        if ($lastidx === null || $last === null) {
+            return $code;
+        }
+
+        $last['buffer'] .= $code;
+        $hrc['blockbuf'][$lastidx] = $last;
+
+        return $this->flushOpenBlockBuffers($hrc, $tpy, $depth, $depth);
+    }
+
+    /**
+     * Returns the PDF code of the open tables on the page or region being left, with
+     * the open blocks around and inside them. The cells of each open row are painted
+     * down to the bottom of the region, without their bottom edge. They stay in the row
+     * with an empty content, to continue on the next page (see continueHTMLOpenRows()).
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param float $tpy Bottom of the rendered content.
+     * @param int $first Index of the first table in the table stack.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Throwable
+     */
+    protected function closeHTMLOpenRowsPart(array &$hrc, float $tpy, int $first): string
+    {
+        $region = $this->page->getRegion();
+        $out = '';
+        $bottom = $tpy;
+        for ($tidx = \count($hrc['tablestack']) - 1; $tidx >= $first; --$tidx) {
+            $open = $hrc['bcellctx'][$tidx] ?? null;
+            if ($open !== null) {
+                $open['buffer'] .= $this->flushHTMLBlocksAround($hrc, $out, $bottom, $tidx + 1);
+            }
+
+            $bottom = $tpy;
+            $table = $hrc['tablestack'][$tidx] ?? null;
+            if ($table === null) {
+                continue;
+            }
+
+            $rowopen = $open !== null || $table['colindex'] > 0;
+            $out = '';
+            if ($rowopen) {
+                $bottom = $region['RY'] + $region['RH'];
+                for ($idx = 0; $idx < $tidx; ++$idx) {
+                    $bottom -= $hrc['bcellctx'][$idx]['padding']['B'] ?? 0.0;
+                }
+
+                $bottom = \max($bottom, $tpy);
+                foreach ($table['cells'] as $cidx => $cell) {
+                    $out .= $this->renderHTMLOpenRowCell($table, $cell, $bottom);
+                    unset($cell['range']);
+                    $cell['buffer'] = '';
+                    $cell['contenth'] = 0.0;
+                    $cell['continued'] = true;
+                    $table['cells'][$cidx] = $cell;
+                }
+            }
+
+            if ($open !== null) {
+                $out .= $this->renderHTMLOpenRowCell($table, $open, $bottom);
+                $open['buffer'] = '';
+                $open['continued'] = true;
+                $hrc['bcellctx'][$tidx] = $open;
+            }
+
+            $hrc['tablestack'][$tidx] = $table;
+            $out .= $this->renderHTMLOpenTablePart(
+                $hrc,
+                $tidx,
+                $this->renderHTMLTableFrame($hrc, $tidx, $bottom),
+                $rowopen ? $bottom : null,
+            );
+        }
+
+        return $this->flushHTMLBlocksAround($hrc, $out, $bottom, $first);
+    }
+
+    /**
+     * Returns the fill and the content of a cell of an open table row down to the given
+     * ordinate, and appends its borders, without the bottom edge, to the table border
+     * buffer.
+     *
+     * @param THTMLTableState $table Table state.
+     * @param THTMLTableCell|THTMLTableCellContext $cell Table cell.
+     *
+     * @throws \Throwable
+     */
+    protected function renderHTMLOpenRowCell(array &$table, array $cell, float $bottom): string
+    {
+        $height = \max(0.0, $bottom - $table['rowtop']);
+        $continued = $cell['continued'] ?? false;
+        $radii = $this->getHTMLSlicedRadii($cell['radius'] ?? null, $cell['cellw'], $height, $continued, true);
+        $bstyles = $this->sliceHTMLCellBorderStyles($cell['bstyles'], $continued, true);
+        $borderbuf = $table['borderbuf'] ?? [];
+        $this->addHTMLBorderCode(
+            $borderbuf,
+            $this->renderHTMLTableCellBorders(
+                $cell['cellx'],
+                $table['rowtop'],
+                $cell['cellw'],
+                $height,
+                $bstyles,
+                $radii,
+                $cell['bordext'] ?? [],
+            ),
+            $bstyles,
+        );
+        $table['borderbuf'] = $borderbuf;
+
+        return $this->renderHTMLTableCell(
+            $cell['cellx'],
+            $table['rowtop'],
+            $cell['cellw'],
+            $height,
+            $height,
+            'top',
+            [],
+            $cell['fillstyle'],
+            $cell['buffer'],
+            $radii,
+        );
+    }
+
+    /**
+     * Moves the open tables, with their open rows, cells and blocks, to the given
+     * ordinate of the current page or region, and the cursor to the content of the
+     * innermost one.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $first Index of the first table in the table stack.
+     * @param float $top Top of the first table.
+     * @param float $dx Horizontal offset from the region left.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    protected function continueHTMLOpenRows(
+        array &$hrc,
+        int $first,
+        float $top,
+        float $dx,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+    ): void {
+        $tops = [$first => $top];
+        $tpy = $top;
+        $numtables = \count($hrc['tablestack']);
+        for ($tidx = $first; $tidx < $numtables; ++$tidx) {
+            $table = $hrc['tablestack'][$tidx] ?? null;
+            if ($table === null) {
+                continue;
+            }
+
+            $table['originx'] += $dx;
+            $table['regionoffset'] += $dx;
+            $table['originy'] = $tpy;
+            $table['framecontinued'] = true;
+            $table['captiontopy'] = $tpy;
+            $table['rowtop'] = $tpy + $table['cellspacingv'];
+            $table['rowheight'] = 0.0;
+            foreach ($table['cells'] as $cidx => $cell) {
+                $cell['cellx'] += $dx;
+                $table['cells'][$cidx] = $cell;
+            }
+
+            foreach ($table['rowspans'] as $sidx => $span) {
+                unset($span['range']);
+                $span['cellx'] += $dx;
+                $span['rowtop'] = $table['rowtop'];
+                $span['usedheight'] = 0.0;
+                $span['contenth'] = 0.0;
+                $table['rowspans'][$sidx] = $span;
+            }
+
+            $hrc['tablestack'][$tidx] = $table;
+            $open = $hrc['bcellctx'][$tidx] ?? null;
+            if ($open !== null) {
+                $open['originx'] += $dx;
+                $open['originy'] = $tpy;
+                $open['cellx'] += $dx;
+                $open['rowtop'] = $table['rowtop'];
+                $open['minheight'] = 0.0;
+                $open['mark'] = $this->getHTMLCaptureMark();
+                $hrc['bcellctx'][$tidx] = $open;
+            }
+
+            $tpy = $this->getHTMLOpenRowsTop($hrc, $tidx, $tpy);
+            $tops[$tidx + 1] = $tpy;
+        }
+
+        foreach ($hrc['blockbuf'] as $bidx => $blk) {
+            if ($blk['celldepth'] < $first) {
+                continue;
+            }
+
+            $blk['by'] = $tops[$blk['celldepth']] ?? $tpy;
+            $blk['bx'] += $dx;
+            $hrc['blockbuf'][$bidx] = $blk;
+        }
+
+        $hrc['cellctx']['originx'] += $dx;
+        $hrc['cellctx']['originy'] = $tpy;
+        $hrc['cellctx']['regionoffset'] = ($hrc['cellctx']['regionoffset'] ?? 0.0) + $dx;
+        $this->resetHTMLCursorAfterPageBreak($hrc, $tpx, $tpy, $tpw);
+    }
+
+    /**
+     * Returns true when a cell of the table row holds a page break requested by the
+     * content, nested tables excluded.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $trkey DOM key of the opening <tr> tag.
+     */
+    protected function hasHTMLTableRowPageBreak(array &$hrc, int $trkey): bool
+    {
+        $activepage = \strtolower(\trim($hrc['cellctx']['activepage'] ?? 'auto'));
+        $numel = \count($hrc['dom']);
+        for ($key = $trkey + 1; $key < $numel; ++$key) {
+            $raw = $hrc['dom'][$key] ?? null;
+            if ($raw === null || !$raw['tag'] || !$raw['opening']) {
+                if ($raw !== null && $raw['tag'] && ($raw['value'] === 'tr' || $raw['value'] === 'table')) {
+                    break;
+                }
+
+                continue;
+            }
+
+            if ($raw['value'] === 'tr') {
+                break;
+            }
+
+            $elm = $this->getHTMLDOMNode($hrc['dom'], $key);
+            if ($elm === null || $elm['value'] === 'td' || $elm['value'] === 'th') {
+                continue;
+            }
+
+            if (!$elm['hide'] && $this->isHTMLPageBreakNode($elm, $activepage)) {
+                return true;
+            }
+
+            if ($elm['hide'] || $elm['value'] === 'table') {
+                $key = \max($key, $elm['closekey'] ?? $key);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns true when an element breaks the page before or after itself.
+     *
+     * @param THTMLAttrib $elm DOM node.
+     * @param string $activepage Name of the current page type.
+     */
+    protected function isHTMLPageBreakNode(array $elm, string $activepage): bool
+    {
+        if ($elm['value'] === 'tcpdf') {
+            return $this->getHTMLTcpdfPageBreakMode($elm) !== null;
+        }
+
+        $page = \strtolower(\trim($elm['page']));
+
+        return (
+            ($elm['attribute']['pagebreak'] ?? '') !== ''
+            || $elm['self']
+            && ($elm['attribute']['pagebreakafter'] ?? '') !== ''
+            || $page !== ''
+            && $page !== 'auto'
+            && $page !== $activepage
+        );
+    }
+
+    /**
      * Break to the next page region when the required height does not fit.
      *
      * @param THTMLRenderContext $hrc HTML render context.
@@ -173,6 +592,17 @@ trait PageFlow
 
             $this->advanceHTMLTableCellSegment($hrc, $tpx, $tpy, $tpw, $tph);
             return '';
+        }
+
+        if ($this->isHTMLTableRowOpen($hrc)) {
+            if (
+                $requiredh <= ($this->getHTMLRemainingHeight($hrc, $tpy) + self::WIDTH_TOLERANCE)
+                || !$this->breakHTMLOpenRows($hrc, $tpx, $tpy, $tpw, $tph, false, '')
+            ) {
+                return '';
+            }
+
+            return $this->replayHTMLOpenTableHead($hrc, $thead, $tpx, $tpy, $tpw, $tph, $tablekey);
         }
 
         $region = $this->page->getRegion();
@@ -223,6 +653,49 @@ trait PageFlow
         $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
 
         return $thead === '' ? '' : $this->replayHTMLTableHead($hrc, $thead, $tpx, $tpy, $tpw, $tph, $tablekey);
+    }
+
+    /**
+     * Repeats the head of the innermost open table at its top, inside the enclosing
+     * table cell, and moves the table rows below it.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param string $thead Table header HTML.
+     * @param int $tablekey DOM key of the table of the header, or -1 to keep the active font.
+     *
+     * @return string PDF code, or an empty string when it is stored in an open buffer.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     * @throws \Com\Tecnick\Pdf\Font\Exception
+     * @throws \Com\Tecnick\Unicode\Exception
+     * @throws \Throwable
+     */
+    protected function replayHTMLOpenTableHead(
+        array &$hrc,
+        string $thead,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+        float &$tph,
+        int $tablekey,
+    ): string {
+        $tidx = \array_key_last($hrc['tablestack']);
+        $table = $tidx === null ? null : $hrc['tablestack'][$tidx] ?? null;
+        if ($thead === '' || $tidx === null || $table === null) {
+            return '';
+        }
+
+        $headx = $table['originx'];
+        $heady = $table['originy'];
+        $headw = $table['width'];
+        $head = $this->replayHTMLTableHead($hrc, $thead, $headx, $heady, $headw, $tph, $tablekey);
+        $table['originy'] = $heady;
+        $table['rowtop'] = $heady + $table['cellspacingv'];
+        $hrc['tablestack'][$tidx] = $table;
+        $tpy = $table['rowtop'];
+        $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
+
+        return $this->captureHTMLFragment($hrc, $head) ? '' : $head;
     }
 
     /**
@@ -869,12 +1342,13 @@ trait PageFlow
                     $top,
                     $cell['cellw'],
                     $height,
-                    $height,
-                    'top',
+                    $last > 0 ? $height : $cell['contenth'],
+                    $last > 0 ? 'top' : $cell['valign'],
                     [],
                     $cell['fillstyle'],
                     ($cell['segbuffers'] ?? [])[$seg] ?? '',
                     $radii,
+                    $last > 0 ? null : $cell['range'] ?? null,
                 );
                 $bstyles = $this->sliceHTMLCellBorderStyles($cell['bstyles'], $seg > 0, $seg < $last);
                 $this->addHTMLBorderCode(
@@ -1022,9 +1496,11 @@ trait PageFlow
         float &$tpy,
         float &$tpw,
         float &$tph,
+        bool $forced = false,
+        string $mode = '',
     ): bool {
-        $cellidx = \array_key_last($hrc['bcellctx']);
         $fragidx = $this->getHTMLFragmentingTableIndex($hrc);
+        $cellidx = isset($hrc['bcellctx'][$fragidx]) ? $fragidx : null;
         $cell = $cellidx === null ? null : $hrc['bcellctx'][$cellidx] ?? null;
         $frag = $hrc['tablestack'][$fragidx]['frag'] ?? null;
         if ($cellidx === null || $cell === null || $frag === null) {
@@ -1033,20 +1509,36 @@ trait PageFlow
 
         $seg = $cell['segindex'] ?? 0;
         $segment = $frag['segments'][$seg] ?? null;
-        if ($segment === null || $tpy <= ($segment['top'] + $cell['padding']['T'] + self::WIDTH_TOLERANCE)) {
-            // Content taller than a whole part stays where it is.
+        if ($segment === null || !isset($frag['segments'][$seg + 1]) && !$this->htmlCanAdvanceRegion()) {
             return false;
         }
 
         $region = $this->page->getRegion();
         $bottom = $region['RY'] + $region['RH'];
-        $celldepth = \count($hrc['bcellctx']);
+        $celldepth = $cellidx + 1;
+        $numtables = \count($hrc['tablestack']);
+        // True when a row of a table nested in the cell is open.
+        $nested =
+            \count($hrc['bcellctx']) > $celldepth
+            || $numtables > ($fragidx + 1) && ($hrc['tablestack'][$numtables - 1]['colindex'] ?? 0) > 0;
+        $top = $segment['top'] + $cell['padding']['T'];
+        if ($nested) {
+            $top = $this->getHTMLOpenRowsTop($hrc, $fragidx + 1, $top);
+        }
+
+        if (!$forced && $tpy <= ($top + self::WIDTH_TOLERANCE)) {
+            // Content taller than a whole part stays where it is.
+            return false;
+        }
 
         // Close the open blocks of the cell and the tables nested in it on this part.
-        $inner = $this->flushOpenBlockBuffers($hrc, $tpy, $celldepth);
-        $numtables = \count($hrc['tablestack']);
-        for ($tidx = $fragidx + 1; $tidx < $numtables; ++$tidx) {
-            $inner .= $this->renderHTMLOpenTablePart($hrc, $tidx, $this->renderHTMLTableFrame($hrc, $tidx, $tpy));
+        if ($nested) {
+            $inner = $this->closeHTMLOpenRowsPart($hrc, $tpy, $fragidx + 1);
+        } else {
+            $inner = $this->flushOpenBlockBuffers($hrc, $tpy, $celldepth);
+            for ($tidx = $fragidx + 1; $tidx < $numtables; ++$tidx) {
+                $inner .= $this->renderHTMLOpenTablePart($hrc, $tidx, $this->renderHTMLTableFrame($hrc, $tidx, $tpy));
+            }
         }
 
         $segbuffers = $cell['segbuffers'] ?? [];
@@ -1057,7 +1549,7 @@ trait PageFlow
         $next = $seg + 1;
         $nextseg = $frag['segments'][$next] ?? null;
         if ($nextseg === null) {
-            $nextseg = $this->createHTMLRowSegment($hrc, $fragidx, $bottom, $celldepth);
+            $nextseg = $this->createHTMLRowSegment($hrc, $fragidx, $bottom, $celldepth, $mode);
         } else {
             $this->setCurrentPage($nextseg['pid']);
             $this->page->selectRegion($nextseg['region']);
@@ -1075,6 +1567,13 @@ trait PageFlow
         $hrc['bcellctx'][$cellidx] = $cell;
 
         $dx = $nextseg['rx'] - $segment['rx'];
+        if ($nested) {
+            $top = $nextseg['top'] + $cell['padding']['T'];
+            $this->continueHTMLOpenRows($hrc, $fragidx + 1, $top, $dx, $tpx, $tpy, $tpw);
+
+            return true;
+        }
+
         $hrc['cellctx']['originx'] += $dx;
         $hrc['cellctx']['originy'] = $nextseg['top'] + $cell['padding']['T'];
         $hrc['cellctx']['regionoffset'] = ($hrc['cellctx']['regionoffset'] ?? 0.0) + $dx;
@@ -1126,6 +1625,8 @@ trait PageFlow
      * @param int   $fragidx   Index of the split table in the table stack.
      * @param float $bottom    Bottom of the current part.
      * @param int   $celldepth Table cell depth of the split row.
+     * @param string $mode     'left' or 'right' to continue on a page of that side,
+     *                         any other value for the next page or region.
      *
      * @return THTMLRowSegment|null The new part, or null when there is no next page or region.
      *
@@ -1134,8 +1635,13 @@ trait PageFlow
      * @throws \Com\Tecnick\Unicode\Exception
      * @throws \Throwable
      */
-    protected function createHTMLRowSegment(array &$hrc, int $fragidx, float $bottom, int $celldepth): ?array
-    {
+    protected function createHTMLRowSegment(
+        array &$hrc,
+        int $fragidx,
+        float $bottom,
+        int $celldepth,
+        string $mode = '',
+    ): ?array {
         $table = $hrc['tablestack'][$fragidx] ?? null;
         $frag = $table['frag'] ?? null;
         $first = $frag['segments'][0] ?? null;
@@ -1150,7 +1656,7 @@ trait PageFlow
             $hrc['pageout'][] = ['pid' => $oldpid, 'out' => $outer];
         }
 
-        $this->pageBreak();
+        $this->breakHTMLPageToSide($mode);
         $pid = (int) $this->page->getPageId();
         $region = $this->page->getRegion();
         if (
@@ -1460,9 +1966,9 @@ trait PageFlow
             return false;
         }
 
-        if ($this->isHTMLFragmentingCell($hrc)) {
+        if ($this->isHTMLTableRowOpen($hrc)) {
             $tph = 0.0;
-            return $this->advanceHTMLTableCellSegment($hrc, $tpx, $tpy, $tpw, $tph);
+            return $this->breakHTMLOpenRows($hrc, $tpx, $tpy, $tpw, $tph, true, $mode);
         }
 
         if ($hrc['blockbuf'] !== []) {
@@ -1482,13 +1988,7 @@ trait PageFlow
         }
 
         $oldregion = $this->page->getRegion();
-        $pid = $this->pageBreak();
-        if ($mode === 'left' || $mode === 'right') {
-            $leftmode = $this->rtl ^ ($pid % 2) === 0;
-            if ($mode === 'left' && $leftmode || $mode === 'right' && !$leftmode) {
-                $this->pageBreak();
-            }
-        }
+        $this->breakHTMLPageToSide($mode);
 
         // The content continues from the top of the new region, as after an
         // automatic break (see breakHTMLIfNeeded()).
@@ -1584,11 +2084,16 @@ trait PageFlow
      * @param THTMLRenderContext $hrc HTML render context.
      * @param int $tidx Index of the table in the table stack.
      * @param string $frame PDF code of the table frame, written with the cell borders.
+     * @param ?float $bottom Bottom of the part, or null for the bottom of the last row.
      *
      * @throws \Com\Tecnick\Pdf\Font\Exception
      */
-    protected function renderHTMLOpenTablePart(array &$hrc, int $tidx, string $frame = ''): string
-    {
+    protected function renderHTMLOpenTablePart(
+        array &$hrc,
+        int $tidx,
+        string $frame = '',
+        ?float $bottom = null,
+    ): string {
         $table = $hrc['tablestack'][$tidx] ?? null;
         if ($table === null) {
             return '';
@@ -1596,7 +2101,7 @@ trait PageFlow
 
         $parts = '';
         $partborders = $table['borderbuf'] ?? [];
-        $partbottom = $table['rowtop'] - $table['cellspacingv'];
+        $partbottom = $bottom ?? ($table['rowtop'] - $table['cellspacingv']);
         foreach ($table['rowspans'] as $sidx => $cell) {
             $height = \max(0.0, $partbottom - $cell['rowtop']);
             $continued = $cell['continued'] ?? false;

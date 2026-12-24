@@ -1312,4 +1312,553 @@ class HTMLPageFlowTest extends TestUtil
             '<tr><th style="width: 25%">Item</th><th>Description</th><th style="width: 15%">Price</th></tr>',
         );
     }
+
+    /**
+     * Returns a table with a row of two cells followed by a second row.
+     */
+    private static function getBreakTable(string $left, string $right, string $attr = ''): string
+    {
+        return (
+            '<table width="100%"'
+            . $attr
+            . '><tr><td width="40%">'
+            . $left
+            . '</td><td width="60%">'
+            . $right
+            . '</td></tr><tr><td>AFTER</td><td>END</td></tr></table>'
+        );
+    }
+
+    /**
+     * Returns table rows of one cell with numbered texts.
+     */
+    private static function getNumberedRows(string $prefix, int $num): string
+    {
+        $rows = '';
+        for ($idx = 1; $idx <= $num; ++$idx) {
+            $rows .= '<tr><td>' . $prefix . $idx . '</td></tr>';
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Returns the numbered texts from start to end.
+     *
+     * @return list<string>
+     */
+    private static function getTextRange(string $prefix, int $start, int $end): array
+    {
+        return \array_map(static fn(int $idx): string => $prefix . $idx, \range($start, $end));
+    }
+
+    /**
+     * Asserts the texts of each page, in any order, each inside the page area.
+     *
+     * @param list<list<string>> $expected
+     */
+    private function assertPageTexts(array $expected, \Com\Tecnick\Pdf\Tcpdf $pdf): void
+    {
+        $pages = $this->getPageTexts($pdf);
+        foreach ($pages as $idx => $texts) {
+            \sort($texts);
+            $pages[$idx] = $texts;
+        }
+
+        foreach ($expected as $idx => $texts) {
+            \sort($texts);
+            $expected[$idx] = $texts;
+        }
+
+        $this->assertSame($expected, $pages);
+        foreach ($this->getPageContents($pdf) as $content) {
+            foreach ($this->getTextOrdinates($content) as $line) {
+                $this->assertGreaterThan(0.0, $line[1]);
+                $this->assertLessThan(841.89, $line[1]);
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: list<list<string>>}>
+     */
+    public static function rowBreakProvider(): array
+    {
+        $brk = 'X1<br pagebreak="true" />X2';
+        $split = [['LEFT', 'X1'], ['X2', 'AFTER', 'END']];
+        $nested = static fn(string $cell): string => (
+            '<table width="100%"><tr><td width="40%">NEST</td><td width="60%">' . $cell . '</td></tr></table>'
+        );
+        $spanned = static fn(string $cell): string => (
+            '<table width="100%"><tr><td width="20%" rowspan="2">SPAN</td><td width="30%">LEFT</td><td width="50%">'
+            . $cell
+            . '</td></tr><tr><td>S2</td><td>S3</td></tr></table>'
+        );
+        $lines = \implode('<br />', self::getTextRange('R', 1, 80));
+        $first = ['LEFT', ...self::getTextRange('R', 1, 67)];
+        $rest = self::getTextRange('R', 68, 80);
+
+        return [
+            'br' => [self::getBreakTable('LEFT', $brk), $split],
+            'page-break-before' => [
+                self::getBreakTable('LEFT', 'X1<div style="page-break-before:always">X2</div>'),
+                $split,
+            ],
+            'break after an empty element' => [
+                self::getBreakTable('LEFT', 'X1<br pagebreakafter="true" />X2'),
+                $split,
+            ],
+            'tcpdf tag' => [self::getBreakTable('LEFT', 'X1<tcpdf method="AddPage" />X2'), $split],
+            'right side' => [
+                self::getBreakTable('LEFT', 'X1<div style="page-break-before:right">X2</div>'),
+                [['LEFT', 'X1'], [], ['X2', 'AFTER', 'END']],
+            ],
+            'left side' => [self::getBreakTable('LEFT', 'X1<div style="page-break-before:left">X2</div>'), $split],
+            'named page' => [self::getBreakTable('LEFT', 'X1<div style="page:other">X2</div>'), $split],
+            'before any content' => [
+                self::getBreakTable('LEFT', '<div style="page-break-before:always">X2</div>'),
+                [['LEFT'], ['X2', 'AFTER', 'END']],
+            ],
+            'in the first cell' => [
+                self::getBreakTable('X1<br pagebreak="true" />X2', 'RIGHT'),
+                [['X1', 'RIGHT'], ['X2', 'AFTER', 'END']],
+            ],
+            'in both cells' => [
+                self::getBreakTable('A1<br pagebreak="true" />A2', $brk),
+                [['A1', 'X1'], ['A2', 'X2', 'AFTER', 'END']],
+            ],
+            'in the middle cell' => [
+                '<table width="100%"><tr><td>LEFT</td><td>' . $brk . '</td><td>THIRD</td></tr></table>',
+                [['LEFT', 'X1', 'THIRD'], ['X2']],
+            ],
+            'twice in a cell' => [
+                self::getBreakTable('LEFT', $brk . '<br pagebreak="true" />X3'),
+                [['LEFT', 'X1'], ['X2'], ['X3', 'AFTER', 'END']],
+            ],
+            'after more than a page of text' => [
+                self::getBreakTable('LEFT', $lines . '<br pagebreak="true" />X2'),
+                [$first, $rest, ['X2', 'AFTER', 'END']],
+            ],
+            'on a cell' => [
+                '<table width="100%"><tr><td>LEFT</td><td style="page-break-before:always">X2</td></tr></table>',
+                [['LEFT'], ['X2']],
+            ],
+            'beside a spanning cell' => [
+                $spanned($brk),
+                [
+                    ['SPAN', 'LEFT', 'X1'],
+                    ['X2',   'S2',   'S3'],
+                ],
+            ],
+            'before a spanning cell' => [
+                '<table width="100%"><tr><td>'
+                    . $brk
+                    . '</td><td rowspan="2">SPAN</td></tr><tr><td>S2</td></tr></table>',
+                [['X1'], ['X2', 'SPAN', 'S2']],
+            ],
+            'in a spanning cell' => [
+                '<table width="100%"><tr><td>LEFT</td><td rowspan="2">'
+                    . $brk
+                    . '</td></tr><tr><td>S2</td></tr></table>',
+                [['LEFT', 'X1'], ['X2', 'S2']],
+            ],
+            'nested rows beside a spanning cell' => [
+                $spanned('<table width="100%">' . self::getNumberedRows('N', 90) . '</table>'),
+                [
+                    [],
+                    ['SPAN', 'LEFT', ...self::getTextRange('N', 1, 72)],
+                    [...self::getTextRange('N', 73, 90), 'S2', 'S3'],
+                ],
+            ],
+            'in a nested table' => [
+                self::getBreakTable('LEFT', $nested($brk) . 'TAIL'),
+                [['LEFT', 'NEST', 'X1'], ['X2', 'TAIL', 'AFTER', 'END']],
+            ],
+            'on a nested row' => [
+                self::getBreakTable(
+                    'LEFT',
+                    '<table width="100%"><tr><td>N1</td></tr><tr style="page-break-before:always"><td>N2</td></tr></table>',
+                ),
+                [['LEFT', 'N1'], ['N2', 'AFTER', 'END']],
+            ],
+            'in a nested table of a split row' => [
+                self::getBreakTable('LEFT', $lines . $nested($brk) . 'TAIL'),
+                [$first, [...$rest, 'NEST', 'X1'], ['X2', 'TAIL', 'AFTER', 'END']],
+            ],
+            'nested tables of two levels in a split row' => [
+                self::getBreakTable(
+                    'LEFT',
+                    $lines . $nested('<table width="100%">' . self::getNumberedRows('N', 90) . '</table>') . 'TAIL',
+                ),
+                [
+                    $first,
+                    $rest,
+                    ['NEST', ...self::getTextRange('N', 1, 72)],
+                    [...self::getTextRange('N', 73, 90), 'TAIL', 'AFTER', 'END'],
+                ],
+            ],
+            'nested tables of three levels in a split row' => [
+                self::getBreakTable(
+                    'LEFT',
+                    $lines
+                    . $nested($nested('<table width="100%">' . self::getNumberedRows('N', 90) . '</table>'))
+                    . 'TAIL',
+                ),
+                [
+                    $first,
+                    $rest,
+                    ['NEST', 'NEST', ...self::getTextRange('N', 1, 72)],
+                    [...self::getTextRange('N', 73, 90), 'TAIL', 'AFTER', 'END'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param list<list<string>> $expected
+     *
+     * @throws \Throwable
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('rowBreakProvider')]
+    public function testBreakInAnOpenRowKeepsItsCells(string $html, array $expected): void
+    {
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell($html, 15, 20, 180);
+
+        $this->assertPageTexts($expected, $pdf);
+    }
+
+    /**
+     * @return array<string, array{0: float, 1: int}>
+     */
+    public static function splitRowStartProvider(): array
+    {
+        return ['top' => [15.0, 69], 'middle' => [150.0, 36], 'bottom' => [250.0, 11]];
+    }
+
+    /** @throws \Throwable */
+    #[\PHPUnit\Framework\Attributes\DataProvider('splitRowStartProvider')]
+    public function testShortCellBesideACellTallerThanAPage(float $posy, int $lines): void
+    {
+        $pdf = $this->getDocument();
+        $html = self::getBreakTable('LEFT', \implode('<br />', self::getTextRange('R', 1, 80)));
+
+        $pdf->addHTMLCell($html, 15, $posy, 180);
+
+        $this->assertPageTexts(
+            [
+                ['LEFT', ...self::getTextRange('R', 1, $lines)],
+                [...self::getTextRange('R', $lines + 1, 80), 'AFTER', 'END'],
+            ],
+            $pdf,
+        );
+    }
+
+    /** @throws \Throwable */
+    public function testRowWithARequestedBreakRepeatsTheTableHead(): void
+    {
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell(
+            '<table width="100%" cellspacing="4"><thead><tr><th>H1</th><th>H2</th></tr></thead>'
+            . '<tr><td>LEFT</td><td>X1<br pagebreak="true" />X2</td></tr><tr><td>AFTER</td><td>END</td></tr></table>',
+            15,
+            20,
+            180,
+        );
+
+        $this->assertPageTexts([['H1', 'H2', 'LEFT', 'X1'], ['H1', 'H2', 'X2', 'AFTER', 'END']], $pdf);
+        $lines = \array_column($this->getTextOrdinates($this->getPageContent($pdf, 1)), 1, 0);
+        $this->assertGreaterThan($lines['X2'] ?? 0.0, $lines['H1'] ?? 0.0);
+        $this->assertGreaterThan($lines['AFTER'] ?? 0.0, $lines['X2'] ?? 0.0);
+    }
+
+    /** @throws \Throwable */
+    public function testNestedTableHeadIsRepeatedBesideASpanningCell(): void
+    {
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell(
+            '<table width="100%"><tr><td width="20%" rowspan="2">SPAN</td><td width="30%">LEFT</td>'
+            . '<td width="50%" style="background-color:#ffeecc">'
+            . '<table width="100%"><thead><tr><th>HEAD</th></tr></thead>'
+            . self::getNumberedRows('N', 90)
+            . '</table></td></tr><tr><td>S2</td><td>S3</td></tr></table>',
+            15,
+            20,
+            180,
+        );
+
+        $this->assertPageTexts(
+            [
+                [],
+                ['SPAN', 'LEFT', 'HEAD', ...self::getTextRange('N', 1, 71)],
+                ['HEAD', ...self::getTextRange('N', 72, 90), 'S2', 'S3'],
+            ],
+            $pdf,
+        );
+        // The background of the cell is painted before the repeated head.
+        $content = $this->getPageContent($pdf, 2);
+        $this->assertLessThan(\strpos($content, '(HEAD)'), \strpos($content, '1.000000 0.933333 0.800000 rg'));
+    }
+
+    /** @throws \Throwable */
+    public function testBreakInAnOpenRowMovesToTheNextColumn(): void
+    {
+        foreach (['', ' rowspan="2"'] as $attr) {
+            $pdf = new \Com\Tecnick\Pdf\Tcpdf('mm', true, false, false);
+            /** @var int $pon */
+            $pon = $this->getObjectProperty($pdf, 'pon');
+            $font = $pdf->font->insert($pon, 'helvetica', '', 10);
+            $pdf->addPage(['columns' => 2]);
+            $pdf->page->addContent($font['out']);
+
+            $pdf->addHTMLCell(
+                '<table width="100%"><tr><td'
+                . $attr
+                . '>LEFT</td><td>X1<br pagebreak="true" />X2</td></tr>'
+                . '<tr>'
+                . ($attr === '' ? '<td>S1</td>' : '')
+                . '<td>S2</td></tr><tr><td>A1</td><td>A2</td></tr></table>'
+                . '<p>TAIL</p>',
+                0,
+                20,
+                100,
+            );
+
+            $matches = [];
+            \preg_match_all('/ ([-0-9.]+) [-0-9.]+ Td \(([A-Z0-9]+) ?\) Tj/', $this->getPageContent($pdf, 0), $matches);
+            $posx = \array_map(floatval(...), \array_combine($matches[2] ?? [], $matches[1] ?? []));
+            // The second column of the page starts at half of its width.
+            $shift = 595.276 / 2;
+            $this->assertCount(1, $pdf->page->getPages());
+            $this->assertEqualsWithDelta(($posx['X1'] ?? 0.0) + $shift, $posx['X2'] ?? 0.0, 0.1);
+            $this->assertEqualsWithDelta(($posx['X1'] ?? 0.0) + $shift, $posx['S2'] ?? 0.0, 0.1);
+            $this->assertEqualsWithDelta(($posx['X1'] ?? 0.0) + $shift, $posx['A2'] ?? 0.0, 0.1);
+            $this->assertEqualsWithDelta(($posx['LEFT'] ?? 0.0) + $shift, $posx['A1'] ?? 0.0, 0.1);
+            $this->assertEqualsWithDelta(($posx['LEFT'] ?? 0.0) + $shift, $posx['TAIL'] ?? 0.0, 0.1);
+        }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function rowBreakPaintProvider(): array
+    {
+        $cells = '<td style="background-color:#ffeecc">LEFT</td><td style="background-color:#ccddff">%s</td>';
+        $brk = 'X1<br pagebreak="true" />X2';
+
+        return [
+            'separate' => ['<tr>' . $cells . '</tr>', $brk],
+            'spanning' => ['<tr><td rowspan="2">SPAN</td>' . $cells . '</tr><tr><td>S2</td><td>S3</td></tr>', $brk],
+            'nested' => [
+                '<tr>' . $cells . '</tr>',
+                '<table border="1"><tr><td>N1</td><td>' . $brk . '</td></tr></table>',
+            ],
+        ];
+    }
+
+    /** @throws \Throwable */
+    #[\PHPUnit\Framework\Attributes\DataProvider('rowBreakPaintProvider')]
+    public function testBreakInAnOpenRowPaintsTheCellsOnBothPages(string $rows, string $cell): void
+    {
+        foreach (['separate', 'collapse'] as $model) {
+            $pdf = $this->getDocument();
+            $row = \sprintf($rows, $cell);
+            $html =
+                '<div style="background-color:#ddeedd"><table width="100%" border="1" style="border-collapse:'
+                . $model
+                . '">'
+                . $row
+                . '</table></div>';
+
+            $pdf->addHTMLCell($html, 15, 20, 180);
+
+            $pages = $this->getPageContents($pdf);
+            $this->assertCount(2, $pages);
+            foreach ($pages as $idx => $content) {
+                $block = \strpos($content, '0.866667 0.933333 0.866667 rg');
+                $left = \strpos($content, '1.000000 0.933333 0.800000 rg');
+                $right = \strpos($content, '0.800000 0.866667 1.000000 rg');
+                $text = \strpos($content, $idx === 0 ? '(X1' : '(X2');
+                $this->assertIsInt($block);
+                $this->assertIsInt($left);
+                $this->assertIsInt($right);
+                $this->assertIsInt($text);
+                // The block is painted first, then the cells, then the text of the cell.
+                $this->assertLessThan($left, $block);
+                $this->assertLessThan($right, $left);
+                $this->assertLessThan($text, $right);
+                $this->assertSame(\substr_count($content, "q\n") - \substr_count($content, "Q\n"), 0);
+            }
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testStyledBlockWithABreakInARowKeepsItsHeight(): void
+    {
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell(
+            self::getBreakTable(
+                'LEFT',
+                '<div style="background-color:#ffeecc"><p>A1</p><p>A2</p><p>A3</p>'
+                . '<p style="page-break-before:always">X2</p></div>',
+            ),
+            15,
+            150,
+            180,
+        );
+
+        $this->assertPageTexts([['LEFT', 'A1', 'A2', 'A3'], ['X2', 'AFTER', 'END']], $pdf);
+        $lines = \array_column($this->getTextOrdinates($this->getPageContent($pdf, 1)), 1, 0);
+        $this->assertLessThan(60.0, ($lines['X2'] ?? 0.0) - ($lines['AFTER'] ?? 0.0));
+    }
+
+    /** @throws \Throwable */
+    public function testRowWithAnUnusedBreakKeepsItsVerticalAlignment(): void
+    {
+        $lines = [];
+        foreach (['<p style="page:auto">B1</p>', '<p style="page:other">B1</p>'] as $cell) {
+            $pdf = $this->getDocument();
+            $pdf->addHTMLCell(
+                '<table width="100%"><tr><td valign="middle">LEFT</td><td>'
+                . $cell
+                . '<p>B2</p><p>B3</p></td></tr></table>',
+                15,
+                20,
+                180,
+            );
+            $this->assertCount(1, $pdf->page->getPages());
+            $lines[] = $this->getPageContent($pdf, 0);
+        }
+
+        $this->assertCount(1, \array_unique($lines));
+    }
+
+    /** @throws \Throwable */
+    public function testLinksOfABrokenRowStayOnTheirPages(): void
+    {
+        foreach (['', ' rowspan="2"'] as $attr) {
+            $pdf = $this->getDocument();
+            $pdf->addHTMLCell(
+                '<table width="100%"><tr><td'
+                . $attr
+                . '>LEFT</td><td valign="bottom"><a href="https://tcpdf.org/1">L1</a><br pagebreak="true" />'
+                . '<a href="https://tcpdf.org/2">L2</a><br /><a href="https://tcpdf.org/3">L3</a></td><td>C</td></tr>'
+                . '<tr><td>A</td><td>B</td></tr></table>',
+                15,
+                20,
+                180,
+            );
+
+            $pages = $pdf->page->getPages();
+            $this->assertCount(2, $pages);
+            $this->assertCount(1, $pages[0]['annotrefs'] ?? []);
+            $this->assertCount(2, $pages[1]['annotrefs'] ?? []);
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testBreaksInARowAreIgnoredByGetHTMLCell(): void
+    {
+        $pdf = $this->getDocument();
+
+        $out = $pdf->getHTMLCell(self::getBreakTable('LEFT', 'X1<br pagebreak="true" />X2'), 15, 20, 180);
+
+        $this->assertCount(1, $pdf->page->getPages());
+        $texts = \array_map(static fn(array $line): string => \trim($line[0]), $this->getTextOrdinates($out));
+        \sort($texts);
+        $this->assertSame(['AFTER', 'END', 'LEFT', 'X1', 'X2'], $texts);
+    }
+
+    /** @throws \Throwable */
+    public function testBreakInARowWithoutANextPageKeepsTheContentInPlace(): void
+    {
+        foreach (['', ' rowspan="2"'] as $attr) {
+            $pdf = $this->getDocument();
+            $pdf->page->enableAutoPageBreak(false);
+            $pdf->addHTMLCell(
+                '<table width="100%"><tr><td' . $attr . '>LEFT</td><td>X1<br pagebreak="true" />X2</td></tr></table>',
+                15,
+                20,
+                180,
+            );
+
+            $this->assertPageTexts([['LEFT', 'X1', 'X2']], $pdf);
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testTaggedBrokenRowIsClosedOnBothPages(): void
+    {
+        foreach (['', ' rowspan="2"'] as $attr) {
+            $pdf = new \Com\Tecnick\Pdf\Tcpdf('mm', true, false, false, 'pdfua1');
+            /** @var int $pon */
+            $pon = $this->getObjectProperty($pdf, 'pon');
+            $font = $pdf->font->insert($pon, 'dejavusans', '', 10);
+            $pdf->setTitle('Table');
+            $pdf->setLanguage('en-US');
+            $pdf->addPage();
+            $pdf->page->addContent($font['out']);
+            $pdf->addHTMLCell(
+                '<table border="1"><tr><td'
+                . $attr
+                . '>LEFT</td><td>X1<br pagebreak="true" />X2</td></tr>'
+                . '<tr>'
+                . ($attr === '' ? '<td>S1</td>' : '')
+                . '<td>S2</td></tr></table>',
+                15,
+                20,
+                180,
+            );
+
+            $pages = $this->getPageContents($pdf);
+            $this->assertCount(2, $pages);
+            foreach ($pages as $content) {
+                $opened = \preg_match_all('/\bB[DM]C\b/', $content);
+                $this->assertSame($opened, \preg_match_all('/\bEMC\b/', $content));
+                $mcids = [];
+                \preg_match_all('/\/MCID (\d+)/', $content, $mcids);
+                $ids = $mcids[1] ?? [];
+                $this->assertSame(\array_unique($ids), $ids);
+                $this->assertGreaterThan(1, \count($ids));
+            }
+
+            $this->assertStringStartsWith('%PDF-', $pdf->getOutPDFString());
+        }
+    }
+
+    /** @throws \Throwable */
+    public function testContentAfterARowSplitOverTheColumnsStaysInTheColumn(): void
+    {
+        $pdf = new \Com\Tecnick\Pdf\Tcpdf('mm', true, false, false);
+        /** @var int $pon */
+        $pon = $this->getObjectProperty($pdf, 'pon');
+        $font = $pdf->font->insert($pon, 'helvetica', '', 10);
+        $pdf->addPage(['columns' => 2]);
+        $pdf->page->addContent($font['out']);
+        $lines = $this->getLines('R', 80);
+
+        $pdf->addHTMLCell(
+            '<table width="100%"><tr><td>'
+            . $lines
+            . '</td><td>'
+            . $lines
+            . '</td></tr>'
+            . self::getNumberedRows('N', 60)
+            . '</table><p>TAIL</p>',
+            0,
+            20,
+            100,
+        );
+
+        $matches = [];
+        \preg_match_all('/ ([-0-9.]+) [-0-9.]+ Td \((N60|TAIL) ?\) Tj/', $this->getPageContent($pdf, 1), $matches);
+        $this->assertSame(['N60', 'TAIL'], $matches[2] ?? []);
+        foreach ($matches[1] ?? [] as $posx) {
+            $this->assertEqualsWithDelta(0.0, (float) $posx, 0.1);
+        }
+    }
 }
