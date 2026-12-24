@@ -1861,4 +1861,100 @@ class HTMLPageFlowTest extends TestUtil
             $this->assertEqualsWithDelta(0.0, (float) $posx, 0.1);
         }
     }
+
+    /**
+     * @return array<string, array{0: string, 1: list<list<string>>}>
+     */
+    public static function breakAfterProvider(): array
+    {
+        $after = ' style="page-break-after:always"';
+        $before = ' style="page-break-before:always"';
+        $head = '<thead><tr><th>HEAD</th></tr></thead>';
+
+        return [
+            'block' => ['<div' . $after . '>A</div><p>B</p>', [['A'], ['B']]],
+            'break-after alias' => ['<div style="break-after:page">A</div><p>B</p>', [['A'], ['B']]],
+            'before a text' => ['<div' . $after . '>A</div>B', [['A'], ['B']]],
+            'before an inline element' => ['<p' . $after . '>A</p><b>B</b>', [['A'], ['B']]],
+            'last element' => ['<p>A</p><p' . $after . '>B</p>', [['A', 'B']]],
+            'last element before white space' => ['<p>A</p><p' . $after . ">B</p> \n ", [['A', 'B']]],
+            'last element of a block' => ['<div><p' . $after . '>A</p></div><p>B</p>', [['A'], ['B']]],
+            'on nested blocks' => ['<div' . $after . '><p' . $after . '>A</p></div><p>B</p>', [['A'], ['B']]],
+            'next to a break before' => ['<p' . $after . '>A</p><p' . $before . '>B</p>', [['A'], ['B']]],
+            'next to a tcpdf tag' => ['<p' . $after . '>A</p><tcpdf method="AddPage" /><p>B</p>', [['A'], ['B']]],
+            'next to a named page' => ['<p' . $after . '>A</p><p style="page:other">B</p>', [['A'], ['B']]],
+            'right side' => ['<p style="page-break-after:right">A</p><p>B</p>', [['A'], [], ['B']]],
+            'right side next to a break before' => [
+                '<p style="page-break-after:right">A</p><p' . $before . '>B</p>',
+                [['A'], [], ['B']],
+            ],
+            'avoid' => ['<p style="page-break-after:avoid">A</p><p>B</p>', [['A', 'B']]],
+            'every paragraph' => [
+                '<p' . $after . '>A</p><p' . $after . '>B</p><p' . $after . '>C</p>',
+                [['A'], ['B'], ['C']],
+            ],
+            'hidden element' => ['<p>A</p><p style="display:none;page-break-after:always">X</p><p>B</p>', [['A', 'B']]],
+            'before a hidden element' => ['<p' . $after . '>A</p><p style="display:none">X</p>', [['A']]],
+            'table' => ['<table' . $after . '><tr><td>A</td></tr></table><p>B</p>', [['A'], ['B']]],
+            'table row' => [
+                '<table>' . $head . '<tr' . $after . '><td>A</td></tr><tr><td>B</td></tr></table>',
+                [['HEAD', 'A'], ['HEAD', 'B']],
+            ],
+            'last table row' => [
+                '<table>' . $head . '<tr' . $after . '><td>A</td></tr></table><p>B</p>',
+                [['HEAD', 'A'], ['B']],
+            ],
+            'table cell' => ['<table><tr><td' . $after . '>A</td><td>B</td></tr></table>', [['A', 'B']]],
+            'in a table cell' => [
+                self::getBreakTable('LEFT', '<div' . $after . '>X1</div>X2'),
+                [['LEFT', 'X1'], ['X2', 'AFTER', 'END']],
+            ],
+            'last element of a table cell' => [
+                self::getBreakTable('LEFT', '<div' . $after . '>X1</div>'),
+                [['LEFT', 'X1', 'AFTER', 'END']],
+            ],
+            'list item' => ['<ul><li' . $after . '>A</li><li>B</li></ul>', [['A'], ['B']]],
+            'unmatched closing tag' => ['<div' . $after . '>A</p>B</div>C', [['A', 'B', 'C']]],
+        ];
+    }
+
+    /**
+     * @param list<list<string>> $expected
+     *
+     * @throws \Throwable
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('breakAfterProvider')]
+    public function testBreakAfterAnElementMovesTheFollowingContent(string $html, array $expected): void
+    {
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell($html, 15, 20, 180);
+
+        $this->assertPageTexts($expected, $pdf);
+    }
+
+    /** @throws \Throwable */
+    public function testBreakAfterAnElementIsIgnoredByGetHTMLCell(): void
+    {
+        $pdf = $this->getDocument();
+
+        $out = $pdf->getHTMLCell('<p style="page-break-after:always">A</p><p>B</p>', 15, 20, 180);
+
+        $this->assertCount(1, $pdf->page->getPages());
+        $this->assertCount(2, $this->getTextOrdinates($out));
+    }
+
+    /** @throws \Throwable */
+    public function testBreakAfterAnElementMovesAFollowingImage(): void
+    {
+        $image = '<img src="' . \dirname(__DIR__) . '/examples/images/tcpdf_logo.jpg" width="50" height="20" />';
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell('<p style="page-break-after:always">A</p>' . $image, 15, 20, 180);
+
+        $pages = $this->getPageContents($pdf);
+        $this->assertCount(2, $pages);
+        $this->assertStringNotContainsString(' Do', $pages[0] ?? '');
+        $this->assertStringContainsString(' Do', $pages[1] ?? '');
+    }
 }

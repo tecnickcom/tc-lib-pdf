@@ -6,8 +6,8 @@ declare(strict_types=1);
  * E094_html_page_breaks.php
  *
  * Visual inspection sheet for page breaks requested by the HTML content: CSS
- * page-break-before inside a styled table, the tcpdf pageBreak tag, and breaks inside
- * table cells. Each case states the expected result.
+ * page-break-before inside a styled table, the tcpdf pageBreak tag, breaks inside table
+ * cells, and page-break-after. Each case states the expected result.
  *
  * @category    Library
  * @package     Pdf
@@ -198,6 +198,35 @@ $breakCases = [
 ];
 
 foreach ($breakCases as $title => $case) {
+    $posy = $drawTitle($title, $case[0]);
+    $selectFont();
+    $pdf->addHTMLCell($case[1], 15, $posy, 180);
+}
+
+// ----------
+// Page breaks after an element.
+// ----------
+
+$breakAfterCases = [
+    'page-break-after on a block' => [
+        'the second paragraph is at the top margin of the next page; no empty page follows it, although it also has a '
+            . 'page-break-after.',
+        '<p style="page-break-after:always">First paragraph.</p>'
+            . '<p style="page-break-after:always">Second paragraph, the last content.</p>',
+    ],
+    'page-break-after next to page-break-before' => [
+        'one page break only: the second paragraph is on the next page, which is not preceded by an empty page.',
+        '<p style="page-break-after:always">First paragraph.</p>'
+            . '<p style="page-break-before:always">Second paragraph, on the page right after this one.</p>',
+    ],
+    'page-break-after on a table row' => [
+        'the head and row 1 on this page; the head and row 2 on the next page.',
+        '<table border="1" cellpadding="3"><thead><tr style="background-color:#cccccc"><th>head</th></tr></thead>'
+            . '<tr style="page-break-after:always"><td>row 1</td></tr><tr><td>row 2</td></tr></table>',
+    ],
+];
+
+foreach ($breakAfterCases as $title => $case) {
     $posy = $drawTitle($title, $case[0]);
     $selectFont();
     $pdf->addHTMLCell($case[1], 15, $posy, 180);

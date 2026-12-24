@@ -400,6 +400,7 @@ namespace Com\Tecnick\Pdf;
  *     'bcellctx': array<int, THTMLTableCellContext>,
  *     'blockbuf': array<int, THTMLBlockBuf>,
  *     'pageout'?: array<int, array{pid: int, out: string}>,
+ *     'breakafter'?: string,
  *     'linkstack': array<int, array{href: string, desc: string}>,
  *     'listack': array<int, array{
  *         originx: float,

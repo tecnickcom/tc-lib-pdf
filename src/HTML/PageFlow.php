@@ -551,8 +551,7 @@ trait PageFlow
 
         return (
             ($elm['attribute']['pagebreak'] ?? '') !== ''
-            || $elm['self']
-            && ($elm['attribute']['pagebreakafter'] ?? '') !== ''
+            || ($elm['attribute']['pagebreakafter'] ?? '') !== ''
             || $page !== ''
             && $page !== 'auto'
             && $page !== $activepage
