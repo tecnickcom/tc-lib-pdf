@@ -1323,6 +1323,7 @@ trait PageFlow
      * the last part.
      *
      * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $key DOM index of the closing TR tag.
      *
      * @return string PDF code of the last part.
      *
@@ -1330,8 +1331,14 @@ trait PageFlow
      * @throws \Com\Tecnick\Pdf\Font\Exception
      * @throws \Throwable
      */
-    protected function closeHTMLFragmentedRow(array &$hrc, int $tableidx, float &$tpx, float &$tpy, float &$tpw): string
-    {
+    protected function closeHTMLFragmentedRow(
+        array &$hrc,
+        int $key,
+        int $tableidx,
+        float &$tpx,
+        float &$tpy,
+        float &$tpw,
+    ): string {
         $table = $hrc['tablestack'][$tableidx] ?? null;
         $frag = $table['frag'] ?? null;
         if ($table === null || $frag === null) {
@@ -1361,6 +1368,19 @@ trait PageFlow
             if ($last === 0) {
                 $lastbottom = \max($lastbottom, $table['rowtop'] + ($cell['minheight'] ?? 0.0));
             }
+        }
+
+        $minheight = $this->getHTMLTableLastRowMinHeight($hrc, $key, $table);
+        if ($minheight > 0.0) {
+            // The last part takes the height left by the previous ones, down to its region bottom.
+            $tabletop = $table['originy'];
+            for ($seg = 0; $seg < $last; ++$seg) {
+                $minheight -= ($segments[$seg]['bottom'] ?? $tabletop) - $tabletop;
+                $tabletop = $segments[$seg + 1]['tabletop'] ?? $tabletop;
+            }
+
+            $minbottom = $tabletop + $minheight - $table['cellspacingv'] - ($table['frame']['B'] ?? 0.0);
+            $lastbottom = \max($lastbottom, $last === 0 ? $minbottom : \min($minbottom, $lastseg['bottom']));
         }
 
         $out = '';

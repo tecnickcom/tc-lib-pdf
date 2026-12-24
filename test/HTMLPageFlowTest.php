@@ -1959,6 +1959,26 @@ class HTMLPageFlowTest extends TestUtil
     }
 
     /** @throws \Throwable */
+    public function testTableHeightIsKeptByARowWithABreak(): void
+    {
+        $ends = [];
+        foreach (['', ' style="page-break-after:always"'] as $attr) {
+            $pdf = $this->getDocument();
+            $pdf->addHTMLCell(
+                '<table border="1" height="400"><tr><td>A<p' . $attr . '>x</p></td><td>B</td></tr></table>TAIL',
+                15,
+                20,
+                180,
+            );
+            $this->assertCount(1, $pdf->page->getPages());
+            $lines = \array_column($this->getTextOrdinates($this->getPageContent($pdf, 0)), 1, 0);
+            $ends[] = \round($lines['TAIL'] ?? 0.0, 2);
+        }
+
+        $this->assertCount(1, \array_unique($ends));
+    }
+
+    /** @throws \Throwable */
     public function testSpanningCellContinuesBelowTheRepeatedHead(): void
     {
         $head = '<thead><tr><th>HEAD</th><th>HEAD2</th></tr></thead>';
@@ -2018,5 +2038,34 @@ class HTMLPageFlowTest extends TestUtil
         // 20 px and 4 px of padding above the page bottom.
         $top = (float) ($rect[1] ?? 0.0);
         $this->assertEqualsWithDelta(18.0, \min($top, $top + (float) ($rect[2] ?? 0.0)), 0.5);
+    }
+
+    /** @throws \Throwable */
+    public function testTableHeightCoversThePartsOfItsLastRow(): void
+    {
+        $brk = '<br pagebreak="true" />';
+        $bottoms = [];
+        foreach (['', ' height="1500"', ' height="9000"'] as $attr) {
+            $pdf = $this->getDocument();
+            $pdf->addHTMLCell(
+                '<table' . $attr . '><tr><td style="background-color:#ffcc00">A' . $brk . 'B</td></tr></table>',
+                15,
+                20,
+                180,
+            );
+            $this->assertCount(2, $pdf->page->getPages());
+            $rect = [];
+            $this->assertSame(1, \preg_match(
+                '/1\.000000 0\.800000 0\.000000 rg\s+[-0-9.]+ ([-0-9.]+) [-0-9.]+ ([-0-9.]+) re/',
+                $this->getPageContent($pdf, 1),
+                $rect,
+            ));
+            $top = (float) ($rect[1] ?? 0.0);
+            $bottoms[] = \min($top, $top + (float) ($rect[2] ?? 0.0));
+        }
+
+        $this->assertLessThan($bottoms[0] ?? 0.0, $bottoms[1] ?? 0.0);
+        $this->assertLessThan($bottoms[1] ?? 0.0, $bottoms[2] ?? 0.0);
+        $this->assertGreaterThanOrEqual(-0.01, $bottoms[2] ?? -1.0);
     }
 }
