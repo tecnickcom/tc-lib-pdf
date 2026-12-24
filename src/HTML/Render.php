@@ -471,6 +471,7 @@ trait Render
                 $appendFragment($this->replayHTMLOpenTableHead($hrc, $theadhtml, $tpx, $tpy, $tpw, $tph, $parent));
             } elseif ($theadhtml !== '') {
                 $appendFragment($this->replayHTMLTableHead($hrc, $theadhtml, $tpx, $tpy, $tpw, $tph, $parent));
+                $this->moveHTMLTableSpansTo($hrc, $tpy);
             }
         }
     }

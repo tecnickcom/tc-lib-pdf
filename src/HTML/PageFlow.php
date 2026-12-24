@@ -712,9 +712,31 @@ trait PageFlow
         $table['rowtop'] = $heady + $table['cellspacingv'];
         $hrc['tablestack'][$tidx] = $table;
         $tpy = $table['rowtop'];
+        $this->moveHTMLTableSpansTo($hrc, $tpy);
         $this->resetHTMLLineCursor($hrc, $tpx, $tpw);
 
         return $this->captureHTMLFragment($hrc, $head) ? '' : $head;
+    }
+
+    /**
+     * Moves the open cells spanning rows of the innermost table to the given row top.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     */
+    protected function moveHTMLTableSpansTo(array &$hrc, float $rowtop): void
+    {
+        $tidx = \array_key_last($hrc['tablestack']);
+        $table = $tidx === null ? null : $hrc['tablestack'][$tidx] ?? null;
+        if ($tidx === null || $table === null) {
+            return;
+        }
+
+        foreach ($table['rowspans'] as $sidx => $span) {
+            $span['rowtop'] = $rowtop;
+            $table['rowspans'][$sidx] = $span;
+        }
+
+        $hrc['tablestack'][$tidx] = $table;
     }
 
     /**

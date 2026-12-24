@@ -1959,6 +1959,43 @@ class HTMLPageFlowTest extends TestUtil
     }
 
     /** @throws \Throwable */
+    public function testSpanningCellContinuesBelowTheRepeatedHead(): void
+    {
+        $head = '<thead><tr><th>HEAD</th><th>HEAD2</th></tr></thead>';
+        $span = '<td rowspan="2" style="background-color:#ffcc00">SPAN</td>';
+        $tables = [
+            '<table width="100%">'
+                . $head
+                . '<tr style="page-break-after:always">'
+                . $span
+                . '<td>r1</td></tr><tr><td>r2</td></tr></table>',
+            '<table width="100%"><tr><td><table width="100%">'
+                . $head
+                . '<tr>'
+                . $span
+                . '<td>r1</td></tr><tr style="page-break-before:always"><td>r2</td></tr></table></td></tr></table>',
+        ];
+        foreach ($tables as $html) {
+            $pdf = $this->getDocument();
+            $pdf->addHTMLCell($html, 15, 20, 180);
+
+            $this->assertCount(2, $pdf->page->getPages());
+            $content = $this->getPageContent($pdf, 1);
+            $lines = \array_column($this->getTextOrdinates($content), 1, 0);
+            $rect = [];
+            $this->assertSame(1, \preg_match(
+                '/1\.000000 0\.800000 0\.000000 rg\s+[-0-9.]+ ([-0-9.]+) [-0-9.]+ ([-0-9.]+) re/',
+                $content,
+                $rect,
+            ));
+            $top = (float) ($rect[1] ?? 0.0);
+            $bottom = $top + (float) ($rect[2] ?? 0.0);
+            $this->assertLessThan($lines['HEAD'] ?? 0.0, \max($top, $bottom));
+            $this->assertLessThan($lines['r2'] ?? 0.0, \min($top, $bottom));
+        }
+    }
+
+    /** @throws \Throwable */
     public function testBlockInANestedCellEndsInsideItsCellAtABreak(): void
     {
         $pdf = $this->getDocument();
