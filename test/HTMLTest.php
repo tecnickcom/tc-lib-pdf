@@ -17975,6 +17975,142 @@ class HTMLTest extends TestUtil
     }
 
     /**
+     * Returns the column widths of the first table of an HTML fragment laid out in 180 mm.
+     *
+     * @return array<int, float>
+     *
+     * @throws \Throwable
+     */
+    private function getTableLayoutColWidths(string $html): array
+    {
+        $obj = $this->getInternalTestObject();
+        $this->initFontAndPage($obj);
+
+        return $obj->exposeHTMLTableLayoutColWidths($obj->exposeGetHTMLDOM($html), 180.0);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: array<int, float>}>
+     */
+    public static function laterRowWidthProvider(): array
+    {
+        $text = 'John Doe, Senior Operations Manager, Acme Corp';
+
+        return [
+            'narrow spacer' => [
+                '<table><tr><td>' . $text . '</td></tr><tr><td width="15" style="width:11.25pt"></td></tr></table>',
+                [180.0],
+            ],
+            'narrow spacer, attribute only' => [
+                '<table><tr><td>' . $text . '</td></tr><tr><td width="15"></td></tr></table>',
+                [180.0],
+            ],
+            'narrow spacer, style only' => [
+                '<table><tr><td>' . $text . '</td></tr><tr><td style="width:15px"></td></tr></table>',
+                [180.0],
+            ],
+            'columns under a spanning heading' => [
+                '<table><tr><td colspan="2">Heading across both columns</td></tr>'
+                    . '<tr><td width="100">x</td><td>yy</td></tr></table>',
+                [26.4583, 153.5417],
+            ],
+            'percentage under a heading row' => [
+                '<table><tr><td>Name</td><td>Value</td></tr><tr><td width="30%">x</td><td>y</td></tr></table>',
+                [54.0, 126.0],
+            ],
+            'first of two later widths' => [
+                '<table><tr><td>Name</td><td>Value</td></tr><tr><td width="40%">x</td><td>y</td></tr>'
+                    . '<tr><td width="60%">x</td><td>y</td></tr></table>',
+                [72.0, 108.0],
+            ],
+            'usable width after a narrow spacer' => [
+                '<table><tr><td>Name</td><td>Value</td></tr><tr><td width="2"></td><td></td></tr>'
+                    . '<tr><td width="40%">x</td><td>y</td></tr></table>',
+                [72.0, 108.0],
+            ],
+            'column reached only by a later row' => [
+                '<table><tr><td width="50%">x</td></tr><tr><td>x</td><td width="20">y</td></tr></table>',
+                [90.0, 5.2917],
+            ],
+            'explicit first row' => [
+                '<table><tr><td width="50%">Name</td><td>Value</td></tr>'
+                    . '<tr><td width="15"></td><td></td></tr></table>',
+                [90.0, 90.0],
+            ],
+            'column tag' => [
+                '<table><colgroup><col width="50%"><col></colgroup><tr><td>Name</td><td>Value</td></tr>'
+                    . '<tr><td width="15"></td><td></td></tr></table>',
+                [90.0, 90.0],
+            ],
+            'fixed layout' => [
+                '<table style="table-layout:fixed"><tr><td>Name</td><td>Value</td></tr>'
+                    . '<tr><td width="40%"></td><td></td></tr></table>',
+                [90.0, 90.0],
+            ],
+            'fixed layout, column reached only by a later row' => [
+                '<table style="table-layout:fixed"><tr><td width="50%">x</td></tr>'
+                    . '<tr><td>x</td><td width="20">y</td></tr></table>',
+                [90.0, 5.2917],
+            ],
+        ];
+    }
+
+    /**
+     * @param array<int, float> $expected
+     *
+     * @throws \Throwable
+     */
+    #[DataProvider('laterRowWidthProvider')]
+    public function testLaterRowWidthSizesAColumnThatHoldsItsText(string $html, array $expected): void
+    {
+        $widths = $this->getTableLayoutColWidths($html);
+
+        $this->assertCount(\count($expected), $widths);
+        foreach ($expected as $idx => $width) {
+            $this->assertEqualsWithDelta($width, $widths[$idx] ?? 0.0, 0.001);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testLaterRowWidthIsComparedWithTheMinimumContentWidth(): void
+    {
+        $obj = $this->getInternalTestObject();
+        $this->initFontAndPage($obj);
+        $minimum =
+            $obj->exposeHTMLTableMinColWidths($obj->exposeGetHTMLDOM(
+                '<table><tr><td>Name</td><td>Value</td></tr></table>',
+            ))[0] ?? 0.0;
+        $this->assertGreaterThan(1.0, $minimum);
+
+        $table = '<table><tr><td>Name</td><td>Value</td></tr><tr><td style="width:%Fmm"></td><td></td></tr></table>';
+        $natural = $this->getTableLayoutColWidths('<table><tr><td>Name</td><td>Value</td></tr></table>')[0] ?? 0.0;
+        $below = $this->getTableLayoutColWidths(\sprintf($table, $minimum - 0.1))[0] ?? 0.0;
+        $equal = $this->getTableLayoutColWidths(\sprintf($table, $minimum + 0.00001))[0] ?? 0.0;
+        $above = $this->getTableLayoutColWidths(\sprintf($table, $minimum + 0.1))[0] ?? 0.0;
+
+        $this->assertEqualsWithDelta($natural, $below, 0.001);
+        $this->assertEqualsWithDelta($minimum, $equal, 0.001);
+        $this->assertEqualsWithDelta($minimum + 0.1, $above, 0.001);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function testLaterSpanningCellWidthIsResolvedForEachColumn(): void
+    {
+        // 30 mm for each column: enough for "ab", too narrow for the long word.
+        $widths = $this->getTableLayoutColWidths(
+            '<table><tr><td>ab</td><td>Supercalifragilisticexpialidocious</td></tr>'
+            . '<tr><td colspan="2" style="width:60mm"></td></tr></table>',
+        );
+
+        $this->assertEqualsWithDelta(30.0, $widths[0] ?? 0.0, 0.001);
+        $this->assertEqualsWithDelta(150.0, $widths[1] ?? 0.0, 0.001);
+    }
+
+    /**
      * @throws \Throwable
      */
     public function testParseHTMLAttributesFontSizeUsesNumericFallbackWhenParentSizeMissing(): void

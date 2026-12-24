@@ -377,8 +377,10 @@ trait TableLayout
      *
      * COL/COLGROUP widths come first. The explicit `width` and the text length of the
      * TD/TH cells of the first body row size the columns they cover; later body rows
-     * size only the columns the first row does not reach. Columns without a width
-     * hint keep the equal default width. With the automatic table layout, the columns
+     * size the columns the first row does not reach. With the automatic table layout,
+     * the explicit `width` of a later row also sizes a column of the first row without
+     * an explicit width, when it holds the minimum content width of the column. Columns
+     * without a width hint keep the equal default width. With the automatic table layout, the columns
      * narrower than their minimum content width are then widened (see
      * applyHTMLTableMinColWidths()).
      *
@@ -418,6 +420,10 @@ trait TableLayout
             // columns sized by the first body row
             'firstrow' => [],
             'weights' => \array_fill(0, \max(0, $cols), 0.0),
+            // minimum content widths, with the automatic layout
+            'minwidths' => $tableLayout === 'auto'
+                ? $this->getHTMLTableMinColWidths($dom, $tablekey, $cols, $grid, $cellpadding, $basefont, $cellborders)
+                : [],
             'hasexplicit' => false,
             'hascontent' => false,
         ];
@@ -531,11 +537,7 @@ trait TableLayout
             return $colwidths;
         }
 
-        return $this->applyHTMLTableMinColWidths(
-            $colwidths,
-            $this->getHTMLTableMinColWidths($dom, $tablekey, $cols, $grid, $cellpadding, $basefont, $cellborders),
-            $hints['explicit'],
-        );
+        return $this->applyHTMLTableMinColWidths($colwidths, $hints['minwidths'], $hints['explicit']);
     }
 
     /**
@@ -649,7 +651,9 @@ trait TableLayout
      * Apply the width hint of a body row cell: its explicit width, or else the length
      * of its text with the automatic table layout. The first body row sizes the
      * columns it covers; a later row sizes only the columns that no earlier hint of
-     * the same kind reaches.
+     * the same kind reaches. The explicit width of a later row sizes a column of the
+     * first row only with the automatic layout, and when the column holds its minimum
+     * content width.
      *
      * @param THTMLTableColHints $hints Column width hints.
      * @param THTMLAttrib $elm TD or TH node.
@@ -683,6 +687,17 @@ trait TableLayout
         if ($cellw > 0.0 && ($firstRow || $explicitHits === 0)) {
             $percw = $cellw / $colspan;
             foreach ($spanned as $idx) {
+                if (
+                    !$firstRow
+                    && isset($hints['firstrow'][$idx])
+                    && (
+                        $tableLayout !== 'auto'
+                        || ($percw + self::WIDTH_TOLERANCE) < ($hints['minwidths'][$idx] ?? 0.0)
+                    )
+                ) {
+                    continue;
+                }
+
                 $hints['colwidths'][$idx] = $percw;
                 $hints['explicit'][$idx] = true;
                 $hints['hasexplicit'] = true;

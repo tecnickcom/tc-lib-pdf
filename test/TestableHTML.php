@@ -277,6 +277,50 @@ class TestableHTML extends \Com\Tecnick\Pdf\Tcpdf
     }
 
     /**
+     * Returns the column widths of the first table of a DOM, as resolved for rendering.
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     *
+     * @return array<int, float>
+     *
+     * @throws \Throwable
+     */
+    public function exposeHTMLTableLayoutColWidths(array $dom, float $width): array
+    {
+        foreach (\array_keys($dom) as $key) {
+            $elm = $this->getHTMLDOMNode($dom, $key);
+            if ($elm !== null && $elm['value'] === 'table' && $elm['opening']) {
+                return $this->getHTMLTableLayoutNode($dom, $key, $elm, $width, '')['pendingcolwidths'] ?? [];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * Returns the minimum content width of the columns of the first table of a DOM.
+     *
+     * @param array<int, THTMLDOMNode> $dom
+     *
+     * @return array<int, float>
+     *
+     * @throws \Throwable
+     */
+    public function exposeHTMLTableMinColWidths(array $dom): array
+    {
+        foreach (\array_keys($dom) as $key) {
+            $elm = $this->getHTMLDOMNode($dom, $key);
+            if ($elm !== null && $elm['value'] === 'table' && $elm['opening']) {
+                $grid = $this->getHTMLTableGrid($dom, $key);
+
+                return $this->getHTMLTableMinColWidths($dom, $key, $grid['cols'], $grid['cells'], 0.0);
+            }
+        }
+
+        return [];
+    }
+
+    /**
      * @phpstan-param array<int, THTMLAttrib> $dom
      *
      * @return array{cols: int, cells: array<int, array{0: int, 1: int}>}

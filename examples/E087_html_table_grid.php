@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * Visual inspection sheet for HTML table layout: keep-together tables, rows with
  * different cell counts, row height estimates of spanning cells near the page
- * bottom, and explicit cell heights. Each case states the expected result.
+ * bottom, explicit cell heights, and column widths set by later rows. Each case states the expected result.
  *
  * @category    Library
  * @package     Pdf
@@ -278,6 +278,32 @@ $pdf->addHTMLCell(
     $posy,
     120,
 );
+
+$posy = $drawTitle(
+    'Column widths set by the rows after the first one',
+    'a later width sizes a column of the first row only when the column can still hold its longest word.',
+);
+
+$laterWidthCases = [
+    'empty 15px spacer cell under a text: the text stays on one line' =>
+        '<tr><td style="background-color:#ffeecc">John Doe, Senior Operations Manager, Acme Corp</td></tr>'
+            . '<tr><td width="15"></td></tr>',
+    '100px column under a heading over both columns: the first column is narrow' =>
+        '<tr><td colspan="2" style="background-color:#cccccc">Heading over both columns</td></tr>'
+            . '<tr><td width="100" style="background-color:#ffeecc">100px</td>'
+            . '<td style="background-color:#ccddff">the rest of the width</td></tr>',
+    '30% column under a heading row: the first column takes 30% of the width' =>
+        '<tr style="background-color:#cccccc"><td>Name</td><td>Value</td></tr>'
+            . '<tr><td width="30%" style="background-color:#ffeecc">30%</td>'
+            . '<td style="background-color:#ccddff">70%</td></tr>',
+];
+
+foreach ($laterWidthCases as $label => $rows) {
+    $note($label, 10, $posy, 50);
+    $selectFont();
+    $pdf->addHTMLCell('<table border="1" cellpadding="2">' . $rows . '</table>', 65, $posy, 120);
+    $posy = \max($posy + 16.0, $pdf->getLastHTMLCellEnd()['y'] + 8.0);
+}
 
 // ----------
 // Part 6: cell borders are drawn over the cell backgrounds.

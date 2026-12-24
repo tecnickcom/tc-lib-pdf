@@ -342,6 +342,7 @@ namespace Com\Tecnick\Pdf;
  *     explicit: array<int, bool>,
  *     firstrow: array<int, bool>,
  *     weights: array<int, float>,
+ *     minwidths: array<int, float>,
  *     hasexplicit: bool,
  *     hascontent: bool
  * }
