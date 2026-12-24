@@ -1957,4 +1957,29 @@ class HTMLPageFlowTest extends TestUtil
         $this->assertStringNotContainsString(' Do', $pages[0] ?? '');
         $this->assertStringContainsString(' Do', $pages[1] ?? '');
     }
+
+    /** @throws \Throwable */
+    public function testBlockInANestedCellEndsInsideItsCellAtABreak(): void
+    {
+        $pdf = $this->getDocument();
+        $pdf->addHTMLCell(
+            '<table width="100%" cellpadding="20"><tr><td rowspan="2">SPAN</td><td>'
+            . '<table width="100%" border="1" cellpadding="4"><tr><td>N</td><td>'
+            . '<div style="background-color:#ffeecc">x<br pagebreak="true" />y</div></td></tr></table>'
+            . '</td></tr><tr><td>S2</td></tr></table>',
+            15,
+            20,
+            180,
+        );
+
+        $rect = [];
+        $this->assertSame(1, \preg_match(
+            '/1\.000000 0\.933333 0\.800000 rg\s+[-0-9.]+ ([-0-9.]+) [-0-9.]+ ([-0-9.]+) re/',
+            $this->getPageContent($pdf, 0),
+            $rect,
+        ));
+        // 20 px and 4 px of padding above the page bottom.
+        $top = (float) ($rect[1] ?? 0.0);
+        $this->assertEqualsWithDelta(18.0, \min($top, $top + (float) ($rect[2] ?? 0.0)), 0.5);
+    }
 }

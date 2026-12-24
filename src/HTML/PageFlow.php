@@ -265,10 +265,11 @@ trait PageFlow
 
     /**
      * Appends PDF code to the innermost open block buffer opened at a table cell depth,
-     * and returns the PDF code of the open blocks of that depth down to the given
-     * ordinate; returns the given code when there are none.
+     * and returns the PDF code of the open blocks of that depth down to the bottom of
+     * the enclosing cell; returns the given code when there are none.
      *
      * @param THTMLRenderContext $hrc HTML render context.
+     * @param float $tpy Bottom of the rendered content.
      *
      * @throws \Com\Tecnick\Pdf\Page\Exception
      */
@@ -292,7 +293,32 @@ trait PageFlow
         $last['buffer'] .= $code;
         $hrc['blockbuf'][$lastidx] = $last;
 
-        return $this->flushOpenBlockBuffers($hrc, $tpy, $depth, $depth);
+        return $this->flushOpenBlockBuffers(
+            $hrc,
+            $tpy,
+            $depth,
+            $depth,
+            $this->getHTMLOpenCellsBottom($hrc, $depth, $tpy),
+        );
+    }
+
+    /**
+     * Returns the bottom of the region less the bottom padding of the given number of
+     * outermost open table cells, and not above the given ordinate.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     *
+     * @throws \Com\Tecnick\Pdf\Page\Exception
+     */
+    protected function getHTMLOpenCellsBottom(array $hrc, int $depth, float $tpy): float
+    {
+        $region = $this->page->getRegion();
+        $bottom = $region['RY'] + $region['RH'];
+        for ($idx = 0; $idx < $depth; ++$idx) {
+            $bottom -= $hrc['bcellctx'][$idx]['padding']['B'] ?? 0.0;
+        }
+
+        return \max($bottom, $tpy);
     }
 
     /**
@@ -311,7 +337,6 @@ trait PageFlow
      */
     protected function closeHTMLOpenRowsPart(array &$hrc, float $tpy, int $first): string
     {
-        $region = $this->page->getRegion();
         $out = '';
         $bottom = $tpy;
         for ($tidx = \count($hrc['tablestack']) - 1; $tidx >= $first; --$tidx) {
@@ -329,12 +354,7 @@ trait PageFlow
             $rowopen = $open !== null || $table['colindex'] > 0;
             $out = '';
             if ($rowopen) {
-                $bottom = $region['RY'] + $region['RH'];
-                for ($idx = 0; $idx < $tidx; ++$idx) {
-                    $bottom -= $hrc['bcellctx'][$idx]['padding']['B'] ?? 0.0;
-                }
-
-                $bottom = \max($bottom, $tpy);
+                $bottom = $this->getHTMLOpenCellsBottom($hrc, $tidx, $tpy);
                 foreach ($table['cells'] as $cidx => $cell) {
                     $out .= $this->renderHTMLOpenRowCell($table, $cell, $bottom);
                     unset($cell['range']);
@@ -709,6 +729,7 @@ trait PageFlow
      * table cell depth from $mindepth to $maxdepth are flushed.
      *
      * @param THTMLRenderContext $hrc HTML render context.
+     * @param ?float $bottom Bottom of the blocks, or null for the bottom of the flow area.
      *
      * @throws \Com\Tecnick\Pdf\Page\Exception
      */
@@ -717,6 +738,7 @@ trait PageFlow
         float $tpy,
         int $mindepth = 0,
         int $maxdepth = \PHP_INT_MAX,
+        ?float $bottom = null,
     ): string {
         if ($hrc['blockbuf'] === []) {
             return '';
@@ -726,7 +748,7 @@ trait PageFlow
         // styled block (background/border) is continuous across the page break.
         // Each buffer's `by` is reset to the new region top after the break, so
         // the next page's rectangle abuts this one.
-        $pageBottom = $tpy + $this->getHTMLRemainingHeight($hrc, $tpy);
+        $pageBottom = $bottom ?? ($tpy + $this->getHTMLRemainingHeight($hrc, $tpy));
 
         $rendered = '';
         for ($i = \count($hrc['blockbuf']) - 1; $i >= 0; --$i) {
