@@ -430,15 +430,27 @@ trait Render
         callable $appendFragment,
     ): void {
         $didpagebreak = false;
+        $breakAfter = $hrc['breakafter'] ?? '';
+        if ($elm['value'] === 'tfoot') {
+            // The break before a group of rows is applied before its first row.
+            $breakBefore = $this->getHTMLPageBreakMode($elm, 'pagebreak');
+            if ($this->applyHTMLNamedPageSemantics($hrc, $elm, $breakBefore !== '', $tpx, $tpy)) {
+                $breakBefore = 'true';
+            }
+
+            $hrc['breakafter'] = $this->mergeHTMLPageBreakModes($breakAfter, $breakBefore);
+            return;
+        }
+
+        // A break requested after the previous content is merged with the one before
+        // this element, and dropped when no content follows.
+        $hrc['breakafter'] = '';
+        if ($breakAfter !== '' && !$this->hasHTMLContentFrom($hrc, $key)) {
+            $breakAfter = '';
+        }
+
         // The pagebreak attribute of a tcpdf tag is the mode of its own page break.
         $tcpdfBreakMode = $elm['value'] === 'tcpdf' ? $this->getHTMLTcpdfPageBreakMode($elm) : null;
-        // A break requested after the previous content is merged with the one before
-        // this element. The tags that only group table rows or columns do not take it.
-        $breakAfter = '';
-        if (!\in_array($elm['value'], ['caption', 'col', 'colgroup', 'tbody', 'tfoot', 'thead'], true)) {
-            $breakAfter = $hrc['breakafter'] ?? '';
-            $hrc['breakafter'] = '';
-        }
 
         if ($tcpdfBreakMode !== null) {
             $didpagebreak = $this->breakHTMLPageWithOpenBlocks(
@@ -453,6 +465,27 @@ trait Render
         }
 
         $breakBefore = $elm['value'] === 'tcpdf' ? '' : $this->getHTMLPageBreakMode($elm, 'pagebreak');
+        $table = $hrc['tablestack'][\array_key_last($hrc['tablestack']) ?? -1] ?? null;
+        if ($table !== null && $elm['value'] === 'tr') {
+            // The break before the first cell of a row moves the row.
+            $cell = $this->getHTMLRowFirstCell($hrc, $key);
+            if ($cell !== null) {
+                $breakBefore = $this->mergeHTMLPageBreakModes($breakBefore, $this->getHTMLPageBreakMode(
+                    $cell,
+                    'pagebreak',
+                ));
+            }
+        } elseif ($table !== null && ($elm['value'] === 'td' || $elm['value'] === 'th')) {
+            if ($table['colindex'] === 0 && ($hrc['dom'][$elm['parent']]['value'] ?? '') === 'tr') {
+                // Applied before the row.
+                $breakBefore = '';
+            } elseif (($table['frag'] ?? null) !== null) {
+                // In a split row the break is applied before the content of the cell.
+                $hrc['breakafter'] = $breakBefore;
+                $breakBefore = '';
+            }
+        }
+
         $breakBefore = $this->mergeHTMLPageBreakModes($breakAfter, $breakBefore);
         if ($this->applyHTMLNamedPageSemantics($hrc, $elm, $breakBefore !== '', $tpx, $tpy)) {
             $didpagebreak = $this->breakHTMLPageWithOpenBlocks($hrc, $tpx, $tpy, $tpw, $appendFragment, '');
@@ -474,6 +507,102 @@ trait Render
                 $this->moveHTMLTableSpansTo($hrc, $tpy);
             }
         }
+    }
+
+    /**
+     * Returns the first visible cell of a table row, or null.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $trkey DOM key of the opening <tr> tag.
+     *
+     * @return ?THTMLAttrib
+     */
+    protected function getHTMLRowFirstCell(array &$hrc, int $trkey): ?array
+    {
+        $numel = \count($hrc['dom']);
+        $key = $trkey + 1;
+        while ($key < $numel) {
+            $elm = $this->getHTMLDOMNode($hrc['dom'], $key);
+            if ($elm === null || !$elm['tag']) {
+                ++$key;
+                continue;
+            }
+
+            if (!$elm['opening'] || $elm['value'] !== 'td' && $elm['value'] !== 'th') {
+                return null;
+            }
+
+            if (!$elm['hide']) {
+                return $elm;
+            }
+
+            $key = $this->getHTMLHiddenNodeEnd($hrc['dom'], $key, $numel, $elm['self']);
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns true when an element that takes space on the page starts at the given DOM
+     * key or after it, up to the end of the enclosing table cell.
+     *
+     * @param THTMLRenderContext $hrc HTML render context.
+     * @param int $start DOM key of the first node.
+     */
+    protected function hasHTMLContentFrom(array &$hrc, int $start): bool
+    {
+        $numel = \count($hrc['dom']);
+        $key = $start;
+        while ($key < $numel) {
+            $elm = $this->getHTMLDOMNode($hrc['dom'], $key);
+            if ($elm === null) {
+                ++$key;
+                continue;
+            }
+
+            if ($elm['tag'] && !$elm['opening']) {
+                if (($elm['value'] === 'td' || $elm['value'] === 'th') && $elm['parent'] < $start) {
+                    return false;
+                }
+
+                ++$key;
+                continue;
+            }
+
+            if ($elm['hide']) {
+                $key = $elm['tag'] ? $this->getHTMLHiddenNodeEnd($hrc['dom'], $key, $numel, $elm['self']) : $key + 1;
+                continue;
+            }
+
+            if ($elm['tag'] ? $this->isHTMLBoxNode($elm) : \trim($elm['value']) !== '') {
+                return true;
+            }
+
+            ++$key;
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns true when an element takes space on the page without any text in it.
+     *
+     * @param THTMLAttrib $elm DOM node of an opening tag.
+     */
+    protected function isHTMLBoxNode(array $elm): bool
+    {
+        return (
+            $elm['height'] > 0.0
+            || $elm['border'] !== []
+            || (($elm['padding']['T'] ?? 0.0) + ($elm['padding']['B'] ?? 0.0)) > 0.0
+            || ($elm['attribute']['pseudo-before-style'] ?? '') !== ''
+            || ($elm['attribute']['pseudo-after-style'] ?? '') !== ''
+            || \in_array(
+                $elm['value'],
+                ['button', 'hr', 'img', 'input', 'li', 'select', 'tcpdf', 'td', 'textarea', 'th'],
+                true,
+            )
+        );
     }
 
     /**
@@ -933,13 +1062,14 @@ trait Render
             return;
         }
 
-        $openelm = $this->getHTMLDOMNode($hrc['dom'], $elm['parent']);
-        if ($openelm !== null && $openelm['value'] === $elm['value']) {
+        $openelm = $hrc['dom'][$elm['parent']] ?? null;
+        $breakAfter = $openelm['attribute']['pagebreakafter'] ?? '';
+        if ($breakAfter !== '' && ($openelm['value'] ?? '') === $elm['value']) {
             // The break is applied before the following content.
-            $hrc['breakafter'] = $this->mergeHTMLPageBreakModes($hrc['breakafter'] ?? '', $this->getHTMLPageBreakMode(
-                $openelm,
-                'pagebreakafter',
-            ));
+            $hrc['breakafter'] = $this->mergeHTMLPageBreakModes(
+                $hrc['breakafter'] ?? '',
+                \is_string($breakAfter) ? $breakAfter : 'true',
+            );
         }
     }
 

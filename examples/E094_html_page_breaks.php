@@ -224,6 +224,19 @@ $breakAfterCases = [
         '<table border="1" cellpadding="3"><thead><tr style="background-color:#cccccc"><th>head</th></tr></thead>'
             . '<tr style="page-break-after:always"><td>row 1</td></tr><tr><td>row 2</td></tr></table>',
     ],
+    'page-break-before on the first cell of a row' => [
+        'the head and row 1 on this page; the head and the whole row 2 on the next page.',
+        '<table border="1" cellpadding="3"><thead><tr style="background-color:#cccccc"><th>head</th><th>head</th></tr>'
+            . '</thead><tr><td>row 1</td><td>row 1</td></tr><tr><td style="page-break-before:always">row 2</td>'
+            . '<td>row 2</td></tr></table>',
+    ],
+    'page-break-after beside a cell spanning two rows' => [
+        'the green cell is on both pages; on the next page it starts below the repeated head, beside row 2.',
+        '<table border="1" cellpadding="3"><thead><tr style="background-color:#cccccc"><th>head</th><th>head</th></tr>'
+            . '</thead><tr style="page-break-after:always"><td rowspan="2" '
+            . $green
+            . '>spanning</td><td>row 1</td></tr><tr><td>row 2</td></tr></table>',
+    ],
 ];
 
 foreach ($breakAfterCases as $title => $case) {

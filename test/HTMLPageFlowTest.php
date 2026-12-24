@@ -1958,6 +1958,93 @@ class HTMLPageFlowTest extends TestUtil
         $this->assertStringContainsString(' Do', $pages[1] ?? '');
     }
 
+    /**
+     * @return array<string, array{0: string, 1: list<list<string>>}>
+     */
+    public static function mixedBreakProvider(): array
+    {
+        $after = ' style="page-break-after:always"';
+        $before = ' style="page-break-before:always"';
+        $brk = '<br pagebreak="true" />';
+        $lines = \implode('<br />', self::getTextRange('R', 1, 80));
+
+        return [
+            'before the first cell of a row with a break' => [
+                '<p>INTRO</p><table><tr><td' . $before . '>M1' . $brk . 'M2</td><td>N</td></tr></table>',
+                [['INTRO'], ['M1', 'N'], ['M2']],
+            ],
+            'before the first cell of a tall row' => [
+                '<p>INTRO</p><table width="100%"><tr><td' . $before . '>' . $lines . '</td><td>N</td></tr></table>',
+                [['INTRO'], [...self::getTextRange('R', 1, 72), 'N'], self::getTextRange('R', 73, 80)],
+            ],
+            'before the first cell, with a table head' => [
+                '<table><thead><tr><th>HEAD</th></tr></thead><tr><td>A</td></tr><tr><td'
+                    . $before
+                    . '>B</td></tr></table>',
+                [['HEAD', 'A'], ['HEAD', 'B']],
+            ],
+            'before the second cell of a row with a break' => [
+                '<table><tr><td>L1' . $brk . 'L2</td><td' . $before . '>M</td></tr></table>',
+                [['L1'], ['L2', 'M']],
+            ],
+            'before the second cell, empty, of a row with a break' => [
+                '<table><tr><td>L1' . $brk . 'L2</td><td' . $before . '></td></tr></table><p>B</p>',
+                [['L1'], ['L2', 'B']],
+            ],
+            'after a row, before a row group' => [
+                '<table><tr' . $after . '><td>A</td></tr><tfoot' . $before . '><tr><td>B</td></tr></tfoot></table>',
+                [['A'], ['B']],
+            ],
+            'before a row group' => [
+                '<table><tr><td>A</td></tr><tfoot' . $before . '><tr><td>B</td></tr></tfoot></table>',
+                [['A'], ['B']],
+            ],
+            'before the first visible cell' => [
+                '<table><tr><td>A</td></tr><tr><td style="display:none">H</td><td' . $before . '>B</td></tr></table>',
+                [['A'], ['B']],
+            ],
+            'before the first cell of a nested table' => [
+                '<table><tr><td>L1<table><tr><td' . $before . '>B</td></tr></table></td><td>M</td></tr></table>',
+                [['L1'], ['B', 'M']],
+            ],
+            'after, before a bordered empty block' => [
+                '<p' . $after . '>A</p><div style="border:1px solid black"></div>',
+                [['A'], []],
+            ],
+            'after, before a hidden block' => ['<p' . $after . '>A</p><div style="display:none">H</div>', [['A']]],
+            'after, before a rule' => ['<p' . $after . '>A</p><hr />', [['A'], []]],
+            'after, before an empty block' => ['<p' . $after . '>A</p><div></div>', [['A']]],
+            'after, before an empty line' => ['<p' . $after . '>A</p><br />', [['A']]],
+            'after, before empty blocks and a text' => [
+                '<p' . $after . '>A</p><div></div><p></p><p>B</p>',
+                [['A'], ['B']],
+            ],
+            'after, before an empty block in a cell' => [
+                '<table><tr><td><p' . $after . '>A</p><div></div></td></tr><tr><td>B</td></tr></table>',
+                [['A', 'B']],
+            ],
+            'after, before an empty table cell' => [
+                '<p' . $after . '>A</p><table border="1"><tr><td></td></tr></table>',
+                [['A'], []],
+            ],
+        ];
+    }
+
+    /**
+     * @param list<list<string>> $expected
+     *
+     * @throws \Throwable
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('mixedBreakProvider')]
+    public function testMixedBreaksKeepTheContentInOrder(string $html, array $expected): void
+    {
+        $pdf = $this->getDocument();
+
+        $pdf->addHTMLCell($html, 15, 20, 180);
+
+        $this->assertPageTexts($expected, $pdf);
+    }
+
     /** @throws \Throwable */
     public function testTableHeightIsKeptByARowWithABreak(): void
     {
