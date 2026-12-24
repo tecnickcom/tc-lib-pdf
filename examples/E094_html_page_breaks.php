@@ -6,8 +6,8 @@ declare(strict_types=1);
  * E094_html_page_breaks.php
  *
  * Visual inspection sheet for page breaks requested by the HTML content: CSS
- * page-break-before inside a styled table, and the tcpdf pageBreak tag. Each case
- * states the expected result.
+ * page-break-before inside a styled table, the tcpdf pageBreak tag, and breaks inside
+ * table cells. Each case states the expected result.
  *
  * @category    Library
  * @package     Pdf
@@ -146,6 +146,62 @@ $pdf->addHTMLCell(
     100,
     180,
 );
+
+// ----------
+// Page breaks inside table cells.
+// ----------
+
+$yellow = 'style="background-color:#ffeecc"';
+$blue = 'style="background-color:#ccddff"';
+$green = 'style="background-color:#ddeedd"';
+$breakCell = 'before the break<br pagebreak="true" />after the break';
+$breakCases = [
+    'Page break in the second of three cells' => [
+        'this page holds "first", "before the break" and "third"; the next page holds "after the break" and the '
+            . 'last row; the three cell backgrounds are on both pages.',
+        '<table border="1" cellpadding="3"><tr><td '
+            . $yellow
+            . '>first</td><td '
+            . $blue
+            . '>'
+            . $breakCell
+            . '</td><td '
+            . $green
+            . '>third</td></tr><tr><td>last</td><td>last</td><td>last</td></tr></table>',
+    ],
+    'Page break beside a cell spanning two rows' => [
+        'this page holds "spanning", "first" and "before the break"; the next page holds "after the break" and the '
+            . 'second row; the three cell backgrounds are on both pages.',
+        '<table border="1" cellpadding="3"><tr><td rowspan="2" '
+            . $green
+            . '>spanning</td><td '
+            . $yellow
+            . '>first</td><td '
+            . $blue
+            . '>'
+            . $breakCell
+            . '</td></tr><tr><td>second row</td><td>second row</td></tr></table>',
+    ],
+    'Page break in a nested table' => [
+        'this page holds "first", "nested" and "before the break"; the next page holds "after the break", "below '
+            . 'the nested table" and the last row; the frames of both tables are on both pages.',
+        '<table border="1" cellpadding="3"><tr><td '
+            . $yellow
+            . '>first</td><td '
+            . $blue
+            . '><table border="1" cellpadding="3"><tr><td '
+            . $green
+            . '>nested</td><td>'
+            . $breakCell
+            . '</td></tr></table>below the nested table</td></tr><tr><td>last</td><td>last</td></tr></table>',
+    ],
+];
+
+foreach ($breakCases as $title => $case) {
+    $posy = $drawTitle($title, $case[0]);
+    $selectFont();
+    $pdf->addHTMLCell($case[1], 15, $posy, 180);
+}
 
 // =============================================================
 

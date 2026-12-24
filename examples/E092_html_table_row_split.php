@@ -177,6 +177,22 @@ $pdf->addHTMLCell(
     180,
 );
 
+$posy = $drawTitle(
+    'A short cell beside a cell taller than a page',
+    'the text of the left cell is at the top of the row on this page; lines 1 to 90 of the right cell follow without '
+    . 'gaps; both backgrounds are on both pages.',
+);
+$selectFont();
+$pdf->addHTMLCell(
+    '<table border="1" cellpadding="2" width="100%"><tr><td width="40%" style="background-color:#ffeecc">Left column '
+    . 'content that stays visible on this page.</td><td width="60%" style="background-color:#ccddff">'
+    . $lines('Line', 90)
+    . '</td></tr></table>',
+    15,
+    $posy,
+    180,
+);
+
 // ----------
 // Part 2: cells spanning rows over a page break.
 // ----------
@@ -377,6 +393,28 @@ $posy = $drawTitle(
 $selectFont();
 $region = $pdf->page->getRegion();
 $pdf->addHTMLCell($nestedLayout(), 15, $region['RY'] + $region['RH'] - 30, 180);
+
+$nestedRows = '';
+for ($idx = 1; $idx <= 70; ++$idx) {
+    $nestedRows .= '<tr><td>nested row ' . $idx . '</td></tr>';
+}
+
+$posy = $drawTitle(
+    'A nested table taller than a page beside a plain cell and a cell spanning two rows',
+    'the rows start on the next page, with "spanning" and "plain" at the top; the nested rows 1 to 70 follow without '
+    . 'gaps on two pages; the backgrounds of the three cells are on both; the second row is below the nested table.',
+);
+$selectFont();
+$pdf->addHTMLCell(
+    '<table border="1" cellpadding="2" width="100%"><tr><td width="20%" rowspan="2" style="background-color:#ddeedd">'
+    . 'spanning</td><td width="30%" style="background-color:#ffeecc">plain</td>'
+    . '<td width="50%" style="background-color:#ccddff"><table border="1" cellpadding="2" width="100%">'
+    . $nestedRows
+    . '</table></td></tr><tr><td>second row</td><td>second row</td></tr></table>',
+    15,
+    $posy,
+    180,
+);
 
 // =============================================================
 
