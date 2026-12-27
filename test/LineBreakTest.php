@@ -449,4 +449,140 @@ class LineBreakTest extends TestUtil
         // The font is shrunk until the word fits, instead of breaking it.
         $this->assertStringContainsString('(' . self::LONGWORD . ') Tj', $this->getContent($pdf));
     }
+
+    /**
+     * Writes a text cell 40 mm wide with the ShrinkFont mode, without padding, and
+     * returns the bounding boxes of its lines.
+     *
+     * @return list<array{x: float, y: float, w: float, h: float}>
+     *
+     * @throws \Throwable
+     */
+    private function getShrunkLineBBoxes(
+        string $font,
+        string $txt,
+        float $height,
+        float $linespace,
+        string $halign = 'L',
+        bool $add = false,
+    ): array {
+        $pdf = $this->getDocument();
+        $pdf->font->insert($pdf->pon, $font, '', 12);
+        $this->setObjectProperty($pdf, 'textLineBBoxes', []);
+        $args = [
+            'txt' => $txt,
+            'posx' => 10.0,
+            'posy' => 10.0,
+            'width' => 40.0,
+            'height' => $height,
+            'linespace' => $linespace,
+            'halign' => $halign,
+            'drawcell' => false,
+            'fit' => \Com\Tecnick\Pdf\TextFitMode::ShrinkFont->value,
+        ];
+        if ($add) {
+            $pdf->addTextCell(...$args);
+        } else {
+            $pdf->getTextCell(...$args);
+        }
+
+        $this->bcAssertEqualsWithDelta(12.0, $pdf->font->getCurrentFont()['size']);
+
+        /** @var list<array{x: float, y: float, w: float, h: float}> */
+        return $this->getObjectProperty($pdf, 'textLineBBoxes');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2?: string, 3?: bool}>
+     */
+    public static function shrunkSingleLineProvider(): array
+    {
+        $label = 'SHIP TO: ABC WAREHOUSE DOCK 12';
+
+        return [
+            'left' => ['helvetica', $label],
+            'center' => ['helvetica', $label, 'C'],
+            'right' => ['helvetica', $label, 'R'],
+            'addTextCell' => ['helvetica', $label, 'L', true],
+            'composite font' => ['freesans', $label],
+            'tab, zero width space and hyphen' => ['freesans', "SHIP TO:\tABC\u{200B}WAREHOUSE-DOCK 12"],
+            'Chinese and Latin' => ['unifont', '收货地址：上海市浦东新区 ABC 仓库 12 号门'],
+            'Hebrew and Latin' => ['freesans', 'שלום עולם ABC WAREHOUSE מחסן 12', 'R'],
+        ];
+    }
+
+    /**
+     * The line spacing is part of the fitted height: a text that wraps in the box stays
+     * on one line, as wide as the box, when the spacing is the box height.
+     *
+     * @throws \Throwable
+     */
+    #[DataProvider('shrunkSingleLineProvider')]
+    public function testShrinkFontWithLineSpaceOfTheBoxHeightKeepsOneLine(
+        string $font,
+        string $txt,
+        string $halign = 'L',
+        bool $add = false,
+    ): void {
+        $this->assertCount(2, $this->getShrunkLineBBoxes($font, $txt, 6.0, 0.0, $halign, $add));
+
+        $lines = $this->getShrunkLineBBoxes($font, $txt, 6.0, 6.0, $halign, $add);
+        $this->assertCount(1, $lines);
+        $line = $lines[0] ?? ['x' => 0.0, 'w' => 0.0];
+        $this->assertGreaterThan(39.0, $line['w']);
+        $this->assertLessThanOrEqual(40.001, $line['w']);
+        $this->assertGreaterThanOrEqual(9.999, $line['x']);
+        $this->assertLessThanOrEqual(50.001, $line['x'] + $line['w']);
+    }
+
+    /** @throws \Throwable */
+    public function testShrinkFontWithLineSpaceOfTheBoxHeightKeepsAFittingText(): void
+    {
+        $lines = $this->getShrunkLineBBoxes('helvetica', 'DOCK 12', 6.0, 6.0);
+
+        $this->assertCount(1, $lines);
+        $this->assertEquals($this->getShrunkLineBBoxes('helvetica', 'DOCK 12', 6.0, 0.0), $lines);
+    }
+
+    /** @throws \Throwable */
+    public function testShrinkFontWithLineSpaceOfTheBoxHeightWrapsAtTheMinimumFontSize(): void
+    {
+        $txt = \str_repeat('SHIP TO: ABC WAREHOUSE DOCK 12 ', 6);
+
+        $this->assertGreaterThan(1, \count($this->getShrunkLineBBoxes('helvetica', $txt, 6.0, 6.0)));
+    }
+
+    /**
+     * A font size taken from the widest line and the height of all the lines breaks the
+     * text only at the newlines.
+     *
+     * @throws \Throwable
+     */
+    public function testFontSizeFromTheWidestLineBreaksOnlyAtNewlines(): void
+    {
+        $txt = "SHIP TO: ABC WAREHOUSE DOCK 12\nBAY 4\nFRAGILE";
+        $pdf = $this->getDocument();
+        $font = $pdf->font->insert($pdf->pon, 'helvetica', '', 12);
+        $rows = \explode("\n", $txt);
+        $maxwidth = 0.0;
+        foreach ($rows as $row) {
+            $pdf->getTextLine(txt: $row);
+            /** @var array{x: float, y: float, w: float, h: float} $bbox */
+            $bbox = $pdf->getLastBBox();
+            $maxwidth = \max($maxwidth, $bbox['w']);
+        }
+
+        $height = \count($rows) * $pdf->toUnit($font['height']);
+        $size = 12.0 * \min(1.0, 39.0 / $maxwidth, 11.0 / $height);
+        $this->assertLessThan(12.0, $size);
+        $pdf->font->insert($pdf->pon, 'helvetica', '', $size);
+        $this->setObjectProperty($pdf, 'textLineBBoxes', []);
+        $pdf->getTextCell(txt: $txt, posx: 10, posy: 10, width: 40, height: 12, drawcell: false);
+
+        /** @var list<array{x: float, y: float, w: float, h: float}> $lines */
+        $lines = $this->getObjectProperty($pdf, 'textLineBBoxes');
+        $this->assertCount(3, $lines);
+        $this->bcAssertEqualsWithDelta(39.0, $lines[0]['w'] ?? 0.0, 0.01);
+        $this->assertLessThanOrEqual(12.0, \array_sum(\array_column($lines, 'h')));
+    }
 }

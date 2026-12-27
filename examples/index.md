@@ -76,7 +76,7 @@ Index of the runnable examples bundled with tc-lib-pdf.
 - [E071_gettextcell_bbox_metrics.php](E071_gettextcell_bbox_metrics.php): Multiline getTextCell block with a visible border and printed bbox/textbbox/cellbbox metrics.
 - [E072_import_new_font.php](E072_import_new_font.php): Import a custom TTF/OTF font with tc-lib-pdf-font conversion tooling and use it in tc-lib-pdf.
 - [E073_css_supported_categories.php](E073_css_supported_categories.php): Consolidated CSS category showcase covering cascade, selectors, box model, typography, float/clear/position, tables, paged media, rounded corners (border-radius) and inline box padding.
-- [E074_text_cell_fit_modes.php](E074_text_cell_fit_modes.php): Visual inspection grid for getTextCell() fit modes (T, S, F) including disabled precondition cases.
+- [E074_text_cell_fit_modes.php](E074_text_cell_fit_modes.php): Visual inspection grid for getTextCell() fit modes (T, S, F) including disabled precondition cases. Also shows how to keep a text on one line, or on its explicit lines, by reducing the font size.
 - [E075_external_signature_injection.php](E075_external_signature_injection.php): External/remote signing with signature placeholder setup, ByteRange digest export, and injection of a complete CMS/PKCS#7 signature returned by the provider.
 - [E076_absolute_position.php](E076_absolute_position.php): Absolute coordinate positioning within a given page.
 - [E077_html_table_header_px_unit.php](E077_html_table_header_px_unit.php): HTML table pagination with px document units, verifying replayed header rows keep the same column geometry on continuation pages.

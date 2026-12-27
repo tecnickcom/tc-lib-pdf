@@ -575,6 +575,9 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *                                 - 'T': truncate text to fit width and height
      *                                 - 'S': compress horizontally to best fit width
      *                                 - 'F': decrease font size only when text is too large
+     *                                 The text can wrap while its lines fit the height, $linespace included.
+     *                                 With 'F', a $linespace not lower than $height keeps a text without
+     *                                 newlines on one line, down to the minimum font size.
      *
      * @return string
      *
@@ -766,6 +769,9 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *                                 - 'T': truncate text to fit width and height
      *                                 - 'S': compress horizontally to best fit width
      *                                 - 'F': decrease font size only when text is too large
+     *                                 The text can wrap while its lines fit the height, $linespace included.
+     *                                 With 'F', a $linespace not lower than $height keeps a text without
+     *                                 newlines on one line, down to the minimum font size.
      *
      * @return void
      *
@@ -873,6 +879,9 @@ abstract class Text extends \Com\Tecnick\Pdf\Cell
      *                                 - 'T': truncate text to fit width and height
      *                                 - 'S': compress horizontally to best fit width
      *                                 - 'F': decrease font size only when text is too large
+     *                                 The text can wrap while its lines fit the height, $linespace included.
+     *                                 With 'F', a $linespace not lower than $height keeps a text without
+     *                                 newlines on one line, down to the minimum font size.
      *
      * @return void
      *

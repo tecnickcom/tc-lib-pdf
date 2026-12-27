@@ -6,7 +6,8 @@ declare(strict_types=1);
  * E074_text_cell_fit_modes.php
  *
  * Demonstrates getTextCell/addTextCell fit modes:
- * T, S, F and disabled behavior.
+ * T, S, F and disabled behavior, and text kept on one line
+ * or on its explicit lines by reducing the font size.
  *
  * @category    Library
  * @package     Pdf
@@ -367,6 +368,108 @@ foreach ($modesL as $mode) {
 
     $modeY += 25;
 }
+
+// ----------
+// Text kept on one line, or on its explicit lines, in a fixed-size box.
+// ----------
+
+$pdf->setTexHyphenPatterns(patterns: []);
+
+$pdf->addPage();
+$pdf->page->addContent($titleFont['out']);
+$pdf->page->addContent($pdf->getTextCell(
+    txt: 'Font size reduced without wrapping the text',
+    posx: 15,
+    posy: 15,
+    valign: \Com\Tecnick\Pdf\TextVAlign::Top,
+    halign: \Com\Tecnick\Pdf\TextHAlign::Left,
+));
+
+$drawNote = static function (string $txt, float $posy) use ($pdf): void {
+    $noteFont = $pdf->font->insert($pdf->pon, 'helvetica', '', 9);
+    $pdf->page->addContent($noteFont['out']);
+    $pdf->page->addContent($pdf->getTextCell(
+        txt: $txt,
+        posx: 15,
+        posy: $posy,
+        width: 180,
+        valign: \Com\Tecnick\Pdf\TextVAlign::Top,
+        halign: \Com\Tecnick\Pdf\TextHAlign::Left,
+    ));
+};
+
+$labelWidth = 40.0;
+$labelHeight = 6.0;
+$labelText = 'SHIP TO: ABC WAREHOUSE DOCK 12';
+$labelMixed = '收货地址：上海市浦东新区 ABC 仓库 12 号门';
+
+$drawNote('fit=F, linespace=0. Expected: two lines, because two lines of a smaller font fit the box height.', 30);
+$labelFont = $pdf->font->insert($pdf->pon, 'helvetica', '', 12);
+$pdf->page->addContent($labelFont['out']);
+$pdf->page->addContent($pdf->getTextCell(
+    txt: $labelText,
+    posx: 15,
+    posy: 36,
+    width: $labelWidth,
+    height: $labelHeight,
+    styles: $cellStyle,
+    fit: \Com\Tecnick\Pdf\TextFitMode::ShrinkFont,
+));
+
+// The line spacing is part of the text height: when it is not lower than the box height,
+// two lines never fit and the font size is reduced until the text fits on one line.
+$drawNote('fit=F, linespace=box height. Expected: one line in each box (left, center, right, Chinese and Latin).', 50);
+$labelCases = [
+    ['helvetica', $labelText, \Com\Tecnick\Pdf\TextHAlign::Left],
+    ['helvetica', $labelText, \Com\Tecnick\Pdf\TextHAlign::Center],
+    ['helvetica', $labelText, \Com\Tecnick\Pdf\TextHAlign::Right],
+    ['unifont', $labelMixed, \Com\Tecnick\Pdf\TextHAlign::Center],
+];
+foreach ($labelCases as $idx => [$family, $txt, $halign]) {
+    $labelFont = $pdf->font->insert($pdf->pon, $family, '', 12);
+    $pdf->page->addContent($labelFont['out']);
+    $pdf->page->addContent($pdf->getTextCell(
+        txt: $txt,
+        posx: 15 + ($idx * 45),
+        posy: 56,
+        width: $labelWidth,
+        height: $labelHeight,
+        linespace: $labelHeight,
+        halign: $halign,
+        styles: $cellStyle,
+        fit: \Com\Tecnick\Pdf\TextFitMode::ShrinkFont,
+    ));
+}
+
+// A text with newlines is measured line by line. The font size is set by the widest line
+// and by the height of all the lines, and the cell is drawn without a fit mode.
+$drawNote('Font size from the widest line. Expected: three lines, broken only at the newlines.', 70);
+$labelLines = $labelText . "\nBAY 4\nFRAGILE";
+$labelHeight = 12.0;
+$labelInset = 1.0; // space for the cell borders
+$labelSize = 12.0;
+
+$labelFont = $pdf->font->insert($pdf->pon, 'helvetica', '', $labelSize);
+$lines = \explode("\n", $labelLines);
+$maxWidth = 0.0;
+foreach ($lines as $line) {
+    // The returned PDF code is not added to the page: only the width is used.
+    $pdf->getTextLine(txt: $line);
+    $maxWidth = \max($maxWidth, $pdf->getLastBBox()['w']);
+}
+$textHeight = \count($lines) * $pdf->toUnit($labelFont['height']);
+$labelSize *= \min(1.0, ($labelWidth - $labelInset) / $maxWidth, ($labelHeight - $labelInset) / $textHeight);
+
+$labelFont = $pdf->font->insert($pdf->pon, 'helvetica', '', $labelSize);
+$pdf->page->addContent($labelFont['out']);
+$pdf->page->addContent($pdf->getTextCell(
+    txt: $labelLines,
+    posx: 15,
+    posy: 76,
+    width: $labelWidth,
+    height: $labelHeight,
+    styles: $cellStyle,
+));
 
 // ----------
 
